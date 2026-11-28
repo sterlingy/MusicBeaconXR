@@ -2,7 +2,7 @@
 
 import { makeGridField, makeGlobeField, makeLocalGridField, localGridShape, MAX_LOCAL_STEPS, KM_M, weigh, normalizeLatLon } from "./beacons.js";
 import { initTravelCard, describePlace } from "./travelcard.js";
-import { generateSong, validateSong, chordName, keyName, ROLES, ROLE_INSTRUMENT } from "./song.js";
+import { generateSong, validateSong, chordName, keyName, ROLES } from "./song.js";
 import { songPosition, sectionName, clock, hasForm, totalBars, lengthSeconds, SECTION_LABEL, SECTION_COLOR, sectionSpec } from "./form.js";
 import { BeaconEngine } from "./engine.js";
 import { SongEditor } from "./editor.js";
@@ -13,6 +13,7 @@ import { drawPlane3D } from "./plane.js";
 import { gcPoint } from "./globe3d.js";
 import { initDrafts } from "./draftsui.js";
 import { initRemix } from "./remixui.js";
+import { KIT_INSTRUMENT } from "./kitsounds.js";
 import { Globe3D } from "./globe3d.js";
 import { initWalks, drawLines } from "./walkui.js";
 import { FlightTracker, supabaseFlightLookup, supabaseFlightRandom, randomFlight, describe as describeFlight } from "./flight.js";
@@ -1167,7 +1168,7 @@ function renderPanels() {
       const a = st.active.find((x) => x.id === s.id);
       return `<i style="width:${(s.share * 100).toFixed(1)}%;background:${MOOD_COLOR[a?.song.mood] || "#888"}"></i>`;
     }).join("");
-    return `<div class="trow"><div class="inst" data-role="${r}" role="link" tabindex="0" title="Open ${ROLE_INSTRUMENT[r]} on the Synths page with this sound">${ROLE_LABEL[r]}<small>${ROLE_INSTRUMENT[r]} ↗</small></div>
+    return `<div class="trow"><div class="inst" data-role="${r}" role="link" tabindex="0" title="Open ${KIT_INSTRUMENT[r]} on the Synths page with this sound">${ROLE_LABEL[r]}<small>${KIT_INSTRUMENT[r]} ↗</small></div>
       <div class="meter" title="Level ${Math.round(m.gain * 100)}%; the strip under it shows which beacons this part comes from">
         <i class="lvl" style="width:${(m.gain * 100).toFixed(1)}%;background:${ROLE_COLOR[r]}"></i>
         <i class="pk" style="width:${(pk * 100).toFixed(1)}%;background:${ROLE_COLOR[r]}"></i>
@@ -1376,17 +1377,20 @@ window.beaconField = { flight, engine, ui, input, setMode, select, centerLocal, 
  * pointerdown (the row can be replaced before a click would arrive).
  */
 function openSynth(role) {
+  // The Synths page shows SynthKit's instruments: hand it the sound this part's synth has right now.
   const st = engine.state();
-  const params = {};
-  for (const [k, v] of Object.entries(st.mix.roles[role]?.params || {})) params[k] = typeof v === "number" ? +v.toPrecision(4) : v;
   const lead = st.active[0];
-  try {
-    localStorage.setItem("beacon.synthHandoff", JSON.stringify({
-      instrument: ROLE_INSTRUMENT[role], params, automation: st.mix.roles[role]?.automation || {}, at: Date.now(),
-      from: lead ? `the blend nearest ${lead.beacon.label}` : "",
-    }));
-  } catch {}
-  window.open(`synths.html#${ROLE_INSTRUMENT[role]}`, "_blank", "noopener");
+  const part = engine.inst?.[role];
+  const instrument = KIT_INSTRUMENT[role];
+  const hand = { instrument, part: role, at: Date.now(), from: lead ? `the blend nearest ${lead.beacon.label}` : "" };
+  if (part?.synth?.getParamList) {
+    const params = {};
+    for (const p of part.synth.getParamList()) if (Math.abs(p.value - p.default) > 1e-6 && !["voice.quality", "voice.budget", "out.gain"].includes(p.id)) params[p.id] = p.value;
+    hand.preset = { format: 1, instrument, name: part.kitName || `${instrument} (playing now)`, params };
+    hand.name = part.kitName || "";
+  }
+  try { localStorage.setItem("beacon.synthHandoff", JSON.stringify(hand)); } catch {}
+  window.open(`synths.html#${instrument}${instrument === "Prism" ? `-${role}` : ""}`, "_blank", "noopener");
 }
 $("tracks").addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".inst[data-role]");

@@ -1,593 +1,524 @@
-// Synths page: play and shape each of the six browser instruments by hand,
-// browse their presets and animate their parameters. Uses the same
-// instrument code as Music Beacon XR (synths.js), so a sound made here sounds the
-// same in a song. A sound is the song format's track `params` plus `automation`.
+// Synths page (synths.html): SynthKit's instruments, the ones the beacon songs
+// play (Pulsar, Undertow, Prism, Driftwood, Tangle), through SynthKit's web
+// module: the same engine and preset files as the app and the beacon player.
+// Every control comes from the synth itself; presets are the beacon presets
+// (data/beacon_presets.json, by family), SynthKit's factory presets and your
+// own (kept in this browser). Tangle's knobs are its patch's modules.
 
-import { Bus, makeInstruments } from "./synths.js";
-import { SPEC, INSTRUMENTS as NAMES, controls, control, isChoice, defaults, automatable, automate, clampParam, checkAutomation, SHAPES, RATES } from "./params.js";
-import { PRESETS, presetSound } from "./presets.js";
+import { KIT_CATALOG } from "./kitcatalog.js";
+import { KIT_INSTRUMENT } from "./kitsounds.js";
 
 const $ = (id) => document.getElementById(id);
+const SYNTHKIT = new URL("../synthkit/", import.meta.url);
+const BEACON = new URL("../beacon_presets.json", import.meta.url);
 
-const NOTE_LEN = { Pulsar: 0.2, Undertow: 0.3, Lumen: 1.2, Comet: 0.4, Driftwood: 0.5, Tangle: 2.5 };
-const BASE_OCT = { Undertow: 2, Lumen: 4, Comet: 5, Driftwood: 4, Tangle: 3 };
-const DRUMS = [["kick", "Kick", "A"], ["snare", "Snare", "S"], ["clap", "Clap", "D"], ["hat", "Hat", "F"], ["open", "Open hat", "G"]];
+/** [instrument, tab label, the parts it plays in songs] */
+const INSTRUMENTS = [
+  ["Pulsar", "Drums", ["drums"]],
+  ["Undertow", "Bass", ["bass"]],
+  ["Prism", "Keys · Lead · Pad", ["keys", "lead", "pad"]],
+  ["Driftwood", "Pluck", ["pluck"]],
+  ["Tangle", "Texture", ["texture"]],
+];
+const BLURB = {
+  Pulsar: "Analog-style drums from oscillators, noise and envelopes: kick, snare, clap, hats, toms and a cymbal.",
+  Undertow: "A three-oscillator mono bass synth with a ladder filter and its own filter and loudness envelopes.",
+  Prism: "A deep keys, lead and pad engine: two oscillators (analog, wavetable, FM, harmonic), two filters, three envelopes, three LFOs, a mod matrix and effects. Built to run several at once on phones and headsets.",
+  Driftwood: "Physical models of struck and plucked things: strings, marimba, vibes, kalimba, bells and glass.",
+  Tangle: "A small modular synth: a patch of oscillators, filters, envelopes and effects wired together. Its knobs here are its modules'.",
+};
+const PART_LABEL = { drums: "Drums", bass: "Bass", keys: "Keys", lead: "Lead", pad: "Pad", pluck: "Pluck", texture: "Texture" };
+/** Settings that belong to the device, not the sound. */
+const HIDDEN = new Set(["voice.quality", "voice.budget", "out.gain"]);
+const PADS = [["Kick", 36, "A"], ["Snare", 38, "S"], ["Clap", 39, "D"], ["Hat", 42, "F"], ["Open hat", 46, "G"], ["Low tom", 41, "H"], ["High tom", 48, "J"], ["Cymbal", 49, "K"]];
 const KEYS = "AWSEDFTGYHUJK"; // C to C on a computer keyboard
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
-const SHAPE_LABEL = { sine: "Sine", triangle: "Triangle", saw: "Saw up", ramp: "Saw down", square: "Square", random: "Random steps", drift: "Drift" };
-const rateLabel = (b) => b < 1 ? `1/${1 / b} bar` : `${b} bar${b === 1 ? "" : "s"}`;
-const CHANNEL_PARAMS = ["reverb.send", "delay.send", "chorus.mix", "master.drive", "drive"];
-
-// Demo loops, 16th steps over 4 bars, C minor.
-const CHORDS = [[48, 51, 55], [44, 48, 51], [51, 55, 58], [46, 50, 53]]; // Cm Ab Eb Bb
-const ROOTS = [36, 32, 39, 34];
-function loopEvents(name, bar, s) {
-  const root = ROOTS[bar % 4], ch = CHORDS[bar % 4];
-  if (name === "Pulsar") {
-    const out = [];
-    if ([0, 7, 8, 10].includes(s) && (s !== 7 || bar % 2)) out.push(["kick", 0.95]);
-    if (s === 4 || s === 12) out.push(["snare", 0.85]);
-    if (s === 12 && bar % 2) out.push(["clap", 0.6]);
-    if (s % 2 === 0 && s !== 14) out.push(["hat", s % 4 ? 0.45 : 0.7]);
-    if (s === 14) out.push(["open", 0.55]);
-    return out.map(([v, vel]) => ({ voice: v, vel }));
-  }
-  if (name === "Undertow") {
-    const pat = { 0: 0, 3: 0, 6: 12, 8: 0, 10: 7, 13: 0, 14: 10 };
-    return s in pat ? [{ notes: [root + pat[s]], len: s === 6 || s === 14 ? 1 : 2, vel: s % 4 ? 0.7 : 0.9 }] : [];
-  }
-  if (name === "Lumen") return s === 0 ? [{ notes: ch.map((m) => m + 12), len: 14, vel: 0.7 }] : s === 10 && bar % 2 ? [{ notes: ch.map((m) => m + 12), len: 4, vel: 0.55 }] : [];
-  if (name === "Comet") {
-    const mel = [[0, 72, 3], [3, 70, 1], [4, 67, 2], [6, 70, 2], [8, 72, 4], [12, 75, 2], [14, 74, 2]];
-    const e = mel.find(([st]) => st === s);
-    return e && bar % 2 === 0 ? [{ notes: [e[1] + (bar === 2 ? -2 : 0)], len: e[2], vel: 0.75 }] : [];
-  }
-  if (name === "Driftwood") {
-    const arp = [0, 1, 2, 1];
-    return s % 2 === 0 ? [{ notes: [ch[arp[(s / 2) % 4]] + 24 + (s >= 8 && s < 12 ? 12 : 0)], len: 1, vel: 0.6 + 0.2 * (s % 4 === 0) }] : [];
-  }
-  if (name === "Tangle") return s === 0 ? [{ notes: [root + 24], len: 16, vel: 0.7 }] : [];
-  return [];
-}
+const BASE_OCT = { bass: 2, keys: 4, lead: 5, pad: 4, pluck: 4, texture: 3 };
+const NOTE_LEN = { bass: 0.3, keys: 1, lead: 0.4, pad: 2.5, pluck: 0.6, texture: 2.5 };
 
 // ---------------------------------------------------------------- state
 
-const state = {
-  name: NAMES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "Lumen",
-  params: {}, auto: {}, preset: {}, // per instrument
-  open: null, // param id whose automation row is open
-  oct: 0,
-  chord: false,
-  noteLen: { ...NOTE_LEN },
-  loop: false,
-  bpm: 100,
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
-
-/** Keeps only known params, clamped into range. */
-function cleanParams(n, src) {
-  const p = defaults(n);
-  for (const [k, v] of Object.entries(src || {})) if (control(n, k)) p[k] = clampParam(n, k, v);
-  return p;
-}
-function cleanAuto(n, src) {
-  const out = {};
-  for (const [k, a] of Object.entries(src || {})) if (!checkAutomation(n, { [k]: a }).length) out[k] = { shape: a.shape, bars: +a.bars, depth: +a.depth, phase: +a.phase || 0 };
-  return out;
-}
-function load(n) {
-  try {
-    const v = JSON.parse(localStorage.getItem(`beacon.synth.${n}`));
-    if (!v || typeof v !== "object") return null;
-    if (!v.params) return { params: cleanParams(n, v), auto: {}, preset: null }; // saved by the first version of this page
-    return { params: cleanParams(n, v.params), auto: cleanAuto(n, v.automation), preset: v.preset || null };
-  } catch { return null; }
-}
-function save(n) {
-  try { localStorage.setItem(`beacon.synth.${n}`, JSON.stringify({ params: state.params[n], automation: state.auto[n], preset: state.preset[n] })); } catch {}
-}
-for (const n of NAMES) {
-  const v = load(n);
-  if (v) { state.params[n] = v.params; state.auto[n] = v.auto; state.preset[n] = v.preset; }
-  else { const s = presetSound(n, PRESETS[n][0]); state.params[n] = s.params; state.auto[n] = s.automation; state.preset[n] = `f:0`; }
-}
-
-// User presets, per instrument, in this browser.
-function userPresets(n) {
-  try { const v = JSON.parse(localStorage.getItem(`beacon.synthPresets.${n}`)); return Array.isArray(v) ? v : []; } catch { return []; }
-}
-function saveUserPresets(n, list) {
-  try { localStorage.setItem(`beacon.synthPresets.${n}`, JSON.stringify(list)); return true; } catch { return false; }
-}
-/** All presets for the picker: factory ("f:i") then yours ("u:i"). */
-function presetList(n) {
-  return [...PRESETS[n].map((p, i) => ({ key: `f:${i}`, name: p.name, factory: true, p })), ...userPresets(n).map((p, i) => ({ key: `u:${i}`, name: p.name, factory: false, p }))];
-}
-
-// A sound handed over from Music Beacon XR (clicking an instrument there).
-let handoffNote = "";
-try {
-  const h = JSON.parse(localStorage.getItem("beacon.synthHandoff"));
-  if (h && SPEC[h.instrument] && h.params && Date.now() - (h.at || 0) < 60000) {
-    const n = h.instrument;
-    state.name = n;
-    state.params[n] = cleanParams(n, { ...state.params[n], ...h.params });
-    state.auto[n] = cleanAuto(n, h.automation);
-    state.preset[n] = null;
-    save(n);
-    handoffNote = `Loaded the sound ${n} was playing in Music Beacon XR${h.from ? ` (${h.from})` : ""}.`;
-  }
-  localStorage.removeItem("beacon.synthHandoff");
-} catch {}
+const fromHash = () => {
+  const [h, p] = location.hash.slice(1).split("-");
+  // Old links: the browser synths Lumen (keys) and Comet (lead) are Prism now.
+  if (h === "Lumen") return ["Prism", "keys"];
+  if (h === "Comet") return ["Prism", "lead"];
+  const i = INSTRUMENTS.find(([n]) => n === h);
+  return i ? [h, i[2].includes(p) ? p : i[2][0]] : ["Prism", "keys"];
+};
+let [current, part] = fromHash();
+let ctx = null, kit = null, master = null, analyser = null;
+const synths = {}; // instrument -> SynthKit synth
+let presets = {}; // instrument -> [{key, name, group, part, description, json}]
+const chosen = store.get("beacon.kitSynth", {}); // instrument -> {key, edited, json}
+let octave = 0;
+let loopTimer = null, loopNext = 0, loopStep = 0;
 
 // ---------------------------------------------------------------- audio
 
-let ctx = null, bus = null, inst = null;
-// Automation clock: audio time -> beats at the current tempo.
-let anchor = { t: 0, beat: 0, bpm: state.bpm };
-const beatAt = (t) => anchor.beat + ((t - anchor.t) * anchor.bpm) / 60;
-function setBpm(bpm) {
-  if (ctx) anchor = { t: ctx.currentTime, beat: beatAt(ctx.currentTime), bpm };
-  else anchor.bpm = bpm;
-  state.bpm = bpm;
-  if (bus) bus.setTempo(bpm);
+async function engine() {
+  if (kit) return kit;
+  ctx = new AudioContext();
+  const { loadSynthKit } = await import(new URL("synthkit.js", SYNTHKIT).href);
+  kit = await loadSynthKit(ctx);
+  master = ctx.createGain();
+  master.gain.value = +$("vol").value * Math.pow(10, 5 / 20) * 0.7; // SynthKit's boost, as the beacon player, a little under
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  master.connect(analyser).connect(ctx.destination);
+  drawScope();
+  return kit;
 }
-
-function audio() {
-  if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    anchor = { t: ctx.currentTime, beat: 0, bpm: state.bpm };
-    bus = new Bus(ctx);
-    bus.setTempo(state.bpm);
-    inst = makeInstruments(bus);
-    for (const n of NAMES) apply(n);
-    drawScope();
-    setInterval(channelTick, 40);
+async function synthFor(instrument) {
+  await engine();
+  if (!synths[instrument]) {
+    const s = await kit.createSynth(instrument);
+    s.connect(master);
+    synths[instrument] = s;
+    prepare(s);
   }
-  if (ctx.state !== "running") ctx.resume();
-  return ctx;
+  return synths[instrument];
+}
+/** A preset load resets everything: put this device's voices back. */
+function prepare(s) {
+  if (s.instrument !== "Prism") return;
+  s.setParam("voice.quality", /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0 : 2);
+  s.setParam("voice.budget", 24);
+  s.setParam("out.gain", 1);
 }
 
-const instFor = (n) => inst[SPEC[n].role];
-function apply(n) {
-  if (!inst) return;
-  const i = instFor(n);
-  i.setParams(state.params[n]);
-  i.setAutomation(state.auto[n], beatAt);
-  inst.channels[SPEC[n].role].set("level", n === state.name ? 0.85 : 0, 0.02);
-  i.applyChannel(ctx.currentTime, 0.05);
-}
-/** Automated sends, chorus and drive move continuously. */
-function channelTick() {
-  const n = state.name, a = state.auto[n];
-  if (a && CHANNEL_PARAMS.some((k) => a[k])) instFor(n).applyChannel(ctx.currentTime + 0.04, 0.03);
-}
+// ---------------------------------------------------------------- presets
 
-function play(n, ev, t, stepDur) {
-  const i = instFor(n);
-  if (n === "Pulsar") return i.hit(ev.voice, t, ev.vel);
-  const dur = ev.len != null ? ev.len * stepDur * 0.95 : state.noteLen[n];
-  if (n === "Lumen") return i.chord(ev.notes, t, dur, ev.vel);
-  for (const m of ev.notes) i.note(m, t, dur, ev.vel);
-}
-
-function playNote(midi, vel = 0.8) {
-  const c = audio();
-  const n = state.name;
-  if (n === "Pulsar") return;
-  const notes = state.chord ? [midi, midi + 3, midi + 7] : [midi]; // minor triad
-  play(n, { notes, vel }, c.currentTime + 0.005);
-  flashKey(midi);
-}
-function hitDrum(voice, vel = 0.9) {
-  const c = audio();
-  instFor("Pulsar").hit(voice, c.currentTime + 0.005, vel);
-  const pad = document.querySelector(`[data-voice="${voice}"]`);
-  if (pad) { pad.classList.add("on"); setTimeout(() => pad.classList.remove("on"), 120); }
-}
-
-// Loop scheduler: 25 ms tick, 120 ms look-ahead.
-let next = 0, step = 0, timer = null;
-function startLoop() {
-  const c = audio();
-  next = c.currentTime + 0.06; step = 0;
-  anchor = { t: next, beat: 0, bpm: state.bpm }; // automation restarts with the loop
-  timer = setInterval(tick, 25);
-}
-function stopLoop() { clearInterval(timer); timer = null; }
-function tick() {
-  const spb = 60 / state.bpm / 4;
-  if (next < ctx.currentTime - 0.2) next = ctx.currentTime + 0.05; // after a stall, skip ahead
-  while (next < ctx.currentTime + 0.12) {
-    const bar = Math.floor(step / 16) % 4, s = step % 16;
-    for (const ev of loopEvents(state.name, bar, s)) play(state.name, ev, next, spb);
-    const t = next, cur = s;
-    setTimeout(() => showStep(cur), Math.max(0, (t - ctx.currentTime) * 1000));
-    next += spb; step++;
+async function loadPresets() {
+  const [index, beacon] = await Promise.all([
+    fetch(new URL("presets/factory/index.json", SYNTHKIT)).then((r) => r.json()),
+    fetch(BEACON).then((r) => r.json()).catch(() => ({ presets: {} })),
+  ]);
+  const listed = {}; // name -> [part, family]
+  for (const [p, list] of Object.entries(KIT_CATALOG)) for (const [name, family] of list) listed[name] = [p, family];
+  for (const [instrument] of INSTRUMENTS) {
+    const out = [];
+    // The beacon presets, by part and family (in the catalog's order).
+    for (const p of INSTRUMENTS.find((i) => i[0] === instrument)[2]) {
+      for (const [name, family, , , where] of KIT_CATALOG[p]) {
+        if (where !== "beacon") continue;
+        const json = (beacon.presets[instrument] || []).find((x) => x.name === name);
+        if (json) out.push({ key: `b:${name}`, name, group: `${PART_LABEL[p]} · ${family}`, part: p, description: json.description, json });
+      }
+    }
+    // SynthKit's factory presets: the ones songs use first.
+    for (const e of index[instrument] || []) {
+      const l = listed[e.name];
+      out.push({ key: `f:${e.name}`, name: e.name, group: l ? `${PART_LABEL[l[0]]} · SynthKit` : "SynthKit (not used by songs)", part: l?.[0] || guessPart(instrument, e.name), file: e.file });
+    }
+    for (const u of store.get(`beacon.kitPresets.${instrument}`, [])) out.push({ key: `u:${u.name}`, name: u.name, group: "Yours", part: null, json: u, description: "Your preset (kept in this browser)." });
+    presets[instrument] = out;
   }
 }
-
-// ---------------------------------------------------------------- UI
-
-function fmt(v, c) {
-  if (typeof v !== "number") return String(v);
-  const unit = c[6]?.unit || "";
-  if (unit === "Hz" && v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz`;
-  const dec = c[4] >= 1 ? 0 : c[4] >= 0.1 ? 1 : c[4] >= 0.01 ? 2 : 3;
-  return `${(+v).toFixed(dec)}${unit ? " " + unit : ""}`;
+function guessPart(instrument, name) {
+  if (instrument !== "Prism") return INSTRUMENTS.find((i) => i[0] === instrument)[2][0];
+  return /pad|choir|halo/i.test(name) ? "pad" : /lead|tail/i.test(name) ? "lead" : "keys";
 }
-// Sliders run 0..1000; log controls map that range exponentially.
-const toSlider = (v, c) => c[6]?.log ? 1000 * Math.log(v / c[2]) / Math.log(c[3] / c[2]) : 1000 * (v - c[2]) / (c[3] - c[2]);
-function fromSlider(x, c) {
-  let v = c[6]?.log ? c[2] * Math.pow(c[3] / c[2], x / 1000) : c[2] + (x / 1000) * (c[3] - c[2]);
-  v = Math.round(v / c[4]) * c[4];
-  return +Math.max(c[2], Math.min(c[3], v)).toFixed(4);
+async function presetJson(instrument, entry) {
+  if (entry.json) return entry.json;
+  entry.json = await (await fetch(new URL(`presets/factory/${entry.file}`, SYNTHKIT))).json();
+  entry.description = entry.json.description;
+  return entry.json;
 }
-const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+/** The presets shown: Prism's are filtered by the part chosen. */
+function visible() {
+  return (presets[current] || []).filter((p) => current !== "Prism" || !p.part || p.part === part);
+}
+
+// ---------------------------------------------------------------- rendering
 
 function renderTabs() {
-  $("tabs").innerHTML = NAMES.map((n) => `<a href="#${n}" role="tab" aria-selected="${n === state.name}" data-name="${n}">${n}<small>${roleLabel(SPEC[n].role)}</small></a>`).join("");
+  $("tabs").innerHTML = INSTRUMENTS.map(([n, label]) => `<a href="#${n}" role="tab" aria-selected="${n === current}">${n}<small>${label}</small></a>`).join("");
 }
-const roleLabel = (r) => r[0].toUpperCase() + r.slice(1);
-
-function renderPresets() {
-  const n = state.name, list = presetList(n), cur = state.preset[n];
-  const opt = (x) => `<option value="${x.key}"${x.key === cur ? " selected" : ""}>${esc(x.name)}</option>`;
-  const yours = list.filter((x) => !x.factory);
-  $("preset").innerHTML = (cur ? "" : `<option value="" selected>(edited)</option>`)
-    + `<optgroup label="Factory">${list.filter((x) => x.factory).map(opt).join("")}</optgroup>`
-    + (yours.length ? `<optgroup label="Yours">${yours.map(opt).join("")}</optgroup>` : "");
-  $("presetDelete").hidden = !(cur && cur.startsWith("u:"));
-  const i = list.findIndex((x) => x.key === cur);
-  $("presetCount").textContent = i >= 0 ? `${i + 1} / ${list.length}` : `${list.length} presets`;
+function renderParts() {
+  const i = INSTRUMENTS.find(([n]) => n === current);
+  $("parts").hidden = i[2].length < 2;
+  $("parts").innerHTML = i[2].map((p) => `<button class="btn" type="button" data-part="${p}" aria-pressed="${p === part}">${PART_LABEL[p]}</button>`).join("");
+  $("parts").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    part = b.dataset.part;
+    history.replaceState(null, "", `#${current}-${part}`);
+    renderParts();
+    renderPresetSelect();
+    renderKeyboard();
+    const first = visible()[0];
+    if (first) choose(first.key);
+  }));
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function renderPresetSelect() {
+  const list = visible();
+  const groups = [];
+  for (const p of list) { let g = groups.find((x) => x.name === p.group); if (!g) groups.push((g = { name: p.group, items: [] })); g.items.push(p); }
+  const ch = chosen[current];
+  $("preset").innerHTML = (ch?.edited ? `<option value="" selected>${esc(ch.name || "Your sound")} (edited)</option>` : "") +
+    groups.map((g) => `<optgroup label="${esc(g.name)}">${g.items.map((p) => `<option value="${esc(p.key)}"${!ch?.edited && ch?.key === p.key ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("");
+  const at = list.findIndex((p) => p.key === ch?.key);
+  $("presetCount").textContent = `${at >= 0 ? at + 1 : "–"} / ${list.length}`;
+  $("presetDelete").hidden = !ch?.key?.startsWith("u:");
+  const entry = list.find((p) => p.key === ch?.key);
+  $("about").textContent = entry?.description || "";
 }
 
-function controlRow(n, c) {
-  const p = state.params[n], id = c[0];
-  if (isChoice(c)) {
-    return `<div class="ctl"><span>${c[1]}</span><select data-p="${id}" aria-label="${c[1]}">${c[2].map((o) => `<option${o === p[id] ? " selected" : ""}>${o}</option>`).join("")}</select><output></output><i></i></div>`;
+/** Slider position (0..1000) <-> a parameter's value (log parameters sweep evenly in octaves). */
+const toSlider = (p, v) => p.log && p.min > 0 ? Math.round((Math.log(v / p.min) / Math.log(p.max / p.min)) * 1000) : Math.round(((v - p.min) / (p.max - p.min)) * 1000);
+const fromSlider = (p, x) => {
+  const t = x / 1000;
+  let v = p.log && p.min > 0 ? p.min * Math.pow(p.max / p.min, t) : p.min + t * (p.max - p.min);
+  if (p.type === "int") v = Math.round(v);
+  return v;
+};
+function fmt(p, v) {
+  if (p.options?.length) return p.options[Math.round(v)] ?? v;
+  if (p.type === "bool") return v ? "on" : "off";
+  const n = Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+  return `${n}${p.unit ? ` ${p.unit}` : ""}`;
+}
+function control(p, id, onChange) {
+  const name = esc(p.name || p.id);
+  if (p.options?.length) {
+    return { html: `<label class="ctl"><span>${name}</span><select data-id="${esc(id)}">${p.options.map((o, i) => `<option value="${i}"${Math.round(p.value) === i ? " selected" : ""}>${esc(o)}</option>`).join("")}</select><output></output></label>`, onChange };
   }
-  const can = automatable(n).includes(id), a = state.auto[n][id];
-  const row = `<div class="ctl${a ? " animated" : ""}"><span>${c[1]}</span><input type="range" min="0" max="1000" step="1" data-p="${id}" value="${toSlider(p[id], c)}" aria-label="${c[1]}"><output data-out="${id}">${fmt(p[id], c)}</output>`
-    + (can ? `<button class="auto" data-auto="${id}" aria-pressed="${!!a}" aria-expanded="${state.open === id}" title="Animate ${c[1]}">∿</button>` : `<i></i>`) + `</div>`;
-  if (!can || state.open !== id) return row;
-  const cfg = a || { shape: "sine", bars: 4, depth: 0.3, phase: 0 };
-  return row + `<div class="autorow" data-for="${id}">
-    <label>Shape <select data-a="shape">${SHAPES.map((s) => `<option value="${s}"${s === cfg.shape ? " selected" : ""}>${SHAPE_LABEL[s]}</option>`).join("")}</select></label>
-    <label>Every <select data-a="bars">${RATES.map((r) => `<option value="${r}"${r === cfg.bars ? " selected" : ""}>${rateLabel(r)}</option>`).join("")}</select></label>
-    <label class="grow">Depth <input type="range" data-a="depth" min="0" max="1" step="0.01" value="${cfg.depth}"><b>${Math.round(cfg.depth * 100)}%</b></label>
-    <button class="btn small" data-a="${a ? "off" : "on"}">${a ? "Stop animating" : "Animate"}</button>
-  </div>`;
+  if (p.type === "bool") return { html: `<label class="ctl"><span>${name}</span><input type="checkbox" data-id="${esc(id)}"${p.value ? " checked" : ""}><output>${fmt(p, p.value)}</output></label>`, onChange };
+  return { html: `<label class="ctl"><span>${name}</span><input type="range" min="0" max="1000" step="1" value="${toSlider(p, p.value)}" data-id="${esc(id)}"><output>${esc(fmt(p, p.value))}</output></label>`, onChange };
 }
-
-function renderPanel() {
-  const n = state.name, sp = SPEC[n];
-  document.title = `${n} · Music Beacon Synths`;
-  $("name").textContent = n;
-  $("blurb").textContent = sp.blurb;
-  $("groups").innerHTML = Object.entries(sp.groups).map(([g, cs]) => `<fieldset><legend>${g}</legend>${cs.map((c) => controlRow(n, c)).join("")}</fieldset>`).join("");
-  $("noteLen").value = state.noteLen[n];
-  $("noteLenOut").textContent = `${state.noteLen[n].toFixed(2)} s`;
-  $("noteLenWrap").hidden = n === "Pulsar";
-  $("chordWrap").hidden = n === "Pulsar";
-  $("keyboard").hidden = n === "Pulsar";
-  $("octWrap").hidden = n === "Pulsar";
-  $("pads").hidden = n !== "Pulsar";
-  $("playHint").textContent = n === "Pulsar"
-    ? "Tap the pads, or press A S D F G."
-    : "Tap the keys, or play the row A W S E D F T G Y H U J K. Z and X change octave.";
-  const count = Object.keys(state.auto[n]).length;
-  $("autoCount").textContent = count ? `${count} animated` : "";
-  renderKeyboard();
-  renderTabs();
-  renderPresets();
-  for (const name of NAMES) apply(name);
+async function renderControls() {
+  const s = synths[current];
+  if (!s) { $("groups").innerHTML = ""; return; }
+  const groups = [];
+  const handlers = {};
+  const add = (group, p, id, set) => {
+    let g = groups.find((x) => x.name === group);
+    if (!g) groups.push((g = { name: group, rows: [] }));
+    const c = control(p, id, set);
+    g.rows.push(c.html);
+    handlers[id] = { p, set };
+  };
+  for (const p of s.getParamList()) if (!HIDDEN.has(p.id)) add(p.group || "Sound", p, p.id, (v) => s.setParam(p.id, v));
+  if (current === "Tangle") await tangleControls(s, add);
+  $("groups").innerHTML = groups.map((g, i) => `<details${i < 4 || groups.length < 7 ? " open" : ""}><summary>${esc(g.name)}</summary>${g.rows.join("")}</details>`).join("");
+  $("groups").querySelectorAll("[data-id]").forEach((el) => {
+    const h = handlers[el.dataset.id];
+    const out = el.parentElement.querySelector("output");
+    el.addEventListener("input", () => {
+      const v = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.tagName === "SELECT" ? +el.value : fromSlider(h.p, +el.value);
+      h.p.value = v;
+      h.set(v);
+      if (out) out.textContent = fmt(h.p, v);
+      edited();
+    });
+  });
+}
+/** Tangle's knobs: each module in the patch, with its own parameters. */
+async function tangleControls(s, add) {
+  let patch, types;
+  try { [patch, types] = await Promise.all([s.tangleGetPatch(), s.tangleModuleTypes()]); } catch { return; }
+  const desc = Object.fromEntries((types || []).map((t) => [t.type || t.id, t]));
+  const count = {};
+  for (const m of patch?.modules || []) {
+    const d = desc[m.type];
+    if (!d?.params?.length) continue;
+    count[m.type] = (count[m.type] || 0) + 1;
+    const title = `${d.name || m.type}${(patch.modules.filter((x) => x.type === m.type).length > 1) ? ` ${count[m.type]}` : ""}`;
+    for (const q of d.params) {
+      if (/^(note|gate)\d+$/.test(q.id)) continue; // sequencer steps: too many for here
+      const p = { ...q, value: m.params?.[q.id] ?? q.default };
+      add(title, p, `${m.id}:${q.id}`, (v) => s.tangleSetParam(m.id, q.id, v));
+    }
+  }
 }
 
 function renderKeyboard() {
-  const n = state.name;
-  if (n === "Pulsar") {
-    $("pads").innerHTML = DRUMS.map(([v, label, key]) => `<button class="pad" data-voice="${v}">${label}<kbd>${key}</kbd></button>`).join("");
+  const drums = current === "Pulsar";
+  $("keyboard").hidden = drums;
+  $("pads").hidden = !drums;
+  if (drums) {
+    $("pads").innerHTML = PADS.map(([n, note, k]) => `<button class="pad" type="button" data-note="${note}">${n}<kbd>${k}</kbd></button>`).join("");
+    $("playHint").textContent = "Click the pads or press A S D F G H J K.";
+    $("octave").textContent = "";
     return;
   }
-  const base = 12 * ((BASE_OCT[n] ?? 4) + state.oct + 1);
+  const base = 12 * ((BASE_OCT[part] ?? 4) + octave + 1);
   const whites = [], blacks = [];
-  let w = 0;
-  for (let k = 0; k <= 24; k++) {
-    const m = base + k, pc = m % 12, black = [1, 3, 6, 8, 10].includes(pc);
-    const key = k < KEYS.length ? KEYS[k] : "";
-    if (black) blacks.push(`<button class="key black" data-midi="${m}" style="left:calc(${w} * var(--kw) - var(--bw) / 2)" aria-label="${NOTE_NAMES[pc]}${Math.floor(m / 12) - 1}">${key ? `<kbd>${key}</kbd>` : ""}</button>`);
-    else { whites.push(`<button class="key white" data-midi="${m}" aria-label="${NOTE_NAMES[pc]}${Math.floor(m / 12) - 1}">${pc === 0 ? `<em>C${Math.floor(m / 12) - 1}</em>` : ""}${key ? `<kbd>${key}</kbd>` : ""}</button>`); w++; }
+  for (let i = 0; i <= 24; i++) {
+    const midi = base + i, name = NOTE_NAMES[midi % 12], black = name.includes("♯");
+    const k = i < KEYS.length ? KEYS[i] : "";
+    if (black) blacks.push({ midi, k, at: whites.length }); else whites.push({ midi, k, name, oct: Math.floor(midi / 12) - 1 });
   }
-  $("keyboard").style.setProperty("--whites", w);
-  $("keyboard").innerHTML = whites.join("") + blacks.join("");
-  $("octOut").textContent = `C${(BASE_OCT[n] ?? 4) + state.oct}`;
-}
-function flashKey(midi) {
-  const k = document.querySelector(`.key[data-midi="${midi}"]`);
-  if (k) { k.classList.add("on"); setTimeout(() => k.classList.remove("on"), 140); }
-}
-function showStep(s) {
-  const dots = $("steps").children;
-  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i === s && state.loop);
+  $("keyboard").style.setProperty("--whites", whites.length);
+  $("keyboard").innerHTML = whites.map((w) => `<button class="key white" type="button" data-note="${w.midi}"><kbd>${w.k}</kbd>${w.name === "C" ? `<em>C${w.oct}</em>` : ""}</button>`).join("") +
+    blacks.map((b) => `<button class="key black" type="button" data-note="${b.midi}" style="left:calc(var(--kw) * ${b.at} - var(--bw) / 2)"><kbd>${b.k}</kbd></button>`).join("");
+  $("octave").textContent = `Octave ${(BASE_OCT[part] ?? 4) + octave} (Z / X)`;
+  $("playHint").textContent = "Click the keys or play A W S E D F T G Y H U J K on your computer keyboard.";
 }
 
-/** Animated params show their live value, and the slider's track shows where it is. */
-function liveValues() {
-  const n = state.name, now = ctx ? ctx.currentTime : performance.now() / 1000;
-  for (const [id, a] of Object.entries(state.auto[n])) {
-    const c = control(n, id), out = document.querySelector(`[data-out="${CSS.escape(id)}"]`);
-    if (!c || !out) continue;
-    const v = automate(n, id, state.params[n][id], a, beatAt(now));
-    out.textContent = fmt(v, c);
-    out.parentElement.style.setProperty("--live", `${(toSlider(v, c) / 10).toFixed(1)}%`);
+// ---------------------------------------------------------------- choosing and editing
+
+async function choose(key) {
+  const entry = (presets[current] || []).find((p) => p.key === key);
+  if (!entry) return;
+  const s = await synthFor(current);
+  const json = await presetJson(current, entry);
+  await s.applyPreset({ ...json, instrument: current });
+  prepare(s);
+  chosen[current] = { key, name: entry.name, edited: false };
+  store.set("beacon.kitSynth", chosen);
+  renderPresetSelect();
+  await renderControls();
+  msg("");
+}
+let saveTimer = null;
+function edited() {
+  const ch = chosen[current] || {};
+  if (!ch.edited) { ch.edited = true; chosen[current] = ch; renderPresetSelect(); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const s = synths[current];
+    if (!s) return;
+    ch.json = await s.capturePreset(ch.name || "Your sound");
+    store.set("beacon.kitSynth", chosen);
+  }, 400);
+}
+async function select(instrument, p) {
+  stopLoop();
+  for (const s of Object.values(synths)) s.allNotesOff();
+  current = instrument;
+  part = p;
+  history.replaceState(null, "", `#${current}${current === "Prism" ? `-${part}` : ""}`);
+  $("name").textContent = current;
+  $("blurb").textContent = BLURB[current];
+  renderTabs();
+  renderParts();
+  renderPresetSelect();
+  renderKeyboard();
+  $("groups").innerHTML = `<p class="hint">Loading ${current}…</p>`;
+  const s = await synthFor(current);
+  const ch = chosen[current];
+  if (ch?.edited && ch.json) {
+    await s.applyPreset({ ...ch.json, instrument: current });
+    prepare(s);
+    renderPresetSelect();
+    await renderControls();
+  } else {
+    const byName = ch?.key?.startsWith("?") ? visible().find((x) => x.name === ch.key.slice(1))?.key : null;
+    await choose(byName || (ch?.key && visible().some((x) => x.key === ch.key) ? ch.key : visible()[0]?.key));
   }
-  requestAnimationFrame(liveValues);
+}
+function msg(t) { $("msg").textContent = t; }
+
+// ---------------------------------------------------------------- playing
+
+async function noteOn(n, v = 0.8) {
+  const s = await synthFor(current);
+  if (ctx.state !== "running") await ctx.resume();
+  s.noteOn(n, v, ctx.currentTime);
+}
+function noteOff(n) { synths[current]?.noteOff(n, ctx?.currentTime ?? 0); }
+function hit(n, v = 0.9) { noteOn(n, v).then(() => noteOff.call(null, n)); }
+
+function wirePlaying() {
+  const press = (el) => {
+    const n = +el.dataset.note;
+    el.classList.add("on");
+    if (current === "Pulsar") { hit(n); setTimeout(() => el.classList.remove("on"), 120); return; }
+    noteOn(n);
+    const up = () => { noteOff(n); el.classList.remove("on"); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointerup", up);
+  };
+  for (const id of ["keyboard", "pads"]) $(id).addEventListener("pointerdown", (e) => { const el = e.target.closest("[data-note]"); if (el) { e.preventDefault(); press(el); } });
+  const down = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    const k = e.key.toUpperCase();
+    if (current === "Pulsar") {
+      const pad = PADS.find((p) => p[2] === k);
+      if (pad) { hit(pad[1]); flash(pad[1]); }
+      return;
+    }
+    if (k === "Z" || k === "X") { octave = Math.max(-2, Math.min(2, octave + (k === "X" ? 1 : -1))); renderKeyboard(); return; }
+    const i = KEYS.indexOf(k);
+    if (i < 0 || down.has(k)) return;
+    const n = 12 * ((BASE_OCT[part] ?? 4) + octave + 1) + i;
+    down.add(k);
+    noteOn(n);
+    flash(n, true);
+    const up = (ev) => { if (ev.key.toUpperCase() !== k) return; down.delete(k); noteOff(n); flash(n, false); window.removeEventListener("keyup", up); };
+    window.addEventListener("keyup", up);
+  });
+}
+function flash(n, on) {
+  const el = document.querySelector(`[data-note="${n}"]`);
+  if (!el) return;
+  if (on === undefined) { el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 120); } else el.classList.toggle("on", on);
 }
 
-function select(n) {
-  if (!SPEC[n]) return;
-  state.name = n;
-  state.open = null;
-  if (location.hash.slice(1) !== n) history.replaceState(null, "", `#${n}`);
-  renderPanel();
-  setMsg("");
-}
-
-function setMsg(t) { $("msg").textContent = t; }
-
-/** Any manual change makes the sound "(edited)". */
-function edited(n) { state.preset[n] = null; save(n); renderPresets(); }
-
-function loadPreset(key) {
-  const n = state.name, item = presetList(n).find((x) => x.key === key);
-  if (!item) return;
-  const s = item.factory ? presetSound(n, item.p) : { params: cleanParams(n, item.p.params), automation: cleanAuto(n, item.p.automation) };
-  state.params[n] = s.params;
-  state.auto[n] = s.automation;
-  state.preset[n] = key;
-  state.open = null;
-  save(n);
-  renderPanel();
-  setMsg(`${item.name}${Object.keys(s.automation).length ? ` · animates ${Object.keys(s.automation).map((k) => control(n, k)[1].toLowerCase()).join(", ")}` : ""}`);
-}
-
-// Controls
-$("groups").addEventListener("input", (e) => {
-  const n = state.name;
-  const ar = e.target.closest(".autorow");
-  if (ar) {
-    const id = ar.dataset.for, a = { ...(state.auto[n][id] || { shape: "sine", bars: 4, depth: 0.3, phase: 0 }) };
-    const k = e.target.dataset.a;
-    if (k === "depth") { a.depth = +e.target.value; e.target.nextElementSibling.textContent = `${Math.round(a.depth * 100)}%`; }
-    else if (k === "bars") a.bars = +e.target.value;
-    else if (k === "shape") a.shape = e.target.value;
-    else return;
-    state.auto[n] = { ...state.auto[n], [id]: a }; // changing a setting turns animation on
-    const btn = ar.querySelector('[data-a="on"]');
-    if (btn) { btn.dataset.a = "off"; btn.textContent = "Stop animating"; }
-    document.querySelector(`[data-auto="${CSS.escape(id)}"]`)?.setAttribute("aria-pressed", "true");
-    ar.previousElementSibling.classList.add("animated");
-    apply(n);
-    edited(n);
-    return;
+/** The demo loop's notes for a 16th step: [note, velocity, length in steps]. */
+function loopNotes(bar, s) {
+  const chords = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], roots = [33, 29, 31, 28];
+  const ch = chords[bar % 4], root = roots[bar % 4];
+  if (current === "Pulsar") {
+    const out = [];
+    if (s % 8 === 0 || (s === 10 && bar % 2)) out.push([36, 0.9, 1]);
+    if (s === 4 || s === 12) out.push([38, 0.8, 1]);
+    if (s % 2 === 0 && s !== 14) out.push([42, s % 4 ? 0.45 : 0.6, 1]);
+    if (s === 14) out.push([46, 0.5, 1]);
+    return out;
   }
-  const id = e.target.dataset.p;
-  if (!id) return;
-  const c = control(n, id);
-  const v = isChoice(c) ? e.target.value : fromSlider(+e.target.value, c);
-  state.params[n] = { ...state.params[n], [id]: v };
-  if (!isChoice(c)) e.target.nextElementSibling.textContent = fmt(v, c);
-  apply(n);
-  edited(n);
-});
-$("groups").addEventListener("click", (e) => {
-  const n = state.name;
-  const b = e.target.closest("[data-auto]");
-  if (b) { state.open = state.open === b.dataset.auto ? null : b.dataset.auto; renderPanel(); return; }
-  const t = e.target.closest('[data-a="on"], [data-a="off"]');
-  if (!t) return;
-  const id = t.closest(".autorow").dataset.for;
-  const auto = { ...state.auto[n] };
-  if (t.dataset.a === "off") delete auto[id];
-  else {
-    const row = t.closest(".autorow");
-    auto[id] = { shape: row.querySelector('[data-a="shape"]').value, bars: +row.querySelector('[data-a="bars"]').value, depth: +row.querySelector('[data-a="depth"]').value, phase: 0 };
-  }
-  state.auto[n] = auto;
-  apply(n);
-  edited(n);
-  renderPanel();
-});
-$("tabs").addEventListener("click", (e) => {
-  const a = e.target.closest("[data-name]");
-  if (!a) return;
+  if (part === "bass") return { 0: [[root, 0.9, 3]], 4: [[root, 0.7, 2]], 6: [[root + 12, 0.7, 1]], 8: [[root, 0.85, 3]], 12: [[root + 7, 0.7, 2]], 14: [[root + 10, 0.7, 2]] }[s] || [];
+  if (part === "keys") return s === 0 || s === 6 || s === 10 ? ch.map((n) => [n, 0.7, s === 0 ? 5 : 3]) : [];
+  if (part === "pad" || part === "texture") return s === 0 ? ch.map((n) => [n - (part === "texture" ? 12 : 0), 0.7, 15]) : [];
+  const tune = [[ch[2] + 12, 0], [ch[1] + 12, 4], [ch[0] + 12, 8], [ch[1] + 12, 10], [ch[2] + 12, 12]];
+  const hitAt = tune.find((t) => t[1] === s);
+  if (part === "pluck") return s % 2 === 0 ? [[ch[(s / 2) % 3] + 12 + (s >= 8 ? 12 : 0), 0.75, 2]] : [];
+  return hitAt ? [[hitAt[0], 0.8, s === 12 ? 4 : 2]] : [];
+}
+async function startLoop() {
+  const s = await synthFor(current);
+  if (ctx.state !== "running") await ctx.resume();
+  loopNext = ctx.currentTime + 0.1;
+  loopStep = 0;
+  $("loop").setAttribute("aria-pressed", "true");
+  $("loop").textContent = "■ Stop loop";
+  const steps = $("steps").children;
+  loopTimer = setInterval(() => {
+    const dur = 60 / +$("bpm").value / 4;
+    while (loopNext < ctx.currentTime + 0.12) {
+      const bar = Math.floor(loopStep / 16) % 4, st = loopStep % 16;
+      for (const [n, v, len] of loopNotes(bar, st)) { s.noteOn(n, v, loopNext); s.noteOff(n, loopNext + len * dur * 0.95); }
+      const at = st, when = (loopNext - ctx.currentTime) * 1000;
+      setTimeout(() => { for (let i = 0; i < steps.length; i++) steps[i].classList.toggle("on", i === at); }, Math.max(0, when));
+      loopNext += dur;
+      loopStep++;
+    }
+  }, 25);
+}
+function stopLoop() {
+  if (!loopTimer) return;
+  clearInterval(loopTimer);
+  loopTimer = null;
+  synths[current]?.allNotesOff();
+  $("loop").setAttribute("aria-pressed", "false");
+  $("loop").textContent = "▶ Demo loop";
+  for (const el of $("steps").children) el.classList.remove("on");
+}
+
+function drawScope() {
+  const c = $("scope"), g = c.getContext("2d"), data = new Float32Array(analyser.fftSize);
+  const draw = () => {
+    const w = (c.width = c.clientWidth * devicePixelRatio), h = (c.height = c.clientHeight * devicePixelRatio);
+    analyser.getFloatTimeDomainData(data);
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent");
+    g.lineWidth = 1.5 * devicePixelRatio;
+    g.beginPath();
+    for (let i = 0; i < data.length; i++) { const x = (i / data.length) * w, y = h / 2 - data[i] * h * 0.45; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    requestAnimationFrame(draw);
+  };
+  draw();
+}
+
+// ---------------------------------------------------------------- wiring
+
+$("steps").innerHTML = Array.from({ length: 16 }, (_, i) => `<i class="${i % 4 ? "" : "beat"}"></i>`).join("");
+$("loop").addEventListener("click", () => (loopTimer ? stopLoop() : startLoop()));
+$("bpm").addEventListener("input", () => { $("bpmOut").textContent = $("bpm").value; });
+$("vol").addEventListener("input", () => { if (master) master.gain.value = +$("vol").value * Math.pow(10, 5 / 20) * 0.7; });
+$("preset").addEventListener("change", () => { if ($("preset").value) choose($("preset").value); });
+const step = (d) => {
+  const list = visible(), at = list.findIndex((p) => p.key === chosen[current]?.key);
+  const next = list[(at + d + list.length) % list.length];
+  if (next) choose(next.key);
+};
+$("presetPrev").addEventListener("click", () => step(-1));
+$("presetNext").addEventListener("click", () => step(1));
+$("presetSave").addEventListener("click", () => { $("saveRow").hidden = !$("saveRow").hidden; $("saveName").focus(); });
+$("saveRow").addEventListener("submit", async (e) => {
   e.preventDefault();
-  select(a.dataset.name);
-});
-window.addEventListener("hashchange", () => select(location.hash.slice(1)));
-
-// Presets
-$("preset").addEventListener("change", (e) => { if (e.target.value) loadPreset(e.target.value); });
-function stepPreset(d) {
-  const list = presetList(state.name);
-  const i = list.findIndex((x) => x.key === state.preset[state.name]);
-  const j = i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length;
-  loadPreset(list[j].key);
-}
-$("presetPrev").addEventListener("click", () => stepPreset(-1));
-$("presetNext").addEventListener("click", () => stepPreset(1));
-$("presetSave").addEventListener("click", () => {
-  $("saveRow").hidden = !$("saveRow").hidden;
-  if (!$("saveRow").hidden) { $("saveName").value = ""; $("saveName").focus(); }
-});
-$("saveRow").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const n = state.name, name = $("saveName").value.trim().slice(0, 40);
-  if (!name) return;
-  const list = userPresets(n).filter((p) => p.name !== name);
-  list.push({ name, params: state.params[n], automation: state.auto[n] });
-  if (!saveUserPresets(n, list)) return setMsg("Couldn't save here (this browser blocks storage).");
-  state.preset[n] = `u:${list.length - 1}`;
-  save(n);
+  const name = $("saveName").value.trim();
+  const s = synths[current];
+  if (!name || !s) return;
+  const json = await s.capturePreset(name, "Made on the Synths page");
+  const mine = store.get(`beacon.kitPresets.${current}`, []).filter((p) => p.name !== name);
+  mine.push(json);
+  if (!store.set(`beacon.kitPresets.${current}`, mine)) return msg("Couldn't save in this browser.");
+  presets[current] = presets[current].filter((p) => p.key !== `u:${name}`);
+  presets[current].push({ key: `u:${name}`, name, group: "Yours", part: null, json, description: "Your preset (kept in this browser)." });
+  chosen[current] = { key: `u:${name}`, name, edited: false };
+  store.set("beacon.kitSynth", chosen);
   $("saveRow").hidden = true;
-  renderPresets();
-  setMsg(`Saved "${name}" to your ${n} presets.`);
+  $("saveName").value = "";
+  renderPresetSelect();
+  msg(`Saved ${name}.`);
 });
 $("presetDelete").addEventListener("click", () => {
-  const n = state.name, key = state.preset[n];
+  const key = chosen[current]?.key;
   if (!key?.startsWith("u:")) return;
-  const list = userPresets(n), [gone] = list.splice(+key.slice(2), 1);
-  saveUserPresets(n, list);
-  state.preset[n] = null;
-  save(n);
-  renderPresets();
-  setMsg(`Deleted "${gone?.name}". The sound stays loaded until you change it.`);
+  const name = key.slice(2);
+  store.set(`beacon.kitPresets.${current}`, store.get(`beacon.kitPresets.${current}`, []).filter((p) => p.name !== name));
+  presets[current] = presets[current].filter((p) => p.key !== key);
+  msg(`Deleted ${name}.`);
+  choose(visible()[0]?.key);
 });
-
-// Keyboard and pads (pointer)
-let down = false;
-$("keyboard").addEventListener("pointerdown", (e) => {
-  const k = e.target.closest(".key");
-  if (!k) return;
-  down = true;
-  e.preventDefault();
-  playNote(+k.dataset.midi);
-});
-$("keyboard").addEventListener("pointerover", (e) => {
-  const k = e.target.closest(".key");
-  if (down && k && e.buttons) playNote(+k.dataset.midi, 0.7); // glissando
-});
-window.addEventListener("pointerup", () => { down = false; });
-$("pads").addEventListener("pointerdown", (e) => {
-  const p = e.target.closest(".pad");
-  if (!p) return;
-  e.preventDefault();
-  hitDrum(p.dataset.voice);
-});
-
-// Computer keyboard
-const held = new Set();
-window.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.type !== "range") return;
-  const key = e.key.toUpperCase();
-  if (state.name === "Pulsar") {
-    const d = DRUMS.find((x) => x[2] === key);
-    if (d) { hitDrum(d[0]); e.preventDefault(); }
-    return;
-  }
-  if (key === "Z" || key === "X") { state.oct = Math.max(-2, Math.min(2, state.oct + (key === "X" ? 1 : -1))); renderKeyboard(); return; }
-  const k = KEYS.indexOf(key);
-  if (k >= 0 && !held.has(key)) {
-    held.add(key);
-    playNote(12 * ((BASE_OCT[state.name] ?? 4) + state.oct + 1) + k);
-    e.preventDefault();
-  }
-});
-window.addEventListener("keyup", (e) => held.delete(e.key.toUpperCase()));
-
-$("octDown").addEventListener("click", () => { state.oct = Math.max(-2, state.oct - 1); renderKeyboard(); });
-$("octUp").addEventListener("click", () => { state.oct = Math.min(2, state.oct + 1); renderKeyboard(); });
-$("chord").addEventListener("click", () => {
-  state.chord = !state.chord;
-  $("chord").setAttribute("aria-pressed", state.chord);
-});
-$("noteLen").addEventListener("input", (e) => {
-  state.noteLen[state.name] = +e.target.value;
-  $("noteLenOut").textContent = `${(+e.target.value).toFixed(2)} s`;
-});
-$("loop").addEventListener("click", () => {
-  state.loop = !state.loop;
-  $("loop").textContent = state.loop ? "■ Stop loop" : "▶ Play loop";
-  $("loop").setAttribute("aria-pressed", state.loop);
-  if (state.loop) startLoop(); else { stopLoop(); showStep(-1); }
-});
-$("bpm").addEventListener("input", (e) => {
-  setBpm(+e.target.value);
-  $("bpmOut").textContent = state.bpm;
-});
-$("vol").addEventListener("input", (e) => { audio(); bus.master.gain.setTargetAtTime(+e.target.value, ctx.currentTime, 0.05); });
-
-// Reset, random, copy, paste
 $("reset").addEventListener("click", () => {
-  const n = state.name;
-  state.params[n] = defaults(n); state.auto[n] = {}; state.preset[n] = null; state.open = null;
-  save(n); renderPanel(); setMsg(`${n} is back to its plain default sound, with nothing animated.`);
-});
-$("random").addEventListener("click", () => {
-  const n = state.name, p = {};
-  // Start from a random preset and push every control somewhere new, so it stays musical but different.
-  const base = presetSound(n, PRESETS[n][Math.floor(Math.random() * PRESETS[n].length)]);
-  for (const c of controls(n)) {
-    if (isChoice(c)) p[c[0]] = Math.random() < 0.5 ? base.params[c[0]] : c[2][Math.floor(Math.random() * c[2].length)];
-    else p[c[0]] = fromSlider(Math.max(0, Math.min(1000, toSlider(base.params[c[0]], c) + (Math.random() - 0.5) * 400)), c);
-  }
-  const auto = {};
-  const can = automatable(n);
-  for (let k = Math.floor(Math.random() * 3); k > 0; k--) {
-    const id = can[Math.floor(Math.random() * can.length)];
-    auto[id] = { shape: SHAPES[Math.floor(Math.random() * SHAPES.length)], bars: RATES[1 + Math.floor(Math.random() * 5)], depth: Math.round((0.15 + Math.random() * 0.35) * 100) / 100, phase: 0 };
-  }
-  state.params[n] = p; state.auto[n] = auto; state.preset[n] = null; state.open = null;
-  save(n); renderPanel();
-  setMsg(`A random sound${Object.keys(auto).length ? ` with ${Object.keys(auto).length} animated control${Object.keys(auto).length > 1 ? "s" : ""}` : ""}. Save it if you like it.`);
+  const key = chosen[current]?.key;
+  if (key) choose(key);
 });
 $("copy").addEventListener("click", async () => {
-  const n = state.name, item = presetList(n).find((x) => x.key === state.preset[n]);
-  const text = JSON.stringify({ instrument: n, preset: item?.name, params: state.params[n], automation: state.auto[n] }, null, 2);
-  try { await navigator.clipboard.writeText(text); setMsg("Copied. params and automation fit a song track (Paste JSON in Music Beacon XR)."); }
-  catch { $("json").value = text; $("json").hidden = false; $("json").select(); setMsg("Copy the text below."); }
+  const s = synths[current];
+  if (!s) return;
+  const json = JSON.stringify(await s.capturePreset(chosen[current]?.name || current), null, 1);
+  $("json").value = json;
+  $("json").hidden = false;
+  $("applyJson").hidden = true;
+  try { await navigator.clipboard.writeText(json); msg("Copied as a SynthKit preset."); } catch { $("json").select(); msg("Select and copy the text below."); }
 });
-$("paste").addEventListener("click", () => {
-  $("json").hidden = !$("json").hidden;
-  $("applyJson").hidden = $("json").hidden;
-  if (!$("json").hidden) { $("json").value = ""; $("json").focus(); setMsg("Paste a sound (or a song track) and press Apply."); }
+$("paste").addEventListener("click", () => { $("json").hidden = false; $("json").value = ""; $("applyJson").hidden = false; $("json").focus(); });
+$("applyJson").addEventListener("click", async () => {
+  let json;
+  try { json = JSON.parse($("json").value); } catch { return msg("That isn't JSON."); }
+  if (!json?.params) return msg("A SynthKit preset has a params object.");
+  if (json.instrument && json.instrument !== current) {
+    if (!INSTRUMENTS.some(([n]) => n === json.instrument)) return msg(`${json.instrument} isn't one of these synths.`);
+    await select(json.instrument, guessPart(json.instrument, json.name || ""));
+  }
+  const s = await synthFor(current);
+  await s.applyPreset({ ...json, instrument: current });
+  prepare(s);
+  chosen[current] = { key: null, name: json.name || "Pasted sound", edited: true, json };
+  store.set("beacon.kitSynth", chosen);
+  renderPresetSelect();
+  await renderControls();
+  msg("Applied.");
 });
-$("applyJson").addEventListener("click", () => {
-  try {
-    const v = JSON.parse($("json").value);
-    const n = SPEC[v.instrument] ? v.instrument : state.name;
-    const src = v.params || v;
-    const used = Object.keys(src).filter((k) => control(n, k)).length;
-    if (!used) throw new Error(`no ${n} params in it`);
-    state.params[n] = cleanParams(n, src);
-    state.auto[n] = cleanAuto(n, v.automation);
-    state.preset[n] = null;
-    save(n);
-    $("json").hidden = true; $("applyJson").hidden = true;
-    select(n);
-    setMsg(`Loaded ${used} ${n} settings${Object.keys(state.auto[n]).length ? ` and ${Object.keys(state.auto[n]).length} animations` : ""}.`);
-  } catch (err) { setMsg(`Couldn't use that: ${err.message}`); }
-});
+window.addEventListener("hashchange", () => { const [n, p] = fromHash(); if (n !== current || p !== part) select(n, p); });
 
-// Scope
-function drawScope() {
-  const cv = $("scope"), g = cv.getContext("2d");
-  const a = new Float32Array(bus.analyser.fftSize);
-  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ffb547";
-  (function frame() {
-    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    bus.analyser.getFloatTimeDomainData(a);
-    g.clearRect(0, 0, w, h);
-    g.strokeStyle = accent; g.lineWidth = 1.5 * dpr;
-    g.beginPath();
-    let start = 0;
-    for (let i = 1; i < a.length / 2; i++) if (a[i - 1] < 0 && a[i] >= 0) { start = i; break; } // steady trace
-    const n = a.length / 2;
-    for (let i = 0; i < n; i++) {
-      const x = (i / (n - 1)) * w, y = h / 2 - a[start + i] * h * 0.45;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.stroke();
-    requestAnimationFrame(frame);
-  })();
+// A sound handed over from Music Beacon XR (clicking an instrument there): what that part is playing.
+function takeHandoff() {
+  try {
+    const h = JSON.parse(localStorage.getItem("beacon.synthHandoff"));
+    localStorage.removeItem("beacon.synthHandoff");
+    if (!h || Date.now() - (h.at || 0) > 60000 || !INSTRUMENTS.some(([n]) => n === h.instrument)) return null;
+    current = h.instrument;
+    part = KIT_INSTRUMENT[h.part] === current ? h.part : INSTRUMENTS.find(([n]) => n === current)[2][0];
+    // Tangle's sound is its patch, which the hand-over can't carry: open its preset by name instead.
+    if (h.preset && current !== "Tangle") chosen[current] = { key: null, name: h.preset.name || "Playing now", edited: true, json: h.preset };
+    else if (h.name) chosen[current] = { key: `?${h.name}`, name: h.name, edited: false };
+    else return null;
+    store.set("beacon.kitSynth", chosen);
+    return `Loaded the sound the ${PART_LABEL[part] || current} part was playing in Music Beacon XR${h.from ? ` (${h.from})` : ""}.`;
+  } catch { return null; }
 }
 
-// Phones: resume audio when the page comes back.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx && ctx.state !== "running") ctx.resume(); });
-
-$("steps").innerHTML = Array.from({ length: 16 }, (_, i) => `<i${i % 4 === 0 ? ' class="beat"' : ""}></i>`).join("");
-renderPanel();
-requestAnimationFrame(liveValues);
-if (handoffNote) setMsg(handoffNote);
+const note = takeHandoff();
+renderTabs();
+wirePlaying();
+loadPresets().then(() => select(current, part)).then(() => { if (note) msg(note); }).catch((e) => msg(`Couldn't start SynthKit: ${e.message}`));

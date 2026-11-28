@@ -139,7 +139,14 @@ The songs play on SynthKit's own instruments through its web module (`addons/syn
 
 ## Synths page
 
-`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each of the six instruments: every sound control, an on-screen keyboard (or drum pads for Pulsar), a computer-keyboard row (A W S E D F T G Y H U J K; Z and X change octave), a 4-bar demo loop with tempo, a waveform scope, and Reset, Random, Copy JSON and Paste JSON. Link straight to one with `synths.html#Lumen` (or any instrument name).
+`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each SynthKit instrument the beacon songs play: Pulsar (drums), Undertow (bass), Prism (keys, lead and pad), Driftwood (pluck) and Tangle (texture). It runs on SynthKit's web module, the same engine and preset files as the app and the beacon player. Every control comes from the synth itself, in groups; Tangle's knobs are its patch's modules.
+
+- **Presets:** the beacon presets by part and family, SynthKit's factory presets (the ones songs use first), and your own, saved in this browser. Prism has Keys, Lead and Pad buttons to show each part's presets.
+- **Playing:** an on-screen keyboard (or eight drum pads for Pulsar), a computer-keyboard row (A W S E D F T G Y H U J K; Z and X change octave), a 4-bar demo loop with tempo, and a waveform scope.
+- **Tools:** Back to the preset, and Copy JSON and Paste JSON (SynthKit preset files).
+- **Links:** go straight to one with `synths.html#Undertow` or `synths.html#Prism-lead`; old `#Lumen` and `#Comet` links open Prism's keys and lead. Clicking an instrument under **Instruments** in Music Beacon XR opens it here with the exact sound that part is playing.
+
+The old browser synths (Lumen and Comet among them) only play when the main page's Sound setting is "Old browser synths".
 
 - **Presets:** 20 factory presets per instrument (`src/presets.js`), in a picker under the instrument's name with ◀ ▶ to step through them. **Save as…** keeps your own presets in this browser (they appear under "Yours"); **Delete** removes one of yours. Any change shows the sound as "(edited)".
 - **Automation:** the ∿ button beside a control animates it. Pick a shape (sine, triangle, saw up, saw down, square, random steps, drift), how long one cycle takes (1/4 bar to 32 bars) and how far it swings (a share of the control's range; frequencies swing evenly in octaves). Animations follow the tempo; an animated control shows its live value and a marker on its slider. Every continuous control can be animated: filters, resonance, envelopes, detune, levels, FM depths, LFOs, drum tunes and decays, sends, chorus and drive. Steps (semitones, octaves, FM ratios), choices and glide times can't.
@@ -165,7 +172,8 @@ The songs play on SynthKit's own instruments through its web module (`addons/syn
 | Tempo | `src/mixer.js` → `targetTempo()` | Heads for the weighted average of the songs' tempos, gliding a set fraction per bar. |
 | Audio | `src/engine.js`, `src/synths.js` | A look-ahead scheduler (25 ms tick, 120 ms ahead) plays the steps sample-accurately on Web Audio versions of the six SynthKit instruments. |
 | UI | `index.html`, `src/app.js` | Map, listener, readouts, beacon song inspector, song import/export. |
-| Synths page | `synths.html`, `src/synthpage.js` | A front panel, keyboard and demo loop for each instrument. |
+| Synths page | `synths.html`, `src/synthpage.js` | A front panel, presets, keyboard and demo loop for each SynthKit instrument the songs play. |
+| Sounds page | `sounds.html`, `src/soundspage.js` | Every SynthKit sound the songs choose from, by part and family, with Keep and Drop marks. |
 | Instrument Table | `play.html`, `src/play.js`, `src/play/` | 3D instruments played by hand (mouse, touch, WebXR), patchable to any knob. |
 
 The browser instruments are ports of the SynthKit designs, not the C++ engine itself:
