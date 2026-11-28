@@ -828,31 +828,17 @@ export const KIT_CATALOG = {
    "beacon"
   ],
   [
-   "Bubble Tine",
-   "Tine",
-   0.7,
-   1.2,
-   "beacon"
-  ],
-  [
-   "Sunlit Tine",
-   "Tine",
-   0.5,
-   1.3,
-   "beacon"
-  ],
-  [
    "Haze Tine",
    "Tine",
    0.55,
-   0.5,
+   1.8,
    "beacon"
   ],
   [
    "Candle Tine",
    "Tine",
    0.4,
-   -0.3,
+   -0.1,
    "beacon"
   ],
   [
@@ -1112,6 +1098,41 @@ export const KIT_CATALOG = {
    "beacon"
   ],
   [
+   "Fog Steel",
+   "Steel",
+   0.45,
+   -3.3,
+   "beacon"
+  ],
+  [
+   "Bubble Steel",
+   "Steel",
+   0.8,
+   -3.7,
+   "beacon"
+  ],
+  [
+   "Sunlit Steel",
+   "Steel",
+   0.6,
+   -3.9,
+   "beacon"
+  ],
+  [
+   "Haze Steel",
+   "Steel",
+   0.65,
+   -4.1,
+   "beacon"
+  ],
+  [
+   "Candle Steel",
+   "Steel",
+   0.5,
+   -5.3,
+   "beacon"
+  ],
+  [
    "Lantern Palm",
    "Palm",
    0.45,
@@ -1144,13 +1165,6 @@ export const KIT_CATALOG = {
    "Palm",
    0.65,
    8.5,
-   "beacon"
-  ],
-  [
-   "Ashen Palm",
-   "Palm",
-   0.5,
-   5.4,
    "beacon"
   ],
   [
@@ -1224,6 +1238,34 @@ export const KIT_CATALOG = {
    "beacon"
   ],
   [
+   "Ebb Thumb",
+   "Thumb",
+   0.35,
+   -8.4,
+   "beacon"
+  ],
+  [
+   "Kelp Thumb",
+   "Thumb",
+   0.7,
+   -10.3,
+   "beacon"
+  ],
+  [
+   "Hayfield Thumb",
+   "Thumb",
+   0.5,
+   -11,
+   "beacon"
+  ],
+  [
+   "Dusk Thumb",
+   "Thumb",
+   0.55,
+   -8.8,
+   "beacon"
+  ],
+  [
    "Gull Bell",
    "Bell",
    0.15,
@@ -1256,6 +1298,48 @@ export const KIT_CATALOG = {
    "Drops",
    0.6,
    -13,
+   "beacon"
+  ],
+  [
+   "Brine Koto",
+   "Koto",
+   0.5,
+   7.1,
+   "beacon"
+  ],
+  [
+   "Scale Koto",
+   "Koto",
+   0.85,
+   4.5,
+   "beacon"
+  ],
+  [
+   "Dew Koto",
+   "Koto",
+   0.9,
+   2.3,
+   "beacon"
+  ],
+  [
+   "Furrow Koto",
+   "Koto",
+   0.65,
+   0.9,
+   "beacon"
+  ],
+  [
+   "Sway Koto",
+   "Koto",
+   0.7,
+   1.4,
+   "beacon"
+  ],
+  [
+   "Hush Koto",
+   "Koto",
+   0.55,
+   2,
    "beacon"
   ]
  ],
@@ -1693,20 +1777,6 @@ export const KIT_CATALOG = {
    "Glimmer Choir",
    "Choir",
    0.6,
-   -7.3,
-   "beacon"
-  ],
-  [
-   "Pool Choir",
-   "Choir",
-   0.65,
-   -7.8,
-   "beacon"
-  ],
-  [
-   "Barley Choir",
-   "Choir",
-   0.4,
    -8.7,
    "beacon"
   ],
@@ -1715,13 +1785,6 @@ export const KIT_CATALOG = {
    "Choir",
    0.45,
    -8.1,
-   "beacon"
-  ],
-  [
-   "Linen Choir",
-   "Choir",
-   0.3,
-   -7.7,
    "beacon"
   ],
   [

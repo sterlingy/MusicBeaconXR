@@ -222,11 +222,14 @@ const PRISM = [
     "voice.mode": 2, "voice.glide": rr(0.03, 0.08), "voice.priority": 2, "a.type": 1, "a.wave": 4, "b.type": 1, "b.wave": 3, "b.level": rr(2, 3.5), "b.coarse": 12,
     "mix.noise": rr(0.4, 0.9), "f1.type": 1, "f1.cutoff": rr(1500, 2200), "f1.env": rr(0.5, 1.5), "env1.attack": rr(0.04, 0.09), "env1.sustain": 8.5, "env1.release": rr(0.3, 0.6),
     "lfo1.rate": rr(4.8, 5.6), "lfo1.vibrato": rr(10, 20), "mod1.src": 9, "mod1.dst": 13, "mod1.amount": rr(0.3, 0.5), "send.space": rr(3, 4.5), "send.echo": rr(1, 2.5), "out.tone": rr(3500, 4600), "out.volume": 9 })],
-  ["Voice", "lead", 0, "a vocal wavetable through a formant filter, like a hummed tune", (s, rr) => ({
-    "voice.mode": 2, "voice.glide": rr(0.06, 0.14), "voice.priority": 2, "a.type": 2, "a.table": 2, "a.timbre": rr(0.3, 0.6), "b.type": 0,
-    "f1.type": 7, "f1.cutoff": rr(750, 1150), "f1.resonance": rr(1.5, 3), "f1.env": rr(0.5, 1.5), "f1.keytrack": rr(1, 3), "env1.attack": rr(0.02, 0.06), "env1.sustain": 9, "env1.release": rr(0.3, 0.6),
+  // Hummed, not sung: the formant filter is gentle and a soft low-pass after it takes the edge off.
+  ["Voice", "lead", 0, "a vocal wavetable through a soft formant filter, like a hummed tune", (s, rr) => ({
+    "voice.mode": 2, "voice.glide": rr(0.06, 0.14), "voice.priority": 2, "a.type": 2, "a.table": 2, "a.timbre": rr(0.15, 0.35), "b.type": 1, "b.wave": 4, "b.level": rr(3, 4.5),
+    // The formants stay put as the tune climbs (no key tracking), like a voice's own mouth shape.
+    "f1.type": 7, "f1.cutoff": rr(650, 950), "f1.resonance": rr(0.8, 1.8), "f1.env": rr(0, 0.6), "f1.keytrack": 0,
+    "f2.type": 0, "f2.cutoff": rr(900, 1250), "f2.resonance": 0, "filter.routing": 0, "env1.attack": rr(0.02, 0.06), "env1.sustain": 9, "env1.release": rr(0.3, 0.6),
     "lfo1.rate": rr(4.5, 5.5), "lfo1.vibrato": rr(10, 18), "lfo2.rate": rr(0.2, 0.5), "mod1.src": 5, "mod1.dst": 5, "mod1.amount": rr(0.2, 0.4), "fx1.type": 1, "fx1.amount": rr(2, 3.5),
-    "send.space": rr(2.5, 4), "send.echo": rr(1.5, 3), "out.tone": rr(3500, 4600), "out.volume": 9 })],
+    "send.space": rr(2.5, 4), "send.echo": rr(1.5, 3), "out.tone": rr(1900, 2400), "out.volume": 9 })],
   ["Strings", "pad", 0, "a warm string pad of detuned saws that swells in", (s, rr) => ({
     "voice.priority": 0, "a.unison": 4, "a.detune": rr(14, 24), "b.type": 1, "b.wave": 0, "b.coarse": rr(0, 1) < 0.5 ? 12 : 0, "b.level": rr(2.5, 4), "b.unison": 2, "b.detune": rr(10, 18),
     "f1.type": 1, "f1.cutoff": rr(900, 1500), "f1.resonance": rr(0.5, 1.5), "f1.env": rr(0.5, 1.5), "env1.attack": rr(0.8, 1.8), "env1.decay": 2, "env1.sustain": 8, "env1.release": rr(2, 3.5),
@@ -255,15 +258,19 @@ function shapePrism(s, p, part) {
 // Driftwood model.type: 0 String 1 Marimba 2 Vibes 3 Kalimba 4 Bell 5 Glass.
 const DRIFTWOOD = [
   ["Nylon", "pluck", -0.05, "a warm nylon string", (s, rr) => ({ "model.type": 0, "model.brightness": rr(3.5, 5), "model.damping": rr(4, 6), "model.decay": rr(2, 3.5), "body.amount": rr(4.5, 6.5), "model.position": rr(2, 3.5) })],
-  ["Steel", "pluck", 0.1, "a bright steel string that rings", (s, rr) => ({ "model.type": 0, "model.brightness": rr(5.5, 7), "model.damping": rr(1.5, 3), "model.decay": rr(3.5, 6), "model.position": rr(1, 2), "body.amount": rr(2, 3.5), "model.hardness": rr(5.5, 7) })],
+  // A steel string's long ring, but picked softly and away from the bridge so it shines without glare.
+  ["Steel", "pluck", 0.1, "a steel string that rings long, picked softly", (s, rr) => ({ "model.type": 0, "model.brightness": rr(3, 4), "model.damping": rr(0.8, 2), "model.decay": rr(4.5, 7), "model.position": rr(2.6, 3.4), "body.amount": rr(1.5, 3), "model.hardness": rr(3.5, 4.5), "model.inharmonicity": rr(0.2, 0.6), "perf.spread": rr(5, 7) })],
   ["Palm", "pluck", 0.1, "a palm-muted string: short and thumpy", (s, rr) => ({ "model.type": 0, "model.brightness": rr(2.5, 4), "model.damping": rr(7.5, 9), "model.decay": rr(0.4, 0.9), "body.amount": rr(5, 7), "model.hardness": rr(4, 6) })],
   ["Harp", "pluck", -0.15, "a harp: plucked mid-string, long and clear", (s, rr) => ({ "model.type": 0, "model.brightness": rr(4.5, 6), "model.damping": rr(1, 2.5), "model.decay": rr(5, 8), "model.position": rr(4, 5.5), "body.amount": rr(1, 2.5), "perf.spread": rr(6, 8), "reverb.mix": rr(3, 4.5) })],
   ["Mallet", "pluck", 0, "a soft wooden mallet bar", (s, rr) => ({ "model.type": 1, "model.hardness": rr(2, 3.5), "model.brightness": rr(3, 4.5), "model.decay": rr(0.8, 1.6), "body.amount": rr(3, 5) })],
   ["Shimmer", "pluck", -0.1, "vibraphone bars with a slow shimmer", (s, rr) => ({ "model.type": 2, "model.hardness": rr(2.5, 4), "model.decay": rr(3, 5), "perf.tremolo": rr(3, 5.5), "perf.tremolo_rate": rr(3.5, 5.5), "reverb.mix": rr(3, 4.5) })],
-  ["Thumb", "pluck", 0, "a thumb piano with a buzzy wooden body", (s, rr) => ({ "model.type": 3, "model.hardness": rr(5, 7), "model.brightness": rr(4, 5.5), "model.decay": rr(1.2, 2.2), "body.amount": rr(5.5, 7.5), "model.inharmonicity": rr(0.5, 1.5) })],
+  // Driftwood's kalimba model sits too close to its marimba, so the thumb piano is a short, damped
+  // metal tine (the bell model) in a big boxy body: a ring with a buzz, gone quickly.
+  ["Thumb", "pluck", 0, "a thumb piano: a short metal tine ringing in a boxy wooden body", (s, rr) => ({ "model.type": 4, "model.hardness": rr(3.5, 5), "model.brightness": rr(2.5, 3.5), "model.decay": rr(0.5, 0.9), "model.damping": rr(6, 8), "body.amount": rr(7.5, 9.5), "model.inharmonicity": rr(0.8, 1.8), "model.position": rr(1, 2) })],
   ["Bell", "pluck", -0.2, "a soft temple bell, slightly out of tune with itself", (s, rr) => ({ "model.type": 4, "model.brightness": rr(3, 4.5), "model.hardness": rr(2, 3.5), "model.decay": rr(4, 7), "model.inharmonicity": rr(1.5, 3), "reverb.mix": rr(3.5, 5), "reverb.decay": rr(3, 5) })],
   ["Drops", "pluck", 0.05, "glass drops: small, high and delicate", (s, rr) => ({ "model.type": 5, "model.brightness": rr(3, 4.5), "model.hardness": rr(1.5, 3), "model.decay": rr(1.5, 3), "model.damping": rr(4, 6), "reverb.mix": rr(3, 4.5) })],
-  ["Koto", "pluck", 0.15, "a koto-like string plucked near the bridge", (s, rr) => ({ "model.type": 0, "model.position": rr(0.5, 1.2), "model.hardness": rr(6.5, 8), "model.inharmonicity": rr(1, 2), "model.brightness": rr(4.5, 6), "model.decay": rr(1.5, 2.8), "model.damping": rr(3, 4.5), "body.amount": rr(1, 2.5) })],
+  // The koto's twang comes from its slightly stretched overtones and quick fade, not from a hard, bright pluck.
+  ["Koto", "pluck", 0.15, "a koto-like string: a twangy, slightly stretched tone that fades quickly", (s, rr) => ({ "model.type": 0, "model.position": rr(1.3, 2), "model.hardness": rr(4, 5.2), "model.inharmonicity": rr(1.5, 2.5), "model.brightness": rr(2.8, 3.8), "model.decay": rr(1.2, 2.2), "model.damping": rr(4, 5.5), "body.amount": rr(0.5, 1.5) })],
 ];
 function shapePluck(s, p) {
   const g = s.guitar;
@@ -357,6 +364,8 @@ const INSTRUMENT_OF = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: 
 const LIMIT = { drums: -8, bass: -30, keys: -22, lead: -22, pluck: -15, texture: -22, pad: -25 };
 // dB under the limit, since songs play their own (sometimes higher) notes.
 const MARGIN = { drums: 2, bass: 2, keys: 2.5, lead: 2.5, pluck: 2, texture: 2, pad: 2 };
+// The brightest single note may go this far over the limit (a song mixes notes; one alone shouldn't glare).
+const NOTE_SLACK = { keys: 1, lead: 1, pluck: 1, texture: 1, pad: 1 };
 
 function synth(instrument, preset) {
   const s = new SynthKitCore(wasm, SR, { log: () => {}, isolated: true });
@@ -439,7 +448,43 @@ function loudAndBright(instrument, preset, part) {
     if (bright) out.hf = Math.max(out.hf, 10 * Math.log10(Math.max(hi, 1e-15) / Math.max(all, 1e-12)));
     else { out.db = 10 * Math.log10(Math.max(all / total, 1e-15)); out.peak = peak; }
   }
+  out.hfNote = part === "drums" || part === "bass" ? -Infinity : sweep(instrument, preset, part);
   return out;
+}
+
+/**
+ * The brightest single note (or chord) across the part's whole range, at the
+ * brightest tune: some sounds (a formant filter, a resonant body) peak at
+ * particular pitches that a phrase can miss, and a song may sit on one.
+ */
+function sweep(instrument, preset, part) {
+  const s = synth(instrument, preset);
+  const base = {};
+  for (const id of KIT_READS[instrument]) base[id] = s.getParam(id);
+  for (const [k, v] of Object.entries(kitParams(instrument, (id) => base[id] ?? 0, { bright: TUNE_MAX, grit: TUNE_MAX, width: TUNE_MAX }))) s.setParam(k, v);
+  dry(s);
+  const chord = part === "keys" || part === "pad" || part === "texture";
+  const [lo, hi] = part === "lead" ? [60, 88] : part === "pluck" ? [55, 86] : [48, 76];
+  const LEN = Math.round(SR * (chord ? 0.9 : 0.5)), roots = [];
+  for (let n = lo; n <= hi; n += 1) roots.push(n);
+  const ons = [];
+  roots.forEach((n, i) => { for (const m of chord ? [n, n + 4, n + 7] : [n]) ons.push([i * LEN, m, 0.8, i * LEN + Math.round(LEN * 0.8)]); });
+  const [L, R] = play(s, ons, roots.length * LEN + SR);
+  s.destroy();
+  let worst = -Infinity;
+  const a = Math.exp((-2 * Math.PI * 2500) / SR);
+  for (let i = 0; i < roots.length; i++) {
+    const lp = [0, 0, 0, 0];
+    let all = 0, hiE = 0;
+    for (let k = i * LEN; k < (i + 1) * LEN; k++) {
+      let x = (L[k] + R[k]) * 0.5;
+      all += x * x;
+      for (let j = 0; j < 4; j++) { lp[j] = x + a * (lp[j] - x); x -= lp[j]; }
+      hiE += x * x;
+    }
+    if (all > 1e-9) worst = Math.max(worst, 10 * Math.log10(Math.max(hiE, 1e-15) / all));
+  }
+  return worst;
 }
 
 // The fingerprint: single notes (or each drum), dry, through 18 log-spaced bands,
@@ -511,7 +556,10 @@ if (process.argv.includes("--calibrate")) {
 }
 // Turned away after the app's full tone check (tools/tone_check.gd --all) found them
 // a little bright on some songs' highest notes, which the phrases here don't reach.
-const TOO_BRIGHT_ON_SONGS = new Set(["Kelp Voice", "Ripple Tine"]);
+const TOO_BRIGHT_ON_SONGS = new Set(["Ripple Tine"]);
+// Families left out: the Voice leads' formants sit right in the 2-3 kHz band, so on
+// some songs' high notes they glare however dark the rest is made (tried 2026-11-28).
+const SKIP_FAMILIES = new Set(["Voice"]);
 const NEAR = Number(process.argv.find((a) => a.startsWith("--near="))?.slice(7) || 0.6); // closer than this is a near-copy (Marimba and Kalimba are 0.51 apart)
 const ATTEMPTS = 6;
 const kept = []; // {part, family, name, energy, instrument, params, description, from, fp, trim}
@@ -536,6 +584,7 @@ for (const { instrument, families, shape } of SYNTHS) {
       const name = `${song.words[fi]} ${noun}`;
       if (names.has(name)) throw new Error(`name ${name} is taken`);
       let done = null, why = "";
+      if (SKIP_FAMILIES.has(noun)) { turnedAway.push({ instrument, part, name, why: "family left out (formants too bright on high notes)" }); continue; }
       if (TOO_BRIGHT_ON_SONGS.has(name)) { turnedAway.push({ instrument, part, name, why: "too bright on some songs' high notes (tone_check --all)" }); continue; }
       for (let attempt = 0; attempt < ATTEMPTS && !done; attempt++) {
         const r = seeded(hash(`${name}|${attempt}`));
@@ -549,6 +598,7 @@ for (const { instrument, families, shape } of SYNTHS) {
         const m = loudAndBright(instrument, preset, part);
         if (!(m.db > -70)) { why = "silent"; continue; }
         if (m.hf > LIMIT[part] - MARGIN[part]) { why = `too bright (${m.hf.toFixed(1)} dB above 2.5 kHz)`; continue; }
+        if (m.hfNote > LIMIT[part] + NOTE_SLACK[part]) { why = `too bright on one note (${m.hfNote.toFixed(1)} dB above 2.5 kHz)`; continue; }
         const fp = fingerprint(instrument, preset, part);
         let nearest = null, nd = Infinity;
         for (const k of kept) if (k.instrument === instrument && k.part === part) { const d = distance(fp, k.fp); if (d < nd) { nd = d; nearest = k.name; } }
