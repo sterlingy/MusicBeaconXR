@@ -79,7 +79,10 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
     return JSON.parse(readFileSync(fileURLToPath(new URL(`presets/factory/${e.file}`, KIT)), "utf-8"));
   };
   const presets = Object.fromEntries(PARTS.map((r) => [r, preset(r)]));
+  const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
   const named = (instrument, name) => {
+    const b = (beacon[instrument] || []).find((p) => p.name === name);
+    if (b) return b;
     const e = index[instrument].find((p) => p.name === name);
     return JSON.parse(readFileSync(fileURLToPath(new URL(`presets/factory/${e.file}`, KIT)), "utf-8"));
   };
@@ -149,7 +152,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
 
 test("songs choose SynthKit sounds from their part's list, with small tunes", () => {
   const seen = {};
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 4000; i++) {
     const song = generateSong(`kits:${i}`);
     assert.deepEqual(validateSong(song), []);
     for (const role of [...Object.keys(song.tracks), "pad"]) {
@@ -161,6 +164,9 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
   }
   // Every listed sound is used by some song.
   for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.ok(seen[role].has(name), `${role} ${name} never chosen`);
+  // Every beacon preset is listed, and every listed one exists.
+  const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
+  for (const [instrument, list] of Object.entries(beacon)) for (const p of list) assert.ok(KIT_SOUNDS[p.part].some(([n]) => n === p.name), `${instrument} ${p.name} is not in the catalog`);
   assert.ok(checkKit("bass", { preset: "Growler" }), "unlisted presets are refused");
   assert.ok(checkKit("keys", { preset: "Glass EP", tune: { bright: 2 } }), "tunes stay -1..1");
 });

@@ -1,29 +1,37 @@
-// SynthKit-native song sounds: the factory presets a song's parts choose from,
-// and how a song's small "tune" offsets move the loaded preset. Songs store
+// SynthKit-native song sounds: the presets a song's parts choose from, and how
+// a song's small "tune" offsets move the loaded preset. Songs store
 // `track.kit = {preset, tune: {bright, space, grit, width}}` (and `song.pad.kit`);
 // the players load that SynthKit preset and apply kitParams() on top. Songs
 // without a kit (planted or shared before kits) play the part's base preset
 // through parammap.js as before. The app's twin is scripts/beacon/kit_sounds.gd
 // (tests/kit_sound_check.gd keeps them identical).
 //
-// Every preset here stays under the parts' "never shrill" limits
-// (web/tests/kit.test.mjs), and the tune can only darken a part more than it
-// can brighten it.
+// What there is to choose from is src/kitcatalog.js (written by
+// web/tools/design_presets.mjs): SynthKit factory presets that suit beacon
+// music, and presets designed from the reference songs
+// (data/beacon_presets.json), grouped in families of one kind of sound. Every
+// one stays under the parts' "never shrill" limits (web/tests/kit.test.mjs),
+// and the tune can darken a part more than it can brighten it.
+
+import { KIT_CATALOG } from "./kitcatalog.js";
 
 /** The instrument each part plays (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
-
-/** [preset name, energy it suits]: a song picks one whose energy is within 0.3 of its own. */
-export const KIT_SOUNDS = {
-  drums: [["Classic Eight", 0.5], ["Tight Funk", 0.6], ["Boom Bap", 0.5], ["Deep House", 0.65], ["Trap Thunder", 0.8], ["Lo-Fi Dust", 0.3], ["Hand Toms", 0.35]],
-  bass: [["Deep Current", 0.5], ["Riptide Pluck", 0.6], ["Sub Floor", 0.35], ["Acid Tide", 0.8], ["Hollow Reed", 0.4], ["Wobble Deep", 0.7]],
-  keys: [["Prism Keys", 0.5], ["Glass EP", 0.4], ["Drawbar Drift", 0.7]],
-  lead: [["Comet Tail", 0.6], ["Talking Lead", 0.5]],
-  pluck: [["Nylon Pluck", 0.5], ["Steel Harp", 0.6], ["Muted Pluck", 0.55], ["Marimba", 0.45], ["Vibes", 0.35], ["Kalimba", 0.4], ["Temple Bell", 0.2], ["Glass Drops", 0.3]],
-  texture: [["Drone Garden", 0.25], ["Basic Voice", 0.5], ["FM Bell", 0.4]],
-  pad: [["Aurora Pad", 0.4], ["Glass Choir", 0.3], ["Dust Halo", 0.3]],
-};
-export const KIT_PARTS = Object.keys(KIT_SOUNDS);
+export const KIT_PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
+/** [preset name, energy it suits] per part. */
+export const KIT_SOUNDS = Object.fromEntries(KIT_PARTS.map((p) => [p, KIT_CATALOG[p].map(([name, , energy]) => [name, energy])]));
+/** Each part's families, in catalog order: [{family, sounds: [[name, energy]]}]. */
+export const KIT_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => {
+  const fams = [];
+  for (const [name, family, energy] of KIT_CATALOG[p]) {
+    let f = fams.find((x) => x.family === family);
+    if (!f) fams.push((f = { family, sounds: [] }));
+    f.sounds.push([name, energy]);
+  }
+  return [p, fams];
+}));
+/** Presets that live in data/beacon_presets.json (the rest are SynthKit's factory presets). */
+export const BEACON_PRESETS = new Set(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[4] === "beacon").map((e) => e[0])));
 export const TUNES = ["bright", "space", "grit", "width"];
 /** How far a song's tune can go (-TUNE_MAX..TUNE_MAX); Remix can push it to -1..1. */
 export const TUNE_MAX = 0.4;
@@ -31,35 +39,9 @@ export const TUNE_MAX = 0.4;
 /**
  * Level trims (dB) that put each preset at its part's base preset's loudness,
  * so a song's part levels (song.js MIX) hold whichever preset it plays.
- * Measured by web/tools/kit_levels.mjs on SynthKit's engine.
+ * Measured on SynthKit's engine by web/tools/design_presets.mjs.
  */
-export const KIT_TRIM = {
-  "Tight Funk": 4.8,
-  "Boom Bap": -4.3,
-  "Deep House": -2.2,
-  "Trap Thunder": -7.3,
-  "Lo-Fi Dust": -2.7,
-  "Hand Toms": 4,
-  "Riptide Pluck": 8.5,
-  "Sub Floor": 0.6,
-  "Acid Tide": 4.3,
-  "Hollow Reed": -2.4,
-  "Wobble Deep": 1.9,
-  "Glass EP": 1.5,
-  "Drawbar Drift": 1.2,
-  "Talking Lead": -3.1,
-  "Steel Harp": -6.8,
-  "Muted Pluck": 8.1,
-  "Marimba": -17.9,
-  "Vibes": -19.1,
-  "Kalimba": -18.7,
-  "Temple Bell": -21.2,
-  "Glass Drops": -27.9,
-  "Basic Voice": -3.6,
-  "FM Bell": -5.2,
-  "Glass Choir": -7.6,
-  "Dust Halo": -6.7,
-};
+export const KIT_TRIM = Object.fromEntries(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[3]).map((e) => [e[0], e[3]])));
 
 /** The trim for a part's preset (0 for unknown presets). */
 export function kitTrim(preset) {
@@ -112,9 +94,12 @@ export const KIT_READS = {
 };
 
 /**
- * Chooses a SynthKit sound for each part from the song's energy, with its own
- * random stream (`r`), so a song's notes are the same with or without kits.
- * Ambient songs keep their hats dark, as the generator always has.
+ * Chooses a SynthKit sound for each part with its own random stream (`r`), so
+ * a song's notes are the same with or without kits: first a family of sounds
+ * that suits the song's energy (each weighted by the square root of how many
+ * it has, so a big family doesn't crowd out a small one), then one of its
+ * presets that suits it. Ambient songs keep their hats dark, as the generator
+ * always has.
  */
 export function chooseKits(r, song, pick, range) {
   const e = Number(song.energy ?? 0.5);
@@ -124,8 +109,12 @@ export function chooseKits(r, song, pick, range) {
     return out;
   };
   for (const role of KIT_PARTS) {
-    const fits = KIT_SOUNDS[role].filter(([, en]) => Math.abs(en - e) <= 0.3);
-    const [preset] = pick(r, fits.length ? fits : KIT_SOUNDS[role]);
+    let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
+    if (!fams.length) fams = KIT_FAMILIES[role];
+    const weights = fams.map((f) => Math.sqrt(f.sounds.length));
+    let x = r() * weights.reduce((a, b) => a + b, 0), fi = 0;
+    while (fi < fams.length - 1 && x >= weights[fi]) x -= weights[fi++];
+    const [preset] = pick(r, fams[fi].sounds);
     const kit = { preset, tune: tune() };
     if (role === "drums" && song.family === "ambient") kit.tune.bright = Math.min(kit.tune.bright, -0.3);
     if (role === "pad") song.pad = { ...(song.pad || {}), kit };

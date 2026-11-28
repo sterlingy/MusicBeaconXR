@@ -55,11 +55,12 @@ func _ready() -> void:
 	# Remix: swapping the lead to a SynthKit preset is heard.
 	var rx := Remix.defaults()
 	rx.on = true
-	rx.parts.lead.swap = Remix.SWAPS.lead.find("kit:Talking Lead")
+	var swap_to: String = Remix.SWAPS.lead.filter(func(x): return String(x).begins_with("kit:"))[1]
+	rx.parts.lead.swap = Remix.SWAPS.lead.find(swap_to)
 	p.set_remix(rx)
 	await _settle()
-	check(p.active[0].song.tracks.lead.kit.preset == "Talking Lead", "Remix swaps the lead's SynthKit sound")
-	check(p.mix.lead.gain <= 0.001 or String(p.kit_loaded.lead) == "Talking Lead", "the lead plays it")
+	check(p.active[0].song.tracks.lead.kit.preset == swap_to.substr(4), "Remix swaps the lead's SynthKit sound (%s)" % swap_to)
+	check(p.mix.lead.gain <= 0.001 or String(p.kit_loaded.lead) == swap_to.substr(4), "the lead plays it")
 
 	Transport.stop()
 	FieldPrefs.set_value("remix", was_remix)

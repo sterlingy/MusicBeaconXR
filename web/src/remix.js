@@ -8,7 +8,7 @@
 // file's answers in tests/fixtures/remix.json (web/tools/export_remix.mjs).
 
 import { hash01 } from "./song.js";
-import { KIT_SOUNDS } from "./kitsounds.js";
+import { KIT_FAMILIES } from "./kitsounds.js";
 
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 /** The dials: [id, label, min, max, step]. All rest at 0 ("as written"). */
@@ -30,7 +30,8 @@ export const MOOD_LADDER = ["lydian", "major", "mixolydian", "dorian", "minor", 
  * "model:x" a pluck model, "sample:x" a sampled instrument, "synth" the
  * part's synth (no sample).
  */
-const kits = (role) => KIT_SOUNDS[role].map(([name]) => `kit:${name}`);
+// One SynthKit sound per family (its first), so Swap sound steps through kinds of sound.
+const kits = (role) => KIT_FAMILIES[role].map((f) => `kit:${f.sounds[0][0]}`);
 export const SWAPS = {
   drums: ["own", "synth", ...kits("drums"), "sample:orch_kit"],
   bass: ["own", ...kits("bass"), "wave:sawtooth", "wave:square", "wave:triangle", "sample:contrabass_pizz", "sample:tuba", "sample:bassoon"],

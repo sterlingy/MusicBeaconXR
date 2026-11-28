@@ -1,56 +1,86 @@
 class_name KitSounds
 extends RefCounted
 ## SynthKit-native song sounds (web/src/kitsounds.js, line for line): the
-## factory presets a song's parts choose from, and how a song's small "tune"
-## offsets move the loaded preset. Songs store
+## presets a song's parts choose from, and how a song's small "tune" offsets
+## move the loaded preset. Songs store
 ## track.kit = {preset, tune: {bright, space, grit, width}} (and song.pad.kit);
 ## BeaconPlayer loads that SynthKit preset and applies kit_params() on top.
 ## Songs without a kit (planted or shared before kits) play the part's base
-## preset through ParamMap as before. tests/kit_sound_check.gd keeps this
-## identical to the website (tests/fixtures/kit_sounds.json).
+## preset through ParamMap as before. What there is to choose from is
+## data/kit_catalog.json (web/tools/design_presets.mjs writes it and the
+## website's copy): SynthKit factory presets, and presets designed from the
+## reference songs (data/beacon_presets.json), in families of one kind of
+## sound. tests/kit_sound_check.gd keeps this identical to the website.
 
 const KIT_INSTRUMENT := {"drums": "Pulsar", "bass": "Undertow", "keys": "Prism", "lead": "Prism", "pluck": "Driftwood", "texture": "Tangle", "pad": "Prism"}
-## [preset name, energy it suits]: a song picks one whose energy is within 0.3 of its own.
-const KIT_SOUNDS := {
-	"drums": [["Classic Eight", 0.5], ["Tight Funk", 0.6], ["Boom Bap", 0.5], ["Deep House", 0.65], ["Trap Thunder", 0.8], ["Lo-Fi Dust", 0.3], ["Hand Toms", 0.35]],
-	"bass": [["Deep Current", 0.5], ["Riptide Pluck", 0.6], ["Sub Floor", 0.35], ["Acid Tide", 0.8], ["Hollow Reed", 0.4], ["Wobble Deep", 0.7]],
-	"keys": [["Prism Keys", 0.5], ["Glass EP", 0.4], ["Drawbar Drift", 0.7]],
-	"lead": [["Comet Tail", 0.6], ["Talking Lead", 0.5]],
-	"pluck": [["Nylon Pluck", 0.5], ["Steel Harp", 0.6], ["Muted Pluck", 0.55], ["Marimba", 0.45], ["Vibes", 0.35], ["Kalimba", 0.4], ["Temple Bell", 0.2], ["Glass Drops", 0.3]],
-	"texture": [["Drone Garden", 0.25], ["Basic Voice", 0.5], ["FM Bell", 0.4]],
-	"pad": [["Aurora Pad", 0.4], ["Glass Choir", 0.3], ["Dust Halo", 0.3]],
-}
 const KIT_PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 const TUNES := ["bright", "space", "grit", "width"]
 const TUNE_MAX := 0.4
-## Level trims (dB) to each part's base preset's loudness (web/tools/kit_levels.mjs writes both copies).
-const KIT_TRIM := {
-	"Tight Funk": 4.8,
-	"Boom Bap": -4.3,
-	"Deep House": -2.2,
-	"Trap Thunder": -7.3,
-	"Lo-Fi Dust": -2.7,
-	"Hand Toms": 4.0,
-	"Riptide Pluck": 8.5,
-	"Sub Floor": 0.6,
-	"Acid Tide": 4.3,
-	"Hollow Reed": -2.4,
-	"Wobble Deep": 1.9,
-	"Glass EP": 1.5,
-	"Drawbar Drift": 1.2,
-	"Talking Lead": -3.1,
-	"Steel Harp": -6.8,
-	"Muted Pluck": 8.1,
-	"Marimba": -17.9,
-	"Vibes": -19.1,
-	"Kalimba": -18.7,
-	"Temple Bell": -21.2,
-	"Glass Drops": -27.9,
-	"Basic Voice": -3.6,
-	"FM Bell": -5.2,
-	"Glass Choir": -7.6,
-	"Dust Halo": -6.7,
-}
+const CATALOG_PATH := "res://data/kit_catalog.json"
+const PRESETS_PATH := "res://data/beacon_presets.json"
+## part -> [[name, family, energy, trim dB, "factory" | "beacon"]]
+static var CATALOG: Dictionary = _load_json(CATALOG_PATH)
+## part -> [[name, energy]]
+static var KIT_SOUNDS: Dictionary = _sounds()
+## part -> [{family, sounds: [[name, energy]]}], in catalog order
+static var KIT_FAMILIES: Dictionary = _families()
+## preset name -> level trim (dB) to its part's base preset's loudness
+static var KIT_TRIM: Dictionary = _trims()
+static var _beacon: Dictionary = {}
+
+
+static func _load_json(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("KitSounds: %s is missing" % path)
+		return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+
+static func _sounds() -> Dictionary:
+	var out := {}
+	for part in KIT_PARTS:
+		var list := []
+		for e in CATALOG.get(part, []):
+			list.append([e[0], e[2]])
+		out[part] = list
+	return out
+
+
+static func _families() -> Dictionary:
+	var out := {}
+	for part in KIT_PARTS:
+		var fams := []
+		for e in CATALOG.get(part, []):
+			var f = null
+			for x in fams:
+				if x.family == e[1]:
+					f = x
+			if f == null:
+				f = {"family": e[1], "sounds": []}
+				fams.append(f)
+			f.sounds.append([e[0], e[2]])
+		out[part] = fams
+	return out
+
+
+static func _trims() -> Dictionary:
+	var out := {}
+	for part in KIT_PARTS:
+		for e in CATALOG.get(part, []):
+			if float(e[3]) != 0.0:
+				out[e[0]] = float(e[3])
+	return out
+
+
+## The presets designed for beacon music for one instrument (data/beacon_presets.json), loaded once.
+static func beacon_presets(instrument: String) -> Array:
+	if _beacon.is_empty():
+		_beacon = _load_json(PRESETS_PATH).get("presets", {})
+	return _beacon.get(instrument, [])
+
+
 ## The parameters kit_params reads from the loaded preset.
 const KIT_READS := {
 	"Prism": ["f1.cutoff", "f1.resonance", "send.space", "send.echo", "fx1.amount"],
@@ -105,15 +135,34 @@ static func kit_params(instrument: String, base: Dictionary, tune: Dictionary, b
 
 
 ## Chooses a SynthKit sound for each part (as kitsounds.js chooseKits), from
-## the generator `g` seeded with seed + "|kit", so the notes don't change.
+## the generator `g` seeded with seed + "|kit", so the notes don't change:
+## first a family that suits the song's energy (weighted by the square root of
+## its size), then one of its presets that suits it.
 static func choose_kits(g: SongGen, song: Dictionary) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
-		var fits := []
-		for s in KIT_SOUNDS[role]:
-			if absf(float(s[1]) - e) <= 0.3:
-				fits.append(s)
-		var preset: String = g.pick(fits if not fits.is_empty() else KIT_SOUNDS[role])[0]
+		var fams := []
+		for f in KIT_FAMILIES[role]:
+			var fits := []
+			for s in f.sounds:
+				if absf(float(s[1]) - e) <= 0.3:
+					fits.append(s)
+			if not fits.is_empty():
+				fams.append({"family": f.family, "sounds": fits})
+		if fams.is_empty():
+			fams = KIT_FAMILIES[role]
+		var weights := []
+		var total := 0.0
+		for f in fams:
+			weights.append(sqrt(float(f.sounds.size())))
+		for w in weights:
+			total += w
+		var x := g.r() * total
+		var fi := 0
+		while fi < fams.size() - 1 and x >= weights[fi]:
+			x -= weights[fi]
+			fi += 1
+		var preset: String = g.pick(fams[fi].sounds)[0]
 		var tune := {}
 		for k in TUNES:
 			tune[k] = SongGen.rnd(g.rng_range(-TUNE_MAX, TUNE_MAX), 2)

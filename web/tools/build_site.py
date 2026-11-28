@@ -52,6 +52,9 @@ def build(out: pathlib.Path) -> list[str]:
         copied.append("synthkit/presets/factory/")
     else:
         print("note: addons/synthkit is not checked out; the site plays without SynthKit")
+    # The SynthKit presets designed for beacon music (web/tools/design_presets.mjs).
+    shutil.copy2(WEB.parent / "data" / "beacon_presets.json", out / "beacon_presets.json")
+    copied.append("beacon_presets.json")
     (out / ".nojekyll").write_text("")  # serve files as they are
     return copied
 

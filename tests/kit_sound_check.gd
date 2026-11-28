@@ -15,6 +15,7 @@ func _init() -> void:
 	_same("reads", KitSounds.KIT_READS, fx.reads)
 	_same("trims", KitSounds.KIT_TRIM, fx.trims)
 	_same("sounds", KitSounds.KIT_SOUNDS, fx.sounds)
+	_same("families", KitSounds.KIT_FAMILIES, fx.families)
 	for c in fx.params:
 		var got := KitSounds.kit_params(c.instrument, c.base, c.tune)
 		_same("%s %s %s" % [c.instrument, c.base, c.tune], got, c.out)
@@ -30,6 +31,8 @@ func _init() -> void:
 	for role in KitSounds.KIT_SOUNDS:
 		var names := []
 		for p in PresetLibrary.list(KitSounds.KIT_INSTRUMENT[role]):
+			names.append(p.name)
+		for p in KitSounds.beacon_presets(KitSounds.KIT_INSTRUMENT[role]):
 			names.append(p.name)
 		for s in KitSounds.KIT_SOUNDS[role]:
 			if not names.has(s[0]):

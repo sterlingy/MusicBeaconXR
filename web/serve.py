@@ -83,6 +83,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         clean = path.split("?")[0].split("#")[0]
+        if clean == "/beacon_presets.json":  # the presets designed for beacon music (as build_site.py publishes them)
+            return str(ROOT.parent / "data" / "beacon_presets.json")
         if clean.startswith("/synthkit/"):
             rel = clean[len("/synthkit/"):]
             if rel in SYNTHKIT_FILES:

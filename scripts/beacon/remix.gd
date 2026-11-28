@@ -32,10 +32,11 @@ const MOOD_LADDER := ["lydian", "major", "mixolydian", "dorian", "minor", "phryg
 static var SWAPS := _make_swaps()
 
 
+## One SynthKit sound per family (its first), so Swap sound steps through kinds of sound.
 static func _kits(role: String) -> Array:
 	var out := []
-	for s in KitSounds.KIT_SOUNDS[role]:
-		out.append("kit:" + String(s[0]))
+	for f in KitSounds.KIT_FAMILIES[role]:
+		out.append("kit:" + String(f.sounds[0][0]))
 	return out
 
 

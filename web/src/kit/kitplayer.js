@@ -11,7 +11,7 @@
 import { Channel } from "../synths.js";
 import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
-import { kitParams, kitTrim, KIT_READS } from "../kitsounds.js";
+import { kitParams, kitTrim, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
 import { chooseKit } from "../mixer.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -172,13 +172,22 @@ class KitPart {
  * Channel (level and meter; no browser sends, since the synths have their own).
  * `base` is where the site serves SynthKit (web/serve.py and build_site.py: synthkit/).
  */
-export async function makeKitInstruments(bus, { base = new URL("../../synthkit/", import.meta.url), phone = isPhone(), samples = true } = {}) {
+export async function makeKitInstruments(bus, { base = new URL("../../synthkit/", import.meta.url), beacon = new URL("../../beacon_presets.json", import.meta.url), phone = isPhone(), samples = true } = {}) {
   const { loadSynthKit } = await import(new URL("synthkit.js", base).href);
   const kit = await loadSynthKit(bus.ctx);
   const index = await (await fetch(new URL("presets/factory/index.json", base))).json();
   const cache = new Map();
+  let beaconFile = null; // data/beacon_presets.json, fetched the first time a song asks for one of its presets
   const presetFor = (instrument, name) => {
     const key = `${instrument}/${name}`;
+    if (!cache.has(key) && BEACON_PRESETS.has(name)) {
+      beaconFile ||= fetch(beacon).then((r) => r.json());
+      cache.set(key, beaconFile.then((f) => {
+        const p = (f.presets[instrument] || []).find((x) => x.name === name);
+        if (!p) throw new Error(`beacon preset ${instrument} / ${name} not found`);
+        return p;
+      }));
+    }
     if (!cache.has(key)) {
       const entry = (index[instrument] || []).find((p) => p.name === name);
       if (!entry) return Promise.reject(new Error(`SynthKit preset ${instrument} / ${name} not found`));

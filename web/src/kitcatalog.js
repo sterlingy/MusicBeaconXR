@@ -1,0 +1,1770 @@
+// What songs choose their SynthKit sounds from, per part: [preset name, family,
+// energy it suits, level trim dB, where it lives ("factory": SynthKit's own
+// presets; "beacon": data/beacon_presets.json)]. Written by
+// web/tools/design_presets.mjs, with the app's copy in data/kit_catalog.json.
+export const KIT_CATALOG = {
+ "drums": [
+  [
+   "Classic Eight",
+   "SynthKit",
+   0.5,
+   0,
+   "factory"
+  ],
+  [
+   "Boom Bap",
+   "SynthKit",
+   0.5,
+   -4.3,
+   "factory"
+  ],
+  [
+   "Deep House",
+   "SynthKit",
+   0.65,
+   -2.2,
+   "factory"
+  ],
+  [
+   "Hand Toms",
+   "SynthKit",
+   0.35,
+   4,
+   "factory"
+  ],
+  [
+   "Harbor Pocket",
+   "Pocket",
+   0.35,
+   2.7,
+   "beacon"
+  ],
+  [
+   "Aquarium Pocket",
+   "Pocket",
+   0.7,
+   2.7,
+   "beacon"
+  ],
+  [
+   "Velvet Pocket",
+   "Pocket",
+   0.55,
+   5.2,
+   "beacon"
+  ],
+  [
+   "Fog Thump",
+   "Thump",
+   0.45,
+   -2.3,
+   "beacon"
+  ],
+  [
+   "Bubble Thump",
+   "Thump",
+   0.8,
+   -0.5,
+   "beacon"
+  ],
+  [
+   "Ripple Thump",
+   "Thump",
+   0.85,
+   -2.7,
+   "beacon"
+  ],
+  [
+   "Candle Thump",
+   "Thump",
+   0.5,
+   -1.7,
+   "beacon"
+  ],
+  [
+   "Lantern Brush",
+   "Brush",
+   0.2,
+   6.1,
+   "beacon"
+  ],
+  [
+   "Neon Brush",
+   "Brush",
+   0.55,
+   8.6,
+   "beacon"
+  ],
+  [
+   "Reef Brush",
+   "Brush",
+   0.6,
+   3.8,
+   "beacon"
+  ],
+  [
+   "Ember Brush",
+   "Brush",
+   0.4,
+   9.2,
+   "beacon"
+  ],
+  [
+   "Ashen Brush",
+   "Brush",
+   0.25,
+   1.9,
+   "beacon"
+  ],
+  [
+   "Tidewater Tick",
+   "Tick",
+   0.45,
+   3.6,
+   "beacon"
+  ],
+  [
+   "Gill Tick",
+   "Tick",
+   0.8,
+   4.6,
+   "beacon"
+  ],
+  [
+   "Orchard Tick",
+   "Tick",
+   0.6,
+   1.3,
+   "beacon"
+  ],
+  [
+   "Smoke Tick",
+   "Tick",
+   0.65,
+   0.9,
+   "beacon"
+  ],
+  [
+   "Lament Tick",
+   "Tick",
+   0.5,
+   0.4,
+   "beacon"
+  ],
+  [
+   "Mooring Tape",
+   "Tape",
+   0.3,
+   -3.9,
+   "beacon"
+  ],
+  [
+   "Slate Pulse",
+   "Pulse",
+   0.55,
+   -1.9,
+   "beacon"
+  ],
+  [
+   "Fizz Pulse",
+   "Pulse",
+   0.9,
+   -2.6,
+   "beacon"
+  ],
+  [
+   "Pearl Pulse",
+   "Pulse",
+   0.9,
+   -3.1,
+   "beacon"
+  ],
+  [
+   "Amber Pulse",
+   "Pulse",
+   0.75,
+   -0.6,
+   "beacon"
+  ],
+  [
+   "Ebb Hands",
+   "Hands",
+   0.35,
+   -0.3,
+   "beacon"
+  ],
+  [
+   "Kelp Hands",
+   "Hands",
+   0.7,
+   0.2,
+   "beacon"
+  ],
+  [
+   "Lotus Hands",
+   "Hands",
+   0.75,
+   -0.7,
+   "beacon"
+  ],
+  [
+   "Hayfield Hands",
+   "Hands",
+   0.5,
+   -0.3,
+   "beacon"
+  ],
+  [
+   "Dusk Hands",
+   "Hands",
+   0.55,
+   0.5,
+   "beacon"
+  ],
+  [
+   "Longing Hands",
+   "Hands",
+   0.4,
+   -0.5,
+   "beacon"
+  ],
+  [
+   "Gull Hall",
+   "Hall",
+   0.4,
+   -1.6,
+   "beacon"
+  ],
+  [
+   "Mirror Hall",
+   "Hall",
+   0.75,
+   -0.3,
+   "beacon"
+  ],
+  [
+   "Mangrove Hall",
+   "Hall",
+   0.8,
+   -0.6,
+   "beacon"
+  ],
+  [
+   "Clover Hall",
+   "Hall",
+   0.55,
+   -1.9,
+   "beacon"
+  ],
+  [
+   "Hammock Hall",
+   "Hall",
+   0.6,
+   -0.1,
+   "beacon"
+  ],
+  [
+   "Glimmer Shuffle",
+   "Shuffle",
+   0.6,
+   4.6,
+   "beacon"
+  ],
+  [
+   "Pool Shuffle",
+   "Shuffle",
+   0.65,
+   3.3,
+   "beacon"
+  ],
+  [
+   "Brine Chime",
+   "Chime",
+   0.5,
+   1.5,
+   "beacon"
+  ],
+  [
+   "Scale Chime",
+   "Chime",
+   0.85,
+   3,
+   "beacon"
+  ],
+  [
+   "Dew Chime",
+   "Chime",
+   0.9,
+   1,
+   "beacon"
+  ],
+  [
+   "Hush Chime",
+   "Chime",
+   0.55,
+   2.1,
+   "beacon"
+  ]
+ ],
+ "bass": [
+  [
+   "Deep Current",
+   "SynthKit",
+   0.5,
+   0,
+   "factory"
+  ],
+  [
+   "Riptide Pluck",
+   "SynthKit",
+   0.6,
+   8.5,
+   "factory"
+  ],
+  [
+   "Sub Floor",
+   "SynthKit",
+   0.35,
+   0.6,
+   "factory"
+  ],
+  [
+   "Acid Tide",
+   "SynthKit",
+   0.8,
+   4.3,
+   "factory"
+  ],
+  [
+   "Hollow Reed",
+   "SynthKit",
+   0.4,
+   -2.4,
+   "factory"
+  ],
+  [
+   "Wobble Deep",
+   "SynthKit",
+   0.7,
+   1.9,
+   "factory"
+  ],
+  [
+   "Harbor Sub",
+   "Sub",
+   0.25,
+   -0.8,
+   "beacon"
+  ],
+  [
+   "Aquarium Sub",
+   "Sub",
+   0.6,
+   0.3,
+   "beacon"
+  ],
+  [
+   "Lagoon Sub",
+   "Sub",
+   0.65,
+   -1.7,
+   "beacon"
+  ],
+  [
+   "Meadow Sub",
+   "Sub",
+   0.4,
+   -1.1,
+   "beacon"
+  ],
+  [
+   "Velvet Sub",
+   "Sub",
+   0.45,
+   -0.8,
+   "beacon"
+  ],
+  [
+   "Fog Warmth",
+   "Warmth",
+   0.35,
+   1.4,
+   "beacon"
+  ],
+  [
+   "Bubble Warmth",
+   "Warmth",
+   0.7,
+   1.5,
+   "beacon"
+  ],
+  [
+   "Ripple Warmth",
+   "Warmth",
+   0.75,
+   0.8,
+   "beacon"
+  ],
+  [
+   "Sunlit Warmth",
+   "Warmth",
+   0.5,
+   0.8,
+   "beacon"
+  ],
+  [
+   "Haze Warmth",
+   "Warmth",
+   0.55,
+   2.2,
+   "beacon"
+  ],
+  [
+   "Candle Warmth",
+   "Warmth",
+   0.4,
+   0.5,
+   "beacon"
+  ],
+  [
+   "Lantern Pluck",
+   "Pluck",
+   0.5,
+   5.2,
+   "beacon"
+  ],
+  [
+   "Neon Pluck",
+   "Pluck",
+   0.85,
+   6.3,
+   "beacon"
+  ],
+  [
+   "Reef Pluck",
+   "Pluck",
+   0.9,
+   6.6,
+   "beacon"
+  ],
+  [
+   "Harvest Pluck",
+   "Pluck",
+   0.65,
+   5.7,
+   "beacon"
+  ],
+  [
+   "Ember Pluck",
+   "Pluck",
+   0.7,
+   9.3,
+   "beacon"
+  ],
+  [
+   "Ashen Pluck",
+   "Pluck",
+   0.55,
+   10.2,
+   "beacon"
+  ],
+  [
+   "Tidewater Reed",
+   "Reed",
+   0.4,
+   -1.5,
+   "beacon"
+  ],
+  [
+   "Gill Reed",
+   "Reed",
+   0.75,
+   -0.8,
+   "beacon"
+  ],
+  [
+   "Spiral Reed",
+   "Reed",
+   0.8,
+   -2.9,
+   "beacon"
+  ],
+  [
+   "Orchard Reed",
+   "Reed",
+   0.55,
+   -2.8,
+   "beacon"
+  ],
+  [
+   "Smoke Reed",
+   "Reed",
+   0.6,
+   -0.1,
+   "beacon"
+  ],
+  [
+   "Lament Reed",
+   "Reed",
+   0.45,
+   -2.1,
+   "beacon"
+  ],
+  [
+   "Mooring Octave",
+   "Octave",
+   0.45,
+   1.8,
+   "beacon"
+  ],
+  [
+   "Coral Octave",
+   "Octave",
+   0.8,
+   2.3,
+   "beacon"
+  ],
+  [
+   "Fern Octave",
+   "Octave",
+   0.85,
+   0.7,
+   "beacon"
+  ],
+  [
+   "Seedling Octave",
+   "Octave",
+   0.6,
+   1.5,
+   "beacon"
+  ],
+  [
+   "Lazy Octave",
+   "Octave",
+   0.65,
+   2.9,
+   "beacon"
+  ],
+  [
+   "Vesper Octave",
+   "Octave",
+   0.5,
+   2.8,
+   "beacon"
+  ],
+  [
+   "Slate Felt",
+   "Felt",
+   0.2,
+   -3.8,
+   "beacon"
+  ],
+  [
+   "Fizz Felt",
+   "Felt",
+   0.55,
+   -2.6,
+   "beacon"
+  ],
+  [
+   "Pearl Felt",
+   "Felt",
+   0.6,
+   -2.8,
+   "beacon"
+  ],
+  [
+   "Golden Felt",
+   "Felt",
+   0.35,
+   -2.7,
+   "beacon"
+  ],
+  [
+   "Amber Felt",
+   "Felt",
+   0.4,
+   -3.5,
+   "beacon"
+  ],
+  [
+   "Iron Felt",
+   "Felt",
+   0.25,
+   -3.2,
+   "beacon"
+  ],
+  [
+   "Ebb Swell",
+   "Swell",
+   0.55,
+   1.1,
+   "beacon"
+  ],
+  [
+   "Kelp Swell",
+   "Swell",
+   0.9,
+   0.8,
+   "beacon"
+  ],
+  [
+   "Lotus Swell",
+   "Swell",
+   0.9,
+   0.1,
+   "beacon"
+  ],
+  [
+   "Hayfield Swell",
+   "Swell",
+   0.7,
+   1.3,
+   "beacon"
+  ],
+  [
+   "Dusk Swell",
+   "Swell",
+   0.75,
+   2.2,
+   "beacon"
+  ],
+  [
+   "Longing Swell",
+   "Swell",
+   0.6,
+   0.5,
+   "beacon"
+  ],
+  [
+   "Gull Dub",
+   "Dub",
+   0.35,
+   6.3,
+   "beacon"
+  ],
+  [
+   "Mirror Dub",
+   "Dub",
+   0.7,
+   6.9,
+   "beacon"
+  ],
+  [
+   "Mangrove Dub",
+   "Dub",
+   0.75,
+   4.6,
+   "beacon"
+  ],
+  [
+   "Clover Dub",
+   "Dub",
+   0.5,
+   7.3,
+   "beacon"
+  ],
+  [
+   "Hammock Dub",
+   "Dub",
+   0.55,
+   7,
+   "beacon"
+  ],
+  [
+   "Rain Dub",
+   "Dub",
+   0.4,
+   5.3,
+   "beacon"
+  ],
+  [
+   "Quay Rubber",
+   "Rubber",
+   0.5,
+   2.2,
+   "beacon"
+  ],
+  [
+   "Glimmer Rubber",
+   "Rubber",
+   0.85,
+   2.3,
+   "beacon"
+  ],
+  [
+   "Pool Rubber",
+   "Rubber",
+   0.9,
+   1.4,
+   "beacon"
+  ],
+  [
+   "Barley Rubber",
+   "Rubber",
+   0.65,
+   1.6,
+   "beacon"
+  ],
+  [
+   "Opal Rubber",
+   "Rubber",
+   0.7,
+   2.6,
+   "beacon"
+  ],
+  [
+   "Linen Rubber",
+   "Rubber",
+   0.55,
+   1.5,
+   "beacon"
+  ],
+  [
+   "Brine Breath",
+   "Breath",
+   0.15,
+   2.6,
+   "beacon"
+  ],
+  [
+   "Scale Breath",
+   "Breath",
+   0.5,
+   2.9,
+   "beacon"
+  ],
+  [
+   "Dew Breath",
+   "Breath",
+   0.55,
+   1.7,
+   "beacon"
+  ],
+  [
+   "Furrow Breath",
+   "Breath",
+   0.3,
+   1.5,
+   "beacon"
+  ],
+  [
+   "Sway Breath",
+   "Breath",
+   0.35,
+   3.3,
+   "beacon"
+  ],
+  [
+   "Hush Breath",
+   "Breath",
+   0.2,
+   1.3,
+   "beacon"
+  ]
+ ],
+ "keys": [
+  [
+   "Prism Keys",
+   "SynthKit",
+   0.5,
+   0,
+   "factory"
+  ],
+  [
+   "Glass EP",
+   "SynthKit",
+   0.4,
+   1.5,
+   "factory"
+  ],
+  [
+   "Harbor Felt Keys",
+   "Felt Keys",
+   0.25,
+   5.8,
+   "beacon"
+  ],
+  [
+   "Aquarium Felt Keys",
+   "Felt Keys",
+   0.6,
+   5.6,
+   "beacon"
+  ],
+  [
+   "Lagoon Felt Keys",
+   "Felt Keys",
+   0.65,
+   6.9,
+   "beacon"
+  ],
+  [
+   "Meadow Felt Keys",
+   "Felt Keys",
+   0.4,
+   8,
+   "beacon"
+  ],
+  [
+   "Velvet Felt Keys",
+   "Felt Keys",
+   0.45,
+   6.8,
+   "beacon"
+  ],
+  [
+   "Ballad Felt Keys",
+   "Felt Keys",
+   0.3,
+   4.7,
+   "beacon"
+  ],
+  [
+   "Fog Tine",
+   "Tine",
+   0.35,
+   -0.1,
+   "beacon"
+  ],
+  [
+   "Bubble Tine",
+   "Tine",
+   0.7,
+   1.2,
+   "beacon"
+  ],
+  [
+   "Sunlit Tine",
+   "Tine",
+   0.5,
+   1.3,
+   "beacon"
+  ],
+  [
+   "Haze Tine",
+   "Tine",
+   0.55,
+   0.5,
+   "beacon"
+  ],
+  [
+   "Candle Tine",
+   "Tine",
+   0.4,
+   -0.3,
+   "beacon"
+  ],
+  [
+   "Lantern Organ",
+   "Organ",
+   0.4,
+   -8.3,
+   "beacon"
+  ],
+  [
+   "Neon Organ",
+   "Organ",
+   0.75,
+   -7.7,
+   "beacon"
+  ],
+  [
+   "Reef Organ",
+   "Organ",
+   0.8,
+   -8.3,
+   "beacon"
+  ],
+  [
+   "Harvest Organ",
+   "Organ",
+   0.55,
+   -5.8,
+   "beacon"
+  ],
+  [
+   "Ember Organ",
+   "Organ",
+   0.6,
+   -7.5,
+   "beacon"
+  ],
+  [
+   "Ashen Organ",
+   "Organ",
+   0.45,
+   -6.2,
+   "beacon"
+  ],
+  [
+   "Tidewater Glass Keys",
+   "Glass Keys",
+   0.3,
+   5.2,
+   "beacon"
+  ],
+  [
+   "Gill Glass Keys",
+   "Glass Keys",
+   0.65,
+   5,
+   "beacon"
+  ],
+  [
+   "Spiral Glass Keys",
+   "Glass Keys",
+   0.7,
+   8.2,
+   "beacon"
+  ],
+  [
+   "Orchard Glass Keys",
+   "Glass Keys",
+   0.45,
+   6.3,
+   "beacon"
+  ],
+  [
+   "Smoke Glass Keys",
+   "Glass Keys",
+   0.5,
+   8.1,
+   "beacon"
+  ],
+  [
+   "Lament Glass Keys",
+   "Glass Keys",
+   0.35,
+   6.7,
+   "beacon"
+  ]
+ ],
+ "lead": [
+  [
+   "Comet Tail",
+   "SynthKit",
+   0.6,
+   0,
+   "factory"
+  ],
+  [
+   "Talking Lead",
+   "SynthKit",
+   0.5,
+   -3.1,
+   "factory"
+  ],
+  [
+   "Mooring Song Lead",
+   "Song Lead",
+   0.4,
+   1.1,
+   "beacon"
+  ],
+  [
+   "Coral Song Lead",
+   "Song Lead",
+   0.75,
+   0.2,
+   "beacon"
+  ],
+  [
+   "Fern Song Lead",
+   "Song Lead",
+   0.8,
+   1.4,
+   "beacon"
+  ],
+  [
+   "Seedling Song Lead",
+   "Song Lead",
+   0.55,
+   -0.7,
+   "beacon"
+  ],
+  [
+   "Lazy Song Lead",
+   "Song Lead",
+   0.6,
+   1.2,
+   "beacon"
+  ],
+  [
+   "Vesper Song Lead",
+   "Song Lead",
+   0.45,
+   0.3,
+   "beacon"
+  ],
+  [
+   "Slate Flute",
+   "Flute",
+   0.25,
+   -4.6,
+   "beacon"
+  ],
+  [
+   "Fizz Flute",
+   "Flute",
+   0.6,
+   -4.2,
+   "beacon"
+  ],
+  [
+   "Pearl Flute",
+   "Flute",
+   0.65,
+   -4.5,
+   "beacon"
+  ],
+  [
+   "Golden Flute",
+   "Flute",
+   0.4,
+   -4.6,
+   "beacon"
+  ],
+  [
+   "Iron Flute",
+   "Flute",
+   0.3,
+   -4.4,
+   "beacon"
+  ]
+ ],
+ "pluck": [
+  [
+   "Nylon Pluck",
+   "SynthKit",
+   0.5,
+   0,
+   "factory"
+  ],
+  [
+   "Steel Harp",
+   "SynthKit",
+   0.6,
+   -6.4,
+   "factory"
+  ],
+  [
+   "Muted Pluck",
+   "SynthKit",
+   0.55,
+   8.2,
+   "factory"
+  ],
+  [
+   "Marimba",
+   "SynthKit",
+   0.45,
+   -17.5,
+   "factory"
+  ],
+  [
+   "Temple Bell",
+   "SynthKit",
+   0.2,
+   -20.7,
+   "factory"
+  ],
+  [
+   "Glass Drops",
+   "SynthKit",
+   0.3,
+   -26.8,
+   "factory"
+  ],
+  [
+   "Harbor Nylon",
+   "Nylon",
+   0.3,
+   -0.4,
+   "beacon"
+  ],
+  [
+   "Aquarium Nylon",
+   "Nylon",
+   0.65,
+   1.9,
+   "beacon"
+  ],
+  [
+   "Lagoon Nylon",
+   "Nylon",
+   0.7,
+   2.5,
+   "beacon"
+  ],
+  [
+   "Meadow Nylon",
+   "Nylon",
+   0.45,
+   0.5,
+   "beacon"
+  ],
+  [
+   "Velvet Nylon",
+   "Nylon",
+   0.5,
+   -1.8,
+   "beacon"
+  ],
+  [
+   "Lantern Palm",
+   "Palm",
+   0.45,
+   9.2,
+   "beacon"
+  ],
+  [
+   "Neon Palm",
+   "Palm",
+   0.8,
+   11,
+   "beacon"
+  ],
+  [
+   "Reef Palm",
+   "Palm",
+   0.85,
+   6.9,
+   "beacon"
+  ],
+  [
+   "Harvest Palm",
+   "Palm",
+   0.6,
+   6.8,
+   "beacon"
+  ],
+  [
+   "Ember Palm",
+   "Palm",
+   0.65,
+   8.5,
+   "beacon"
+  ],
+  [
+   "Ashen Palm",
+   "Palm",
+   0.5,
+   5.4,
+   "beacon"
+  ],
+  [
+   "Tidewater Harp",
+   "Harp",
+   0.2,
+   -5.2,
+   "beacon"
+  ],
+  [
+   "Gill Harp",
+   "Harp",
+   0.55,
+   -5.7,
+   "beacon"
+  ],
+  [
+   "Spiral Harp",
+   "Harp",
+   0.6,
+   -4.8,
+   "beacon"
+  ],
+  [
+   "Orchard Harp",
+   "Harp",
+   0.35,
+   -6.7,
+   "beacon"
+  ],
+  [
+   "Smoke Harp",
+   "Harp",
+   0.4,
+   -5.5,
+   "beacon"
+  ],
+  [
+   "Lament Harp",
+   "Harp",
+   0.25,
+   -7,
+   "beacon"
+  ],
+  [
+   "Fern Mallet",
+   "Mallet",
+   0.75,
+   -15.7,
+   "beacon"
+  ],
+  [
+   "Seedling Mallet",
+   "Mallet",
+   0.5,
+   -13.4,
+   "beacon"
+  ],
+  [
+   "Slate Shimmer",
+   "Shimmer",
+   0.25,
+   -16.2,
+   "beacon"
+  ],
+  [
+   "Iron Shimmer",
+   "Shimmer",
+   0.3,
+   -15.6,
+   "beacon"
+  ],
+  [
+   "Gull Bell",
+   "Bell",
+   0.15,
+   -15.7,
+   "beacon"
+  ],
+  [
+   "Clover Bell",
+   "Bell",
+   0.3,
+   -16.4,
+   "beacon"
+  ],
+  [
+   "Quay Drops",
+   "Drops",
+   0.4,
+   -16.8,
+   "beacon"
+  ],
+  [
+   "Barley Drops",
+   "Drops",
+   0.55,
+   -16.2,
+   "beacon"
+  ],
+  [
+   "Opal Drops",
+   "Drops",
+   0.6,
+   -13,
+   "beacon"
+  ]
+ ],
+ "texture": [
+  [
+   "Drone Garden",
+   "SynthKit",
+   0.25,
+   0,
+   "factory"
+  ],
+  [
+   "Basic Voice",
+   "SynthKit",
+   0.5,
+   -3.6,
+   "factory"
+  ],
+  [
+   "FM Bell",
+   "SynthKit",
+   0.4,
+   -5.2,
+   "factory"
+  ],
+  [
+   "Harbor Drone",
+   "Drone",
+   0.15,
+   0.9,
+   "beacon"
+  ],
+  [
+   "Aquarium Drone",
+   "Drone",
+   0.5,
+   -0.1,
+   "beacon"
+  ],
+  [
+   "Lagoon Drone",
+   "Drone",
+   0.55,
+   0,
+   "beacon"
+  ],
+  [
+   "Meadow Drone",
+   "Drone",
+   0.3,
+   0.6,
+   "beacon"
+  ],
+  [
+   "Velvet Drone",
+   "Drone",
+   0.35,
+   2.9,
+   "beacon"
+  ],
+  [
+   "Ballad Drone",
+   "Drone",
+   0.2,
+   1.9,
+   "beacon"
+  ],
+  [
+   "Fog Mist",
+   "Mist",
+   0.1,
+   -0.2,
+   "beacon"
+  ],
+  [
+   "Lantern Glow",
+   "Glow",
+   0.35,
+   -10.4,
+   "beacon"
+  ],
+  [
+   "Neon Glow",
+   "Glow",
+   0.7,
+   -10.7,
+   "beacon"
+  ],
+  [
+   "Reef Glow",
+   "Glow",
+   0.75,
+   -10.8,
+   "beacon"
+  ],
+  [
+   "Harvest Glow",
+   "Glow",
+   0.5,
+   -11.1,
+   "beacon"
+  ],
+  [
+   "Ember Glow",
+   "Glow",
+   0.55,
+   -9.3,
+   "beacon"
+  ],
+  [
+   "Ashen Glow",
+   "Glow",
+   0.4,
+   -11.8,
+   "beacon"
+  ],
+  [
+   "Tidewater Shimmer Pulse",
+   "Shimmer Pulse",
+   0.45,
+   -8.7,
+   "beacon"
+  ],
+  [
+   "Gill Shimmer Pulse",
+   "Shimmer Pulse",
+   0.8,
+   -8.9,
+   "beacon"
+  ],
+  [
+   "Spiral Shimmer Pulse",
+   "Shimmer Pulse",
+   0.85,
+   -9.3,
+   "beacon"
+  ],
+  [
+   "Orchard Shimmer Pulse",
+   "Shimmer Pulse",
+   0.6,
+   -9.5,
+   "beacon"
+  ],
+  [
+   "Smoke Shimmer Pulse",
+   "Shimmer Pulse",
+   0.65,
+   -7.9,
+   "beacon"
+  ],
+  [
+   "Mooring Echo Bell",
+   "Echo Bell",
+   0.45,
+   -3.8,
+   "beacon"
+  ],
+  [
+   "Coral Echo Bell",
+   "Echo Bell",
+   0.8,
+   -4.6,
+   "beacon"
+  ],
+  [
+   "Fern Echo Bell",
+   "Echo Bell",
+   0.85,
+   -5.5,
+   "beacon"
+  ],
+  [
+   "Seedling Echo Bell",
+   "Echo Bell",
+   0.6,
+   -4.4,
+   "beacon"
+  ],
+  [
+   "Lazy Echo Bell",
+   "Echo Bell",
+   0.65,
+   -1.9,
+   "beacon"
+  ],
+  [
+   "Vesper Echo Bell",
+   "Echo Bell",
+   0.5,
+   -5.8,
+   "beacon"
+  ],
+  [
+   "Slate Hum",
+   "Hum",
+   0.2,
+   -0.9,
+   "beacon"
+  ],
+  [
+   "Fizz Hum",
+   "Hum",
+   0.55,
+   0.9,
+   "beacon"
+  ],
+  [
+   "Amber Hum",
+   "Hum",
+   0.4,
+   2.9,
+   "beacon"
+  ],
+  [
+   "Ebb Tide",
+   "Tide",
+   0.35,
+   -2.1,
+   "beacon"
+  ],
+  [
+   "Kelp Tide",
+   "Tide",
+   0.7,
+   -3.4,
+   "beacon"
+  ],
+  [
+   "Lotus Tide",
+   "Tide",
+   0.75,
+   -3.5,
+   "beacon"
+  ],
+  [
+   "Hayfield Tide",
+   "Tide",
+   0.5,
+   -1.7,
+   "beacon"
+  ],
+  [
+   "Dusk Tide",
+   "Tide",
+   0.55,
+   -0.9,
+   "beacon"
+  ],
+  [
+   "Gull Fifths",
+   "Fifths",
+   0.3,
+   -2.9,
+   "beacon"
+  ],
+  [
+   "Mangrove Fifths",
+   "Fifths",
+   0.7,
+   -2.2,
+   "beacon"
+  ],
+  [
+   "Hammock Fifths",
+   "Fifths",
+   0.5,
+   -1.7,
+   "beacon"
+  ],
+  [
+   "Rain Fifths",
+   "Fifths",
+   0.35,
+   -3.9,
+   "beacon"
+  ],
+  [
+   "Quay Grain",
+   "Grain",
+   0.5,
+   -3,
+   "beacon"
+  ],
+  [
+   "Glimmer Grain",
+   "Grain",
+   0.85,
+   -3,
+   "beacon"
+  ],
+  [
+   "Pool Grain",
+   "Grain",
+   0.9,
+   -2.6,
+   "beacon"
+  ],
+  [
+   "Barley Grain",
+   "Grain",
+   0.65,
+   -3.2,
+   "beacon"
+  ],
+  [
+   "Opal Grain",
+   "Grain",
+   0.7,
+   -2.6,
+   "beacon"
+  ],
+  [
+   "Linen Grain",
+   "Grain",
+   0.55,
+   -3.5,
+   "beacon"
+  ],
+  [
+   "Brine Reed Wind",
+   "Reed Wind",
+   0.25,
+   -4.6,
+   "beacon"
+  ],
+  [
+   "Scale Reed Wind",
+   "Reed Wind",
+   0.6,
+   -4.8,
+   "beacon"
+  ],
+  [
+   "Dew Reed Wind",
+   "Reed Wind",
+   0.65,
+   -5.7,
+   "beacon"
+  ],
+  [
+   "Furrow Reed Wind",
+   "Reed Wind",
+   0.4,
+   -4.4,
+   "beacon"
+  ],
+  [
+   "Sway Reed Wind",
+   "Reed Wind",
+   0.45,
+   -4.6,
+   "beacon"
+  ],
+  [
+   "Hush Reed Wind",
+   "Reed Wind",
+   0.3,
+   -2.9,
+   "beacon"
+  ]
+ ],
+ "pad": [
+  [
+   "Aurora Pad",
+   "SynthKit",
+   0.4,
+   0,
+   "factory"
+  ],
+  [
+   "Glass Choir",
+   "SynthKit",
+   0.3,
+   -7.6,
+   "factory"
+  ],
+  [
+   "Dust Halo",
+   "SynthKit",
+   0.3,
+   -6.7,
+   "factory"
+  ],
+  [
+   "Gull Strings",
+   "Strings",
+   0.35,
+   -2.4,
+   "beacon"
+  ],
+  [
+   "Mirror Strings",
+   "Strings",
+   0.7,
+   -3.5,
+   "beacon"
+  ],
+  [
+   "Mangrove Strings",
+   "Strings",
+   0.75,
+   -2.7,
+   "beacon"
+  ],
+  [
+   "Clover Strings",
+   "Strings",
+   0.5,
+   -3.3,
+   "beacon"
+  ],
+  [
+   "Hammock Strings",
+   "Strings",
+   0.55,
+   -3.5,
+   "beacon"
+  ],
+  [
+   "Rain Strings",
+   "Strings",
+   0.4,
+   -3,
+   "beacon"
+  ],
+  [
+   "Quay Choir",
+   "Choir",
+   0.25,
+   -8.9,
+   "beacon"
+  ],
+  [
+   "Glimmer Choir",
+   "Choir",
+   0.6,
+   -7.3,
+   "beacon"
+  ],
+  [
+   "Pool Choir",
+   "Choir",
+   0.65,
+   -7.8,
+   "beacon"
+  ],
+  [
+   "Barley Choir",
+   "Choir",
+   0.4,
+   -8.7,
+   "beacon"
+  ],
+  [
+   "Opal Choir",
+   "Choir",
+   0.45,
+   -8.1,
+   "beacon"
+  ],
+  [
+   "Linen Choir",
+   "Choir",
+   0.3,
+   -7.7,
+   "beacon"
+  ],
+  [
+   "Brine Bloom",
+   "Bloom",
+   0.2,
+   -6,
+   "beacon"
+  ],
+  [
+   "Scale Bloom",
+   "Bloom",
+   0.55,
+   -0.1,
+   "beacon"
+  ],
+  [
+   "Dew Bloom",
+   "Bloom",
+   0.6,
+   -2.4,
+   "beacon"
+  ],
+  [
+   "Furrow Bloom",
+   "Bloom",
+   0.35,
+   -3.8,
+   "beacon"
+  ],
+  [
+   "Sway Bloom",
+   "Bloom",
+   0.4,
+   -0.8,
+   "beacon"
+  ],
+  [
+   "Hush Bloom",
+   "Bloom",
+   0.25,
+   -5.8,
+   "beacon"
+  ]
+ ]
+};

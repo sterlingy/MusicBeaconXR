@@ -109,6 +109,8 @@ func _ready() -> void:
 			var by := {}
 			for p in PresetLibrary.list(INSTRUMENT[role]):
 				by[p.name] = p
+			for p in KitSounds.beacon_presets(INSTRUMENT[role]):
+				by[p.name] = p
 			_presets[INSTRUMENT[role]] = by
 		if _presets[INSTRUMENT[role]].has(BASE_PRESET[role]):
 			rig.load_preset(_presets[INSTRUMENT[role]][BASE_PRESET[role]])
