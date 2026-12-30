@@ -60,6 +60,7 @@ func _make_rig(part: String, instrument: String, preset_name: String) -> void:
 	rig.instrument = instrument
 	rig.local_input = false
 	add_child(rig)
+	rig.player.bus = BeaconMixFx.LIVE_BUS # with beacon music playing, through its mix; else Master
 	for pr in PresetLibrary.list(instrument):
 		if pr.get("name", "") == preset_name:
 			rig.load_preset(pr)

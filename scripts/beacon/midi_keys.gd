@@ -38,6 +38,7 @@ func _ready() -> void:
 		if p.name == PRESET:
 			rig.load_preset(p)
 	rig.set_volume_db(VOLUME_DB)
+	rig.player.bus = BeaconMixFx.LIVE_BUS # through the beacon mix's limiter, at the mix's own loudness
 	# The computer keyboard walks here (WASD), so it doesn't play notes too.
 	_was_qwerty = Midi.qwerty_input
 	Midi.qwerty_input = false

@@ -25,6 +25,7 @@ var _help: Label
 var _quality: Label
 var _quality_btn: Button
 var _samples: CheckButton
+var _effects: CheckButton
 var _click: CheckButton # the metronome (M too)
 var _remix: CheckButton # Remix on or off
 ## The Remix window (scripts/beacon/remix_ui.gd), opened from the song panel.
@@ -193,6 +194,14 @@ func _ready() -> void:
 	_samples.add_theme_font_size_override("font_size", 13)
 	_samples.toggled.connect(func(on): player.set_samples_on(on))
 	left.add_child(_samples)
+	# The mix's shared effects.
+	_effects = CheckButton.new()
+	_effects.text = "Effects"
+	_effects.tooltip_text = "The mix's shared effects (scripts/beacon/mix_fx.gd). Off: the parts as they are, still kept from clipping."
+	_effects.focus_mode = Control.FOCUS_NONE
+	_effects.add_theme_font_size_override("font_size", 13)
+	_effects.toggled.connect(func(on): player.set_effects_on(on))
+	left.add_child(_effects)
 	_click = CheckButton.new()
 	_click.text = "Metronome click"
 	_click.tooltip_text = "A click on every beat (M too)"
@@ -374,6 +383,8 @@ func _process(delta: float) -> void:
 		_buttons[role][1].set_pressed_no_signal(player.soloed.has(role))
 	if _samples.button_pressed != player.samples_on:
 		_samples.set_pressed_no_signal(player.samples_on)
+	if _effects.button_pressed != player.effects_on:
+		_effects.set_pressed_no_signal(player.effects_on)
 	if _remix.button_pressed != bool(player.remix.on):
 		_remix.set_pressed_no_signal(bool(player.remix.on))
 	if _click.button_pressed != Transport.metronome_on:

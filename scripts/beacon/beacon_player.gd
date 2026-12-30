@@ -24,8 +24,8 @@ const PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 const PAD_MOODS := ["Drift", "Glow", "Tide"]
 const DRUM_NOTE := {"kick": 36, "snare": 38, "clap": 39, "hat": 42, "open": 46}
 ## The songs' part levels are mixed for SynthKit (web/src/song.js MIX). This
-## sets the whole mix so the busiest songs peak just under full scale (about
-## -1 dBFS; there's no compressor), and PAD_MIX is the pad's share of it.
+## boosts the whole mix, and PAD_MIX is the pad's share of it; the mix effects
+## set the final loudness and stop peaks (BeaconMixFx).
 ## Same values in web/src/kit/kitplayer.js.
 const KIT_GAIN_DB := 7.5
 const PAD_MIX := 0.379
@@ -85,6 +85,12 @@ var quality: AudioQuality = null
 ## Orchestral samples on (the songs' sampled instruments) or off (every part
 ## plays its own synth). Remembered (FieldPrefs "samples").
 var samples_on := true
+## The whole mix's effects (BeaconMixFx), and the listener's switches for them:
+## all of them (reverb, echo, pumping, glue; the limiter stays on), or only the
+## pumping. Remembered (FieldPrefs "effects", "pumping").
+var mix_fx: BeaconMixFx = null
+var effects_on := true
+var pumping_on := true
 ## Remix (scripts/beacon/remix.gd): the listener's own settings over whatever
 ## plays. Off, everything plays as written. Remembered (FieldPrefs "remix").
 var remix := Remix.defaults()
@@ -98,6 +104,9 @@ func _ready() -> void:
 	add_to_group("beacon_player")
 	if quality == null:
 		quality = AudioQuality.new()
+	mix_fx = BeaconMixFx.new()
+	effects_on = bool(FieldPrefs.get_value("effects", true))
+	pumping_on = bool(FieldPrefs.get_value("pumping", true))
 	for role in PARTS:
 		var rig := InstrumentRig.new()
 		rig.name = role.capitalize()
@@ -105,6 +114,9 @@ func _ready() -> void:
 		rig.local_input = false
 		add_child(rig)
 		rig.sequencer.enabled = false # the beacon blend plays these, not their own sequencers
+		rig.player.bus = mix_fx.bus(role)
+		if role == "drums" and mix_fx.fx:
+			mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 		if not _presets.has(INSTRUMENT[role]):
 			var by := {}
 			for p in PresetLibrary.list(INSTRUMENT[role]):
@@ -138,6 +150,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Transport.unregister(self)
+	if mix_fx:
+		mix_fx.free_buses()
 
 
 ## Loads a song pack ({field, songs: {id: song}}) as exported by web/tools/export_songs.mjs.
@@ -327,6 +341,25 @@ func _process(delta: float) -> void:
 		_param_t = 0.1
 		for role in rigs:
 			_apply_params(role)
+		_apply_fx()
+
+
+func _apply_fx() -> void:
+	mix_fx.apply(BeaconMixFx.settings(active, mix, _use_sampler, effects_on, pumping_on, quality.settings().mix_quality))
+	if mix_fx.fx:
+		mix_fx.fx.set_tempo(Transport.bpm)
+
+
+## The mix effects on or off (the limiter stays on), and only the pumping: the
+## synths dipping after each kick. Both remembered.
+func set_effects_on(on: bool) -> void:
+	effects_on = on
+	FieldPrefs.set_value("effects", on)
+
+
+func set_pumping_on(on: bool) -> void:
+	pumping_on = on
+	FieldPrefs.set_value("pumping", on)
 
 
 func _apply_params(role: String) -> void:
@@ -406,6 +439,8 @@ func audio_load() -> float:
 		total += rigs[role].synth.get_cpu_load()
 	for role in sample_rigs:
 		total += sample_rigs[role].synth.get_cpu_load()
+	if mix_fx and mix_fx.fx:
+		total += mix_fx.fx.get_cpu_load()
 	return total
 
 
@@ -496,6 +531,9 @@ func _sample_rig(role: String) -> InstrumentRig:
 	add_child(rig)
 	rig.sequencer.enabled = false
 	rig.set_volume_db(-80.0)
+	rig.player.bus = mix_fx.bus(role)
+	if role == "drums" and mix_fx.fx:
+		mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 	sample_rigs[role] = rig
 	return rig
 

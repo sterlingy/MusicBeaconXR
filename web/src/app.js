@@ -650,6 +650,17 @@ $("vol").addEventListener("input", (e) => engine.setVolume(+e.target.value));
     try { localStorage.setItem("beacon.samples", e.target.checked ? "1" : "0"); } catch {}
   });
 }
+// The mix's effects (src/mixfx.js); remembered.
+for (const [id, key, set] of [["effectsOn", "beacon.effects", (on) => engine.setEffects(on)]]) {
+  let on = true;
+  try { on = localStorage.getItem(key) !== "0"; } catch {}
+  set(on);
+  $(id).checked = on;
+  $(id).addEventListener("change", (e) => {
+    set(e.target.checked);
+    try { localStorage.setItem(key, e.target.checked ? "1" : "0"); } catch {}
+  });
+}
 $("wander").addEventListener("change", (e) => { input.wander = e.target.checked; });
 // Travel speed (src/speed.js): a log slider that snaps to the marks, named by range.
 function showSpeed() {

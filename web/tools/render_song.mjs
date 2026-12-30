@@ -19,6 +19,7 @@ import { songPosition, totalBars } from "../src/form.js";
 import { kitParams, KIT_READS, kitTrim } from "../src/kitsounds.js";
 import { INSTRUMENT, BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
 import { toSynth } from "../src/kit/parammap.js";
+import { FX_PARTS, QUALITY, mixFx } from "../src/mixfx.js";
 
 const ROOT = new URL("../../", import.meta.url), KIT = new URL("addons/synthkit/", ROOT);
 const json = (u) => JSON.parse(readFileSync(u, "utf-8"));
@@ -132,6 +133,29 @@ export function mixStems({ parts, frames }) {
   const l = new Float32Array(frames), r = new Float32Array(frames);
   for (const p of Object.values(parts)) for (let i = 0; i < frames; i++) { l[i] += p.l[i]; r[i] += p.r[i]; }
   return { l, r };
+}
+
+/** The parts through the mix effects, as the website plays them (src/mixfx.js): {l, r, took: {comp, limit, duck}, cpu}. */
+export function mixWithFx(song, { parts, kicks, frames, bpm }, { quality = QUALITY.web, override = {}, ...switches } = {}) {
+  const fx = new MixFxCore(wasm, SR, { log: () => {}, isolated: true }), active = [{ id: "solo", w: 1, song }];
+  const sampled = Object.fromEntries(Object.entries(parts).map(([r, p]) => [r, !!p.sampled]));
+  fx.setParams({ ...mixFx(active, blend(active), { sampled, quality, ...switches }), ...override });
+  fx.setTempo(bpm);
+  const l = new Float32Array(frames), r = new Float32Array(frames), lat = fx.latency, N = 1024;
+  let k = 0;
+  const t0 = performance.now();
+  for (let f = 0; f < frames + lat; f += N) {
+    const n = Math.min(N, frames + lat - f);
+    for (; k < kicks.length && kicks[k].frame < f + n; k++) fx.kick(kicks[k].vel, kicks[k].frame);
+    const cut = (x) => { if (f + n <= frames) return x.subarray(f, f + n); const y = new Float32Array(n); if (f < frames) y.set(x.subarray(f)); return y; };
+    const [a, b] = fx.process(FX_PARTS.map((p) => (parts[p] ? [cut(parts[p].l), cut(parts[p].r)] : null)), n);
+    const skip = Math.max(0, lat - f); // line it up with the dry mix
+    l.set(a.subarray(skip), f + skip - lat);
+    r.set(b.subarray(skip), f + skip - lat);
+  }
+  const cpu = (performance.now() - t0) / 1000 / (frames / SR), took = fx.takeReduction();
+  fx.destroy();
+  return { l, r, took, cpu };
 }
 
 /** BS.1770 K-weighting (48 kHz coefficients): returns a filtered copy. */

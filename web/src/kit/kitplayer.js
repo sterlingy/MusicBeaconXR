@@ -13,6 +13,7 @@ import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
 import { kitParams, kitTrim, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
 import { chooseKit } from "../mixer.js";
+import { FX_PARTS, QUALITY } from "../mixfx.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const BASE_PRESET = { drums: "Classic Eight", bass: "Deep Current", keys: "Prism Keys", lead: "Comet Tail", pluck: "Nylon Pluck", texture: "Drone Garden", pad: "Aurora Pad" };
@@ -21,9 +22,8 @@ export const DRUM_NOTE = { kick: 36, snare: 38, clap: 39, hat: 42, open: 46 };
 const PAD_MOODS = ["Drift", "Glow", "Tide"];
 /**
  * SynthKit's output boost, and the pad's share. The songs' part levels are
- * mixed for SynthKit (song.js MIX); this sets the whole mix so the busiest
- * songs peak just under full scale (about -1 dBFS), since the app has no
- * compressor. Same values in beacon_player.gd.
+ * mixed for SynthKit (song.js MIX); the mix effects set the final loudness and
+ * stop peaks (src/mixfx.js). Same values in beacon_player.gd.
  */
 export const KIT_GAIN_DB = 7.5;
 export const PAD_MIX = 0.379;
@@ -226,12 +226,27 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain });
     synths.push(synth);
   }));
-  out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); };
+  // The whole mix through SynthKit's mix effects (src/mixfx.js), instead of the browser's compressor.
+  const fx = kit.capabilities?.mix_fx ? await kit.createMixFx() : null;
+  if (fx) {
+    FX_PARTS.forEach((role, i) => {
+      out.channels[role].level.disconnect(bus.master);
+      out.channels[role].level.connect(fx.node, 0, i);
+    });
+    bus.useMixFx(fx);
+    out.fx = fx;
+    out.fxQuality = phone ? QUALITY.phone : QUALITY.web;
+  }
+  out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); fx?.setTempo(bpm); };
   out.stop = () => { for (const r of PARTS) out[r].release(); };
   out.dispose = () => {
     for (const s of synths) s.dispose();
     for (const s of samplers) s.dispose();
     for (const r of PARTS) out.channels[r].level.disconnect();
+    if (fx) {
+      bus.useMixFx(null);
+      fx.dispose();
+    }
   };
   return out;
 }
