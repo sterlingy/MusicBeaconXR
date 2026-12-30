@@ -10,7 +10,7 @@ import { toSynth } from "../src/kit/parammap.js";
 import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_FAMILIES, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -173,6 +173,16 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
   }
   assert.ok(checkKit("bass", { preset: "Growler" }), "unlisted presets are refused");
   assert.ok(checkKit("keys", { preset: "Glass EP", tune: { bright: 2 } }), "tunes stay -1..1");
+});
+
+test("warm pads are the usual synth pad, and the older ones still turn up", () => {
+  const seen = {}, N = 600;
+  for (let i = 0; i < N; i++) {
+    const { family } = KIT_FAMILIES.pad.find((f) => f.sounds.some(([n]) => n === generateSong(`warm:${i}`).pad.kit.preset));
+    seen[family] = (seen[family] || 0) + 1;
+  }
+  assert.ok(seen["Warm Pad"] > N * 0.5 && seen["Warm Pad"] < N * 0.8, `warm in ${seen["Warm Pad"]} of ${N}`);
+  assert.deepEqual(Object.keys(seen).sort(), KIT_FAMILIES.pad.map((f) => f.family).sort(), "every family");
 });
 
 test("kits don't change a song's notes", () => {

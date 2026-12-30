@@ -24,10 +24,14 @@ const NEAR = 0.6, ATTEMPTS = 8; // as design_presets.mjs
 const DRY = process.argv.includes("--dry");
 const skip = process.argv.find((a) => a.startsWith("--skip="))?.slice(7).split(",") ?? [];
 
-// Each family: its presets as [name, energy], calm to lively, and
-// design(rr, t): rr(lo, hi) draws in a range, t runs 0 (calm) to 1 (lively).
+// Each family: its presets as [name, energy, its own settings?], calm to lively, and
+// design(rr, t, settings): rr(lo, hi) draws in a range, t runs 0 (calm) to 1 (lively).
 // Prism's enum numbers are listed in design_presets.mjs.
 const legato = { "voice.mode": 2, "voice.priority": 2 };
+// Short forms for the warm pads: two oscillators (wave, level, wave, level, detune, semitones), the filter and the chorus.
+const o = (w1, l1, w2, l2, fine, semi = 0) => ({ "osc1.wave": w1, "osc1.level": l1, "osc2.wave": w2, "osc2.level": l2, "osc2.fine": fine, "osc2.semi": semi });
+const f = (cutoff, env, attack, sustain, keytrack = 3) => ({ "filter.cutoff": cutoff, "filter.env": env, "fenv.attack": attack, "fenv.sustain": sustain, "filter.keytrack": keytrack });
+const c = (rate, depth, mix) => ({ "chorus.rate": rate, "chorus.depth": depth, "chorus.mix": mix });
 const FAMILIES = [
   { family: "Ribbon Lead", part: "lead", instrument: "Prism", description: "A wide, smooth lead of soft harmonics that slides between notes",
     sounds: [["Silk Ribbon", 0.3], ["Dune Ribbon", 0.42], ["Copper Ribbon", 0.54], ["Harbour Ribbon", 0.66], ["Signal Ribbon", 0.78], ["Meteor Ribbon", 0.88]],
@@ -83,6 +87,22 @@ const FAMILIES = [
     design: (rr, t) => ({ "osc1.wave": rr(0, 1) < 0.5 ? 0 : 1, "osc2.wave": 4, "osc2.semi": 12, "osc2.fine": rr(0, 4), "osc1.level": rr(5, 7), "osc2.level": rr(3.5, 6.5), "mix.noise": rr(0, 0.4), "mix.drift": rr(1, 2.5), "filter.mode": rr(0, 1) < 0.5 ? 0 : 1,
       "filter.cutoff": lerp(420, 900, t) * rr(0.9, 1.1), "filter.resonance": rr(1, 3.5), "filter.env": rr(3, 5), "filter.keytrack": rr(3.5, 5.5), "filter.velocity": rr(2, 5), "fenv.attack": 0.001, "fenv.decay": rr(0.12, 0.3), "fenv.sustain": rr(0, 1), "fenv.release": 0.2, "aenv.attack": 0.002, "aenv.decay": lerp(0.9, 0.35, t), "aenv.sustain": rr(0, 1), "aenv.release": lerp(0.7, 0.25, t),
       "voice.spread": rr(4, 7), "voice.polyphony": 6, "chorus.rate": 0.6, "chorus.depth": rr(2, 4), "chorus.mix": rr(1, 3), "reverb.mix": rr(1, 2.5), "reverb.decay": 2.5 }) },
+  // Warm pads, set by hand after three trial pads the user liked: slow analog-style filters, drifting
+  // oscillators and a gentle chorus, from soft and dark (an octave below) to fuller and more open.
+  { family: "Warm Pad", part: "pad", instrument: "Lumen", description: "A warm pad: two drifting oscillators under a slow, dark filter, in a gentle chorus",
+    sounds: [
+      ["Cellar Hearth", 0.15, { ...o(0, 3.5, 3, 7, 5, -12), ...f(980, 0.4, 2.4, 6, 4), "aenv.attack": 1.6, "aenv.release": 2.6, "lfo.rate": 0.07, "lfo.filter": 0.5, ...c(0.3, 3.5, 3) }],
+      ["Ember Hearth", 0.22, { ...o(0, 5.5, 3, 5.5, 5, -12), ...f(820, 0.7, 2.2, 6, 4), "lfo.rate": 0.08, "lfo.filter": 0.6, ...c(0.35, 4, 3.5) }],
+      ["Woollen Hearth", 0.3, { ...o(1, 4.5, 3, 7, 6), "osc1.pw": 0.5, ...f(900, 0.6, 1.8, 6, 4), "mix.drift": 7, "aenv.attack": 1.3, "lfo.rate": 0.1, "lfo.filter": 0.4, ...c(0.4, 5, 4.5) }],
+      ["Harvest Hearth", 0.38, { ...o(0, 6, 0, 5.5, 8), ...f(760, 1.2, 1.6, 5), "lfo.rate": 0.11, "lfo.filter": 0.5, ...c(0.45, 4.5, 4.5) }],
+      ["Cedar Hearth", 0.46, { ...o(1, 6.5, 1, 3, -5, 12), "osc1.pw": 0.5, ...f(760, 1.4, 0.9, 4, 3.5), "aenv.attack": 0.7, "aenv.release": 1.8, "lfo.rate": 0.14, "lfo.filter": 0.5, ...c(0.5, 4, 4) }],
+      ["Tidal Hearth", 0.52, { ...o(1, 6, 1, 4.5, -7), "osc1.pw": 0.42, ...f(980, 0.8, 2, 6), "lfo.rate": 0.23, "lfo.pwm": 3.5, ...c(0.6, 4, 5) }],
+      ["Amber Hearth", 0.6, { ...o(0, 6, 3, 5, 6, 12), ...f(900, 1, 1.2, 6, 4), "aenv.attack": 0.8, "lfo.rate": 0.12, "lfo.filter": 0.6, ...c(0.45, 5, 5) }],
+      ["Copper Hearth", 0.68, { ...o(0, 6, 0, 6, 12), ...f(640, 2.8, 0.7, 3, 3.5), "filter.resonance": 1.4, "aenv.attack": 0.45, "aenv.release": 1.6, "lfo.rate": 0.16, "lfo.filter": 0.4, ...c(0.55, 5, 4.5) }],
+      ["Velvet Hearth", 0.75, { ...o(2, 6, 0, 5, 7), "osc1.pw": 0.3, ...f(980, 1, 1.2, 6), "aenv.attack": 0.6, "aenv.release": 1.6, "lfo.rate": 0.3, "lfo.pwm": 4, ...c(0.7, 4.5, 5) }],
+      ["Daybreak Hearth", 0.84, { ...o(0, 6.5, 0, 6, 10), ...f(900, 1.6, 0.8, 6, 3), "aenv.attack": 0.3, "aenv.release": 1.4, "voice.spread": 8, "lfo.rate": 0.18, "lfo.filter": 0.6, ...c(0.5, 5.5, 5.5) }],
+    ],
+    design: (rr, t, patch) => ({ "filter.mode": 0, "filter.resonance": 0.6, "filter.velocity": 1, "filter.keytrack": 3, "mix.drift": 6, "voice.spread": 6, "aenv.attack": 1.1, "aenv.decay": 2, "aenv.sustain": 8, "aenv.release": 2.2, "aenv.velocity": 2, "fenv.decay": 3, "lfo.shape": 1, "chorus.on": 1, "reverb.mix": 0.8, "reverb.decay": 3, ...patch }) },
 ];
 
 // ----------------------------------------------------------------
@@ -104,14 +124,14 @@ for (const p of PARTS) for (const e of catalog[p]) taken.add(e[0]);
 let kept = 0, out = 0;
 for (const f of wanted) {
   console.log(`\n${f.part} · ${f.family} (${f.instrument})`);
-  f.sounds.forEach(([name, energy], i) => {
+  f.sounds.forEach(([name, energy, patch], i) => {
     if (taken.has(name)) throw new Error(`name ${name} is taken`);
     const t = i / (f.sounds.length - 1);
     let why = "";
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const r = seeded(hash(`${name}|${attempt}`)), widen = 1 + attempt * 0.12;
       const rr = (lo, hi) => r3((lo + hi) / 2 - ((hi - lo) / 2) * widen + r() * (hi - lo) * widen);
-      const params = tidy(f.design(rr, t)), preset = { name, params };
+      const params = tidy(f.design(rr, t, patch)), preset = { name, params };
       const m = loudAndBright(f.instrument, preset, f.part);
       if (!(m.db > -70)) { why = "silent"; continue; }
       if (m.hf > LIMIT[f.part] - MARGIN[f.part]) { why = `too bright (${m.hf.toFixed(1)} dB above 2.5 kHz)`; continue; }

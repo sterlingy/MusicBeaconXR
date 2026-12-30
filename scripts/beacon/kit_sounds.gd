@@ -17,6 +17,8 @@ const KIT_INSTRUMENT := {"drums": "Pulsar", "bass": "Undertow", "keys": "Prism",
 const KIT_PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 const TUNES := ["bright", "space", "grit", "width"]
 const TUNE_MAX := 0.4
+## Families a part leans towards, against 1 for the others (kitsounds.js FAMILY_LEAN).
+const FAMILY_LEAN := {"pad": {"Warm Pad": 9.0}}
 const CATALOG_PATH := "res://data/kit_catalog.json"
 const PRESETS_PATH := "res://data/beacon_presets.json"
 ## part -> [[name, family, energy, trim dB, "factory" | "beacon"]], and for sounds
@@ -246,7 +248,7 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 			fams = KIT_FAMILIES[role]
 		var suits := []
 		for f in fams:
-			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else 1.0))
+			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else float(FAMILY_LEAN.get(role, {}).get(f.family, 1.0))))
 		var rolls := [g.r(), g.r()]
 		var preset := _draw(fams, suits, rolls)
 		if role == "bass":

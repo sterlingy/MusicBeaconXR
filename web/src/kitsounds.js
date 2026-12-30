@@ -135,6 +135,13 @@ export function pickSampledBass(roll, song, ids) {
   return !ids.some(fits) ? null : ids[weighted(roll, suits.map((s, i) => (fits(ids[i]) ? s : 0)))];
 }
 
+/**
+ * Families a part leans towards, against 1 for the others: the warm pads are
+ * the usual synth pad (the user found many of the older ones harsh), and the
+ * others still turn up. The app's twin is KitSounds.FAMILY_LEAN.
+ */
+export const FAMILY_LEAN = { pad: { "Warm Pad": 9 } };
+
 /** Which of `weights` a roll of 0..1 lands on. */
 function weighted(roll, weights) {
   let x = roll * weights.reduce((a, b) => a + b, 0), i = 0;
@@ -147,8 +154,8 @@ function weighted(roll, weights) {
  * a song's notes are the same with or without kits: first a family of sounds
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
- * presets that suits it. The bass leans towards sounds that suit its line, and
- * a sound whose range the line doesn't fit (src/ranges.js) gives way to one it does.
+ * presets that suits it. The pad leans towards the warm family (FAMILY_LEAN), the
+ * bass towards sounds that suit its line, and a sound whose range the line doesn't fit (src/ranges.js) gives way to one it does.
  * Ambient songs keep their hats dark, as the generator always has.
  */
 export function chooseKits(r, song, pick, range) {
@@ -161,7 +168,7 @@ export function chooseKits(r, song, pick, range) {
   for (const role of KIT_PARTS) {
     let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
     if (!fams.length) fams = KIT_FAMILIES[role];
-    const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : 1)));
+    const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : FAMILY_LEAN[role]?.[f.family] ?? 1)));
     const rolls = [r(), r()];
     const draw = (by) => {
       const fi = weighted(rolls[0], fams.map((f, i) => Math.sqrt(f.sounds.length) * by[i].reduce((a, b) => a + b, 0) / f.sounds.length));

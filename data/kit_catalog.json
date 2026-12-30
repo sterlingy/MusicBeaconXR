@@ -2346,6 +2346,96 @@
    "beacon",
    "Lumen",
    "2026-12-30"
+  ],
+  [
+   "Cellar Hearth",
+   "Warm Pad",
+   0.15,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Ember Hearth",
+   "Warm Pad",
+   0.22,
+   -6.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Woollen Hearth",
+   "Warm Pad",
+   0.3,
+   -9.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Harvest Hearth",
+   "Warm Pad",
+   0.38,
+   -6.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Cedar Hearth",
+   "Warm Pad",
+   0.46,
+   -10.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Tidal Hearth",
+   "Warm Pad",
+   0.52,
+   -10.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Amber Hearth",
+   "Warm Pad",
+   0.6,
+   -6.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Copper Hearth",
+   "Warm Pad",
+   0.68,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Velvet Hearth",
+   "Warm Pad",
+   0.75,
+   -9.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Daybreak Hearth",
+   "Warm Pad",
+   0.84,
+   -7.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
   ]
  ],
  "ranges": {
