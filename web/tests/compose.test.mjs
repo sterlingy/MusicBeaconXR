@@ -1,7 +1,7 @@
 // How the songs are written (src/compose.js): node --test web/tests
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateSong, chordTone, ROLES } from "../src/song.js";
+import { generateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
 
 const mod7 = (x) => ((x % 7) + 7) % 7;
 const LEAD_OCTAVE = 3;
@@ -29,4 +29,23 @@ test("leads: one high point, chord notes where it counts, no wild leaps, room to
     assert.ok(t.pattern.some((b) => b.every((e) => !e)), "a verse leaves a bar free");
     assert.ok(Math.max(...chorus.map((n) => n.midi)) >= Math.max(...verse.map((n) => n.midi)) - 2, "the chorus sings at least as high");
   }
+});
+
+test("chords lead smoothly: the same notes as the chord, close to the chord before", () => {
+  let stacked = 0, led = 0;
+  for (let i = 0; i < 200; i++) {
+    const s = generateSong(`chords:${i}`);
+    for (const p of [s.progression, s.sections.chorus.progression, s.sections.bridge.progression]) for (const size of [3, 4]) {
+      for (let k = 0; k < p.length; k++) {
+        const plain = chordNotes(s.key, p[k], 3, size), v = voicedChord(s.key, p, k, 3, size);
+        assert.deepEqual(v.map((n) => n % 12).sort(), plain.map((n) => n % 12).sort(), "the chord's own notes");
+        assert.ok(v.every((n, j) => j === 0 || n > v[j - 1]) && v[0] >= 48 && v.at(-1) <= 80, `in the middle register: ${v}`);
+        assert.deepEqual(voicedChord(s.key, p, k + p.length, 3, size), v, "every time round is the same");
+        if (!k) continue;
+        const before = chordNotes(s.key, p[k - 1], 3, size), vb = voicedChord(s.key, p, k - 1, 3, size);
+        plain.forEach((n, j) => { stacked += Math.abs(n - before[j]); led += Math.abs(v[j] - vb[j]); });
+      }
+    }
+  }
+  assert.ok(led < stacked / 3, `notes move ${led} semitones in all, stacked from the root ${stacked}`);
 });

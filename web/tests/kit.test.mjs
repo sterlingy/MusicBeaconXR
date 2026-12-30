@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { toSynth } from "../src/kit/parammap.js";
 import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
-import { chordNotes, generateSong, validateSong } from "../src/song.js";
+import { generateSong, validateSong } from "../src/song.js";
 import { KIT_SOUNDS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
@@ -115,7 +115,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
       for (let bar = 0; bar < 4; bar++) {
         if (role === "pad") {
           const f = bar * 16 * stepFrames;
-          for (const n of chordNotes(song.key, harmony.chordDegree(bar), 3, 4)) ons.push([f, n, 0.7, f + 16 * stepFrames - 1]);
+          for (const n of harmony.chordVoices(bar, 3, 4)) ons.push([f, n, 0.7, f + 16 * stepFrames - 1]);
           continue;
         }
         for (let step = 0; step < 16; step++) {

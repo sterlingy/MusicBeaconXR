@@ -64,6 +64,37 @@ static func chord_notes(key: Dictionary, chord: Variant, octave := 4, size := 3)
 	return out
 
 
+## Chord `i` of a progression as `size` notes that move as little as possible
+## from the chord before it, instead of stacking up from the root (as
+## web/src/song.js voicedChord). The first chord sits in the middle of the
+## register whatever the key, and a light pull keeps the rest near it.
+static func voiced_chord(key: Dictionary, progression: Array, i: int, octave := 4, size := 3) -> Array:
+	var middle := 12 * (octave + 1) + 13 + 2 * (size - 3)
+	var held := []
+	for k in posmod(i, progression.size()) + 1:
+		var stack := chord_notes(key, progression[k], octave, size)
+		var best := []
+		var least := -1
+		for turn in size:
+			for shift in [0, -12, 12]:
+				var notes := []
+				var move := 0
+				var sum := 0
+				for j in size:
+					var from: int = turn + j
+					var x: int = stack[from % size] + (12 if from >= size else 0) + shift
+					if not held.is_empty():
+						move += absi(x - int(held[j]))
+					sum += x
+					notes.append(x)
+				var cost := 2 * size * move + absi(sum - size * middle)
+				if least < 0 or cost < least:
+					least = cost
+					best = notes
+		held = best
+	return held
+
+
 static func chord_name(key: Dictionary, degree: Variant) -> String:
 	var c := chord_notes(key, degree)
 	var third: int = c[1] - c[0]
@@ -289,7 +320,7 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		if ev == null:
 			continue
 		if role == "keys":
-			events.append({"role": role, "id": sid, "notes": chord_notes(key, chord_deg, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
+			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
 			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), ROLE_OCTAVE[role] + int(ev.get("o", 0))))
 			events.append({"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)})
@@ -335,3 +366,7 @@ class Harmony:
 		var p: Array = song.progression
 		var c = p[bar % p.size()]
 		return c if typeof(c) == TYPE_DICTIONARY else int(c)
+
+	## This bar's chord as notes, led smoothly from the chord before it. The keys and the pad play these.
+	func chord_voices(bar: int, octave: int, size: int) -> Array:
+		return BeaconMixer.voiced_chord(song.key, song.progression, bar, octave, size)

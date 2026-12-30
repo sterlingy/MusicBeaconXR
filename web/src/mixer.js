@@ -2,7 +2,7 @@
 // parameters and notes for one step. The audio engine plays what this
 // returns, and the tests check it directly.
 
-import { ROLES, chordTone, chordNotes, chordName, romanName, keyName, hash01 } from "./song.js";
+import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
@@ -173,6 +173,11 @@ export class Harmony {
     return p[i % p.length];
   }
 
+  /** This bar's chord as notes, led smoothly from the chord before it (song.js voicedChord). The keys and the pad play these. */
+  chordVoices(bar, octave, size) {
+    return voicedChord(this.song.key, this.pos?.progression || this.song.progression, this.pos ? this.pos.barInSection : bar, octave, size);
+  }
+
   describe(bar) {
     const k = this.song.key, d = this.chordDegree(bar);
     return { key: keyName(k), chord: chordName(k, d), roman: romanName(k, d), id: this.id, title: this.song.title, section: this.pos ? sectionName(this.pos) : null };
@@ -222,7 +227,7 @@ export function stepEvents(active, mix, harmony, bar, step) {
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
     if (role === "keys") {
       const oct = Math.round(m.params.octave ?? 4);
-      events.push({ role, id, notes: chordNotes(key, chordDeg, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
+      events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
       const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, ROLE_OCTAVE[role] + (ev.o || 0) + lift));
       events.push({ role, id, notes: [midi], vel: ev.v, gate: ev.g });

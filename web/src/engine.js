@@ -5,7 +5,7 @@
 // instruments (synthMode "web", kept for comparing until they're retired).
 
 import { weigh } from "./beacons.js";
-import { chordNotes, generateSong, ROLES } from "./song.js";
+import { generateSong, ROLES } from "./song.js";
 import { blend, Harmony, stepEvents, targetTempo } from "./mixer.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
@@ -365,7 +365,7 @@ export class BeaconEngine {
       this._setTempo(this.bpm);
       // SynthKit's pad holds the harmony's chord (root, third, fifth, seventh).
       if (this.inst.pad && this.harmony.song && padGain(this.active) > 0.001) {
-        this.inst.pad.hold(chordNotes(this.harmony.song.key, this.harmony.chordDegree(bar), 3, 4), t);
+        this.inst.pad.hold(this.harmony.chordVoices(bar, 3, 4), t);
       }
     }
     const stepDur = 60 / this.bpm / 4;

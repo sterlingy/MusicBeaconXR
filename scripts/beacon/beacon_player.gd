@@ -637,7 +637,7 @@ static func pad_level(song: Dictionary) -> float:
 func _play_pad(bar: int, beat: float) -> void:
 	if mix.get("pad", {}).get("gain", 0.0) <= 0.001 or harmony.song.is_empty():
 		return
-	var chord: Array = BeaconMixer.chord_notes(harmony.song.key, harmony.chord_degree(bar), 3, 4)
+	var chord: Array = harmony.chord_voices(bar, 3, 4)
 	if chord == _pad_notes:
 		return
 	var synth: JamSynth = _synth_for("pad")

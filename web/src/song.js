@@ -98,6 +98,30 @@ export function chordNotes(key, chord, octave = 4, size = 3) {
   return out;
 }
 
+/**
+ * Chord `i` of a progression as `size` notes that move as little as possible
+ * from the chord before it, instead of stacking up from the root: notes two
+ * chords share stay put and the others step. The first chord sits in the
+ * middle of the register whatever the key, and a light pull keeps the rest near it.
+ */
+export function voicedChord(key, progression, i, octave = 4, size = 3) {
+  const middle = 12 * (octave + 1) + 13 + 2 * (size - 3), n = progression.length;
+  let held = null;
+  for (let k = 0; k <= ((i % n) + n) % n; k++) {
+    const stack = chordNotes(key, progression[k], octave, size);
+    let best = null, least = Infinity;
+    for (let turn = 0; turn < size; turn++) for (const shift of [0, -12, 12]) {
+      const notes = [...stack.slice(turn), ...stack.slice(0, turn).map((x) => x + 12)].map((x) => x + shift);
+      let move = 0, sum = 0;
+      notes.forEach((x, j) => { if (held) move += Math.abs(x - held[j]); sum += x; });
+      const cost = 2 * size * move + Math.abs(sum - size * middle);
+      if (cost < least) { least = cost; best = notes; }
+    }
+    held = best;
+  }
+  return held;
+}
+
 export function chordName(key, degree) {
   const [a, b, c] = chordNotes(key, degree, 4, 3);
   const third = b - a, fifth = c - a;

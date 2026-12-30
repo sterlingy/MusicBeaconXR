@@ -133,6 +133,7 @@ The **Walks** panel (every field):
 `src/song.js` picks a song's family, key, chords, form and sounds from its seed; `src/compose.js` then writes the notes, each part from its own random stream, so a change to one part leaves everything else as it was. The app has the same rules in `scripts/beacon/song_compose.gd`. After changing either, change both and run `export_songs`, `export_kit`, `export_remix` and `export_drafts` in `web/tools/`; `tests/song_gen_check.gd` compares them song by song.
 
 - **Lead:** four-bar phrases. A short motif with a shape, the same motif moved up to the phrase's one highest note, and a closing bar that lands on a held chord note. Notes on beats 1 and 3 are chord notes. Verses leave a bar free; the chorus sings every bar, a little higher.
+- **Keys and pad:** each chord takes the arrangement of its notes nearest the chord before (`voicedChord` in `src/song.js`), so shared notes stay and the others step. This is worked out while playing, so older stored songs get it too.
 
 ## Sound: SynthKit
 

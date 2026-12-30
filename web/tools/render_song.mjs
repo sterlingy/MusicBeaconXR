@@ -13,7 +13,6 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { chordNotes } from "../src/song.js";
 import { blend, stepEvents, Harmony } from "../src/mixer.js";
 import { songPosition, totalBars } from "../src/form.js";
 import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
@@ -69,7 +68,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     for (const [r, m] of Object.entries(mix.roles)) { (gains[r] ||= []).push(m.gain); (brights[r] ||= []).push(m.bright); }
     (gains.pad ||= []).push(padGain(active));
     (brights.pad ||= []).push(1);
-    const c = chordNotes(song.key, h.chordDegree(bar), 3, 4), at = bar * 16 * step;
+    const c = h.chordVoices(bar, 3, 4), at = bar * 16 * step;
     if (!held || c.some((n, i) => n !== held[i])) {
       for (const n of held || []) push("pad", at, 0, n);
       for (const n of c) push("pad", at, 1, n, 0.7);
