@@ -137,7 +137,7 @@ The **Walks** panel (every field):
 - **Pluck:** where the song also has a lead, the pluck leaves out the notes that would start with the lead's and softens the rest, then plays in full where the lead rests. A journey's arpeggio keeps running, quieter.
 - **Swing:** groove songs play every second 16th a little late (`swing`, 8 to 16% of a 16th). Near two beacons the amount blends by weight and every part shares it.
 - **Between beacons:** each part plays one song at a time and may change song every four bars, by the songs' shares (`pickSource` in `src/mixer.js`), so a tune is never cut up. The bass draws with the kick and the pluck with the lead.
-- **Contrast:** a song opens with one part and a second joins; the first verse adds the others one at a time; choruses play nearly everything; and once per song it drops to one part over a quiet pad before building back. A form entry's `pad` (0 to 1) sets the pad's level in that section. Only the website plays the form: the app loops the verse.
+- **Contrast:** most songs open with one part and a second joins, and about a third (never journeys) open with three parts or more; the first verse adds the others one at a time; choruses play nearly everything; and once per song it drops to one part over a quiet pad before building back. A form entry's `pad` (0 to 1) sets the pad's level in that section. Only the website plays the form: the app loops the verse.
 - **Keys and pad:** each chord takes the arrangement of its notes nearest the chord before (`voicedChord` in `src/song.js`), so shared notes stay and the others step. This is worked out while playing, so older stored songs get it too.
 
 ## Sound: SynthKit

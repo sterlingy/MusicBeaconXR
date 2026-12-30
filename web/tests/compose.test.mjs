@@ -91,7 +91,8 @@ test("lead and pluck leave each other room", () => {
   assert.ok(both > 100);
 });
 
-test("contrast: a thin opening, full choruses, and one real drop in every song", () => {
+test("contrast: full choruses and one real drop in every song, and most open thin while some open fuller", () => {
+  let fuller = 0, able = 0;
   for (let i = 0; i < 400; i++) {
     const s = generateSong(`contrast:${i}`);
     assert.deepEqual(validateSong(s), []);
@@ -102,7 +103,16 @@ test("contrast: a thin opening, full choruses, and one real drop in every song",
       const pos = songPosition(s, t + secondsPerBar(s) / 2);
       if (bars.length || pos.bar === 0) bars.push({ n: palette.filter((r) => pos.layers[r] > 0).length, type: pos.type, pos });
     }
-    assert.equal(bars[0].n, 1, "one part opens");
+    // Thin: one part, and a second joins. Fuller: three or more from the first bar, with at most two gone in the next section.
+    const opening = palette.filter((r) => s.form[0].layers[r] > 0), added = opening.filter((r) => s.form[1].layers[r] > 0);
+    if (s.family !== "journey") able++;
+    if (bars[0].n > 1) {
+      fuller++;
+      assert.notEqual(s.family, "journey", "journeys always build from one part");
+      assert.ok(bars[0].n >= 3 && bars[0].n === opening.length, "everything in a fuller opening starts at once");
+      assert.ok(added.length >= opening.length - 2, "a fuller opening leads into the next section");
+      if (s.form[1].section === "verse") for (const r of added) assert.equal(s.form[1].enter?.[r], undefined, `${r} plays on into the verse`);
+    } else assert.equal(opening.length, 2, "one part opens and a second joins");
     const inside = bars.slice(s.form[0].bars, bars.length - s.form.at(-1).bars);
     const thin = inside.filter((b) => ["break", "bridge"].includes(b.type) && b.n === 1).length;
     assert.ok(thin >= 2 && thin <= 16, `${s.title}: ${thin} bars alone in the middle`);
@@ -111,6 +121,7 @@ test("contrast: a thin opening, full choruses, and one real drop in every song",
     if (last) assert.equal(last.n, palette.length, "everything in the last chorus");
     for (const b of inside) if (b.type === "break") assert.ok(b.pos.pad < 0.5, "a quiet pad under the drop");
   }
+  assert.ok(fuller / able > 0.25 && fuller / able < 0.45, `${fuller} of ${able} open fuller`);
 });
 
 test("octaves: new songs write lead and pluck where they sound, and older stored songs still sound the same", () => {

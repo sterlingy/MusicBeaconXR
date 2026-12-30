@@ -28,6 +28,7 @@ static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_bass(stream.call("bass"), song)
 	_make_room(song)
 	_shape_form(stream.call("form"), song)
+	_fill_opening(stream.call("opening"), song)
 	# A groove leans: its off-beat 16ths come a little late (8 to 16% of a 16th,
 	# about 10 to 20 ms). The other families stay straight.
 	if song.family == "groove":
@@ -377,6 +378,31 @@ static func _shape_form(g: SongGen, song: Dictionary) -> void:
 		for x in song.tracks:
 			lineup[x] = SongGen.rnd(k * (0.9 + 0.1 * g.r())) if x in on else 0
 		f.layers = lineup
+
+
+## How often a song opens fuller. Journeys never do: they build slowly from almost nothing.
+const FULL_OPENING_ODDS := 0.4
+
+
+## Lets some songs open with three or more parts, all from the first bar. The
+## extra ones come from the section that follows, so the opening leads into it
+## and never empties out. Has its own random stream, so the rest of the song
+## stays as it was.
+static func _fill_opening(g: SongGen, song: Dictionary) -> void:
+	var intro: Dictionary = song.form[0]
+	var next: Dictionary = song.form[1]
+	if song.family == "journey" or intro.section != "intro" or g.r() >= FULL_OPENING_ODDS:
+		return
+	var spare: Array = song.tracks.keys().filter(func(x): return float(next.layers[x]) > 0.0 and float(intro.layers[x]) <= 0.0)
+	if spare.is_empty():
+		return
+	var level: float = intro.layers.values().max()
+	for n in 1 + int(floorf(g.r() * spare.size())):
+		var x: String = spare.pop_at(int(floorf(g.r() * spare.size())))
+		intro.layers[x] = SongGen.rnd(level * (0.9 + 0.1 * g.r()))
+		if next.has("enter"):
+			next.enter.erase(x)
+	intro.erase("enter")
 
 
 static func _uniq(a: Array) -> Array:
