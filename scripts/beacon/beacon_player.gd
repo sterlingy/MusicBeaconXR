@@ -27,7 +27,7 @@ const DRUM_NOTE := {"kick": 36, "snare": 38, "clap": 39, "hat": 42, "open": 46}
 ## sets the whole mix so the busiest songs peak just under full scale (about
 ## -1 dBFS; there's no compressor), and PAD_MIX is the pad's share of it.
 ## Same values in web/src/kit/kitplayer.js.
-const KIT_GAIN_DB := 5.0
+const KIT_GAIN_DB := 7.5
 const PAD_MIX := 0.379
 
 var field: BeaconField = BeaconField.make_grid()

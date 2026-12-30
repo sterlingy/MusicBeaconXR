@@ -14,7 +14,7 @@ extends RefCounted
 
 const ROLES := ["drums", "bass", "keys", "lead", "pluck", "texture"]
 const ROLE_INSTRUMENT := {"drums": "Pulsar", "bass": "Undertow", "keys": "Lumen", "lead": "Comet", "pluck": "Driftwood", "texture": "Tangle"}
-const MIX := {"drums": 0.214, "bass": 0.602, "keys": 0.441, "lead": 0.716, "pluck": 1.0, "texture": 0.216}
+const MIX := {"drums": 0.18, "bass": 0.291, "keys": 0.441, "lead": 0.716, "pluck": 1.0, "texture": 0.216}
 const SHAPES := ["sine", "triangle", "saw", "ramp", "square", "random", "drift"]
 const PROGRESSIONS := {
 	"major": [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 3], [0, 3, 0, 4], [5, 3, 0, 4], [0, 1, 3, 4]],

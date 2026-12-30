@@ -265,9 +265,12 @@ const NAME_B = ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "C
  * by ear. Measured: every part of 66 songs (grid and a globe sample) rendered
  * on SynthKit, its median loudness matched to the median of the original
  * browser synths; the loudest gap (pluck) is 1 and the others scale down.
+ * Then the bass came down 6.3 dB and the drums 1.5 dB (2026-12-30): the synths
+ * sat 5.6 dB under the bass, and in the user's reference songs they sit 4.5 dB
+ * over it, so this goes partway (web/tools/render_song.mjs --balance measures it).
  * kitplayer.js / beacon_player.gd KIT_GAIN_DB then sets the overall level. The pad's share is in kitplayer.js padLevel().
  */
-export const MIX = { drums: 0.214, bass: 0.602, keys: 0.441, lead: 0.716, pluck: 1, texture: 0.216 };
+export const MIX = { drums: 0.18, bass: 0.291, keys: 0.441, lead: 0.716, pluck: 1, texture: 0.216 };
 
 export function generateSong(seedString, hint = {}) {
   const r = rng(hashString(seedString));

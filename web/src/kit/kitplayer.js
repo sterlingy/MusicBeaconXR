@@ -25,7 +25,7 @@ const PAD_MOODS = ["Drift", "Glow", "Tide"];
  * songs peak just under full scale (about -1 dBFS), since the app has no
  * compressor. Same values in beacon_player.gd.
  */
-export const KIT_GAIN_DB = 5;
+export const KIT_GAIN_DB = 7.5;
 export const PAD_MIX = 0.379;
 const AWAKE = 0.0005;
 
