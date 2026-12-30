@@ -6,7 +6,8 @@ extends SceneTree
 ## A part with a SynthKit sound (KitSounds) plays that preset and its tune, as
 ## the player does; songs without one play the base preset through ParamMap.
 ##   godot --headless --path . -s res://tools/tone_check.gd -- [--role=lead] [--wav=<folder>] [--all] [--presets] [--json=<file>]
-## --all checks the globe pack too (slower). --wav writes the worst song per part.
+## --all checks the globe pack too (slower). --shard=2/6 checks every sixth song
+## starting with the second, so several processes can share the work. --wav writes the worst song per part.
 
 const SR := 48000.0
 const BLOCK := 512
@@ -25,6 +26,7 @@ func _init() -> void:
 	var json_path := ""
 	var dump := {}
 	var packs := ["res://songs/grid.json"]
+	var shard := PackedStringArray(["1", "1"])
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--role="):
 			roles = [a.trim_prefix("--role=")]
@@ -32,11 +34,18 @@ func _init() -> void:
 			wav_dir = a.trim_prefix("--wav=")
 		elif a.begins_with("--json="):
 			json_path = a.trim_prefix("--json=")
+		elif a.begins_with("--shard="):
+			shard = a.trim_prefix("--shard=").split("/")
 		elif a == "--all":
 			packs.append("res://songs/globe.json")
 	var songs := {}
 	for p in packs:
 		songs.merge(JSON.parse_string(FileAccess.get_file_as_string(p)).songs)
+	if int(shard[1]) > 1:
+		var ids := songs.keys()
+		for i in ids.size():
+			if i % int(shard[1]) != int(shard[0]) - 1:
+				songs.erase(ids[i])
 	var failed := 0
 	if "--presets" in OS.get_cmdline_user_args():
 		failed += check_presets()
