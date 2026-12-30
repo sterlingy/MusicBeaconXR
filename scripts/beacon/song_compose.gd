@@ -30,7 +30,12 @@ const TUNES := {
 }
 ## How often a family's songs build; the others answer.
 const BUILD_ODDS := {"song": 0.4, "groove": 0.4, "journey": 0.0}
-const AMBIENT_PLANS := [["a", "", "^", "o"], ["a", "^", "o", ""], ["^", "", "o", ""]]
+const AMBIENT_PLANS := [
+	["a", "", "^", "o", ""],
+	["a", "", "m", "", "^", "o", ""], ["a", "m", "", "", "^", "o", ""],
+	["a", "m", "", "", "^", "", "o", "", ""], ["a", "", "", "m", "^", "o", "", "", ""],
+	["a", "", "m", "", "", "^", "o", "", "", "", ""], ["a", "m", "", "", "m", "", "^", "o", "", "", ""],
+]
 const CLOSINGS := [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]]
 
 
@@ -41,6 +46,8 @@ static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_last(stream.call("last"), song)
 	if song.family == "journey":
 		_evolve_journey(stream.call("evolve"), song)
+	if song.family == "ambient":
+		_free_loops(stream.call("loops"), song)
 	_make_room(song)
 	_shape_form(stream.call("form"), song)
 	_fill_opening(stream.call("opening"), song)
@@ -89,10 +96,15 @@ static func _compose_lead(g: SongGen, song: Dictionary) -> void:
 	var hold: int = 2 if short else LEAD_HOLD[fam]
 	var verse_top := 76 + int(floorf(g.r() * 4))
 	var chorus_top := verse_top + 2 + int(floorf(g.r() * 3))
-	var plans: Dictionary = TUNES["build" if fam != "ambient" and g.r() < BUILD_ODDS[fam] and kind != "held" else "answer"]
-	t.pattern = _lead_tune(g, song.key, song.progression, g.pick(AMBIENT_PLANS if fam == "ambient" else plans.verse), verse, verse_top, hold)
-	t.patternB = _lead_tune(g, song.key, song.sections.chorus.progression, g.pick(plans.chorus), chorus, chorus_top, hold)
 	t.lift = 0
+	if fam == "ambient":
+		t.pattern = _lead_tune(g, song.key, [0], g.pick(AMBIENT_PLANS), verse, verse_top, hold)
+		t.free = true
+		t.erase("patternB")
+		return
+	var plans: Dictionary = TUNES["build" if g.r() < BUILD_ODDS[fam] and kind != "held" else "answer"]
+	t.pattern = _lead_tune(g, song.key, song.progression, g.pick(plans.verse), verse, verse_top, hold)
+	t.patternB = _lead_tune(g, song.key, song.sections.chorus.progression, g.pick(plans.chorus), chorus, chorus_top, hold)
 
 
 static func _lead_motif(g: SongGen, fam: String, energy: float, kind: String) -> Dictionary:
@@ -524,7 +536,7 @@ static func _compose_bass(g: SongGen, song: Dictionary) -> void:
 	var up := minf(1.0, e + 0.15)
 	var riff := _bass_riff(g, song.family, e)
 	var chorus := riff if g.r() < 0.6 else _bass_riff(g, song.family, up)
-	var sings := float(lead.level) > 0.0
+	var sings: bool = float(lead.level) > 0.0 and not lead.get("free", false)
 	bass.pattern = _bass_line(g, song, song.progression, drums.pattern.kick, lead.pattern if sings else [], e, riff)
 	bass.patternB = _bass_line(g, song, song.sections.chorus.progression, drums.patternB.kick, lead.patternB if sings else [], up, chorus)
 
@@ -778,6 +790,43 @@ static func _evolution(g: SongGen, track: Dictionary, every: int, moves: Array, 
 	return {"bars": every, "sets": sets}
 
 
+## Ambient pluck and texture loops by length: which figure or tone each bar has, "" for silence.
+const PLUCK_LOOPS := {5: ["a", "", "b", "", ""], 7: ["a", "", "", "b", "", "c", ""], 9: ["a", "", "b", "", "", "a", "c", "", ""], 11: ["a", "b", "", "", "", "c", "", "", "b", "", ""]}
+const TEXTURE_LOOPS := {5: ["x", "x", "", "y", "y"], 7: ["x", "x", "x", "", "y", "y", ""], 9: ["x", "x", "", "y", "y", "y", "", "x", ""], 11: ["x", "x", "x", "", "", "y", "y", "", "x", "x", ""]}
+
+
+## Ambient pieces: the tune, the pluck and the texture each go round on a loop of their own (see compose.js freeLoops).
+static func _free_loops(g: SongGen, song: Dictionary) -> void:
+	var pluck: Dictionary = song.tracks.pluck
+	var texture: Dictionary = song.tracks.texture
+	var lengths := [5, 7, 9, 11].filter(func(n): return n != song.tracks.lead.pattern.size())
+	var next := func() -> int: return lengths.pop_at(int(floorf(g.r() * lengths.size())))
+	var put := func(t: Dictionary, loop: Array, bars: Dictionary) -> void:
+		t.pattern = loop.map(func(k): return bars[k] if bars.has(k) else _bar())
+		t.free = true
+		t.erase("patternB")
+	var a: Array = pluck.pattern[0]
+	var b := _bar()
+	var c := _bar()
+	var at := range(16).filter(func(s): return a[s] != null)
+	for i in at.size():
+		var s: int = at[i]
+		b[s + 2] = a[s].duplicate()
+		b[s + 2].d = a[at[-1 - i]].d
+		if i < 2:
+			c[s] = a[s].duplicate()
+			c[s].d = 4 if int(a[s].d) == 7 else int(a[s].d) + 2
+	put.call(pluck, PLUCK_LOOPS[next.call()], {"a": a, "b": b, "c": c})
+	var tone := func(d: int) -> Array:
+		var bar := _bar()
+		bar[0] = texture.pattern[0][0].duplicate()
+		bar[0].d = d
+		return bar
+	var x := int(texture.pattern[0][0].d)
+	var length: int = next.call()
+	put.call(texture, TEXTURE_LOOPS[length], {"x": tone.call(x), "y": tone.call(g.pick([0, 4, 7].filter(func(d): return d != x)))})
+
+
 ## Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it.
 static func _held_bass(g: SongGen) -> Array:
 	var kind := g.r()
@@ -833,7 +882,7 @@ static func _bass_fit(key: Dictionary, c: Variant, o: int, d: int) -> int:
 static func _make_room(song: Dictionary) -> void:
 	var lead: Dictionary = song.tracks.lead
 	var pluck: Dictionary = song.tracks.pluck
-	if float(lead.level) <= 0.0 or float(pluck.level) <= 0.0:
+	if float(lead.level) <= 0.0 or float(pluck.level) <= 0.0 or lead.get("free", false):
 		return
 	var own_bars := {"pattern": pluck.pattern, "patternB": pluck.patternB, "patternLast": pluck.patternB}
 	for k in own_bars:

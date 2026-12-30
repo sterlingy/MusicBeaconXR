@@ -323,6 +323,18 @@ static func pick_source(sources: Array, bar: int, salt: int):
 	return null
 
 
+## A free part's note (scale steps from the key's home note) as steps from the chord's root, moved to the nearest note of that chord (see mixer.js homeStep).
+static func home_step(d: int, chord: Variant) -> int:
+	var x := d - int(chord.d if typeof(chord) == TYPE_DICTIONARY else chord)
+	return x + [0, -1, 0, -1, 0, -1, 1][posmod(x, 7)]
+
+
+## How long a part's phrases are, in bars: a free part's is its own loop.
+static func part_bars(song: Dictionary, part: String) -> int:
+	var t = song.tracks.get(part)
+	return t.pattern.size() if t and t.get("free", false) else phrase_bars(song)
+
+
 ## How long a song's phrases are, in bars: eight when any part is written longer than four.
 static func phrase_bars(song: Dictionary) -> int:
 	for role in ROLES:
@@ -343,11 +355,11 @@ static func part_source(harmony: Harmony, part: String, sources: Array, by_id: D
 	if not now.is_empty():
 		for s in sources:
 			if s.id == now.id and s.share >= LET_GO:
-				var n := phrase_bars(by_id[s.id])
+				var n := part_bars(by_id[s.id], part)
 				if bar >= now.from and bar < now.from + n and floori(float(bar) / n) == now.phrase:
 					return now.id
 	var id = pick_source(sources, bar, salt)
-	harmony.parts[part] = {} if id == null else {"id": id, "phrase": floori(float(bar) / phrase_bars(by_id[id])), "from": bar}
+	harmony.parts[part] = {} if id == null else {"id": id, "phrase": floori(float(bar) / part_bars(by_id[id], part)), "from": bar}
 	return id
 
 
@@ -403,6 +415,8 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
 			var d := NoteRanges.changed_step(NoteRanges.changes_at(t, bar), pat_bar, step, int(ev.d))
+			if t.get("free", false):
+				d = home_step(d, chord_deg)
 			var written := chord_tone(key, chord_deg, d, part_octave(by_id[sid], role) + int(ev.get("o", 0)))
 			if role != "bass":
 				events.append({"role": role, "id": sid, "notes": [fold_into_range(role, written)], "vel": float(ev.v), "gate": float(ev.g)})

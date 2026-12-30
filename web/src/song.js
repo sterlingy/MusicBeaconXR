@@ -24,6 +24,8 @@
 //       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
 //       pattern: [...], patternB?: [...], // see below
 //       patternLast?: [...],              // the last chorus's own notes, where they differ from patternB
+//       free?: true,                      // runs on its own loop: `pattern` goes round from the song's start, whatever the section,
+//                                         // and `d` counts from the key's home note, moved to the nearest note of the chord
 //       evolve?: {bars, sets}             // a sequence that changes slowly: every `bars` bars it moves on to the next set of
 //                                         // changes, [[at, d], ...] (at: 16ths from the start of a pair of bars), after the last
 //                                         // one back to the pattern as written
@@ -861,6 +863,7 @@ export function validateSong(s) {
     else if (role === "drums" ? typeof t.pattern !== "object" : !Array.isArray(t.pattern)) errs.push(`${role}.pattern has the wrong shape`);
     else if (t.patternB != null && (role === "drums" ? typeof t.patternB !== "object" : !Array.isArray(t.patternB) || !t.patternB.length)) errs.push(`${role}.patternB has the wrong shape`);
     else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
+    else if (t.free != null && (t.free !== true || ["drums", "keys", "bass"].includes(role))) errs.push(`${role}.free can only be true, on a lead, pluck or texture`);
     else if (t.evolve != null && !okEvolve(role, t.evolve)) errs.push(`${role}.evolve has the wrong shape`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);

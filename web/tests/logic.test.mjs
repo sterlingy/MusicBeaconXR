@@ -324,7 +324,7 @@ test("generated songs have a real form, 2 to 5 minutes long", () => {
     assert.ok(types.includes("verse"));
     assert.equal(types[0], "intro");
     for (const f of s.form) assert.ok(f.bars % 4 === 0);
-    for (const role of ROLES) assert.ok(s.tracks[role].patternB, `${role} has chorus material`);
+    for (const role of ROLES) assert.ok(s.tracks[role].patternB || s.tracks[role].free, `${role} has chorus material`);
     if (s.family !== "ambient") assert.notDeepEqual(s.sections.chorus.progression, s.progression, "chorus has its own chords");
   }
 });

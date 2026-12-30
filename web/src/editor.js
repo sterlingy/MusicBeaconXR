@@ -55,6 +55,7 @@ export class SongEditor {
 
   /** The pattern the grid edits (verse or chorus material). */
   _pat(t) {
+    if (t.free) return t.pattern; // the same loop in every section
     if (this.material === "L" && t.patternLast) return t.patternLast;
     if (this.material !== "A") {
       if (!t.patternB) t.patternB = structuredClone(t.pattern); // start the chorus from the verse
@@ -62,7 +63,7 @@ export class SongEditor {
     }
     return t.pattern;
   }
-  _setPat(t, v) { if (this.material === "L" && t.patternLast) t.patternLast = v; else if (this.material !== "A") t.patternB = v; else t.pattern = v; }
+  _setPat(t, v) { if (t.free) t.pattern = v; else if (this.material === "L" && t.patternLast) t.patternLast = v; else if (this.material !== "A") t.patternB = v; else t.pattern = v; }
 
   /** How many bars the grid shows: the part's own, four at least. */
   _bars(t) { return this.role === "drums" ? 1 : Math.max(4, this._pat(t).length); }
@@ -129,6 +130,7 @@ export class SongEditor {
       </div>
       ${mat}
       ${bars}
+      ${t.free ? `<p class="hint">This part runs on its own loop of ${t.pattern.length} bars, whatever the section, so it meets the others differently each time round. Its rows count from the key's home note, and each note moves to the nearest one in the chord.</p>` : ""}
       ${t.evolve ? `<p class="hint">This part changes a note or two every ${t.evolve.bars} bars. The grid shows how it starts. <button class="btn small" data-act="steady">Keep it as written</button></p>` : ""}
       <div class="esteps" role="grid" aria-label="${ROLE_LABEL[this.role]} steps">${this._grid()}</div>
       <p class="hint">Click cells to add or remove notes. Melodic rows are steps above the current chord's root, so a part fits any key.${s.form ? " Verse material plays in the intro, verses, pre-chorus and bridge; chorus material in the choruses and outro. Sections also decide which parts play and how busy the drums are." : ""}</p>`;

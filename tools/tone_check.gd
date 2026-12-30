@@ -115,7 +115,7 @@ func check_presets() -> int:
 	return bad
 
 
-## Plays a song's part once through, four to eight bars, like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
+## Plays a song's part once through, four to eleven bars, like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
 func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Array:
 	var t: Dictionary = song.tracks.get(role, {})
 	var kit = t.get("kit")
@@ -159,7 +159,7 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 	if role == "bass":
 		bass_range = BeaconMixer.NoteRanges.sound_range("bass", kit.preset if kit is Dictionary else "")
 		up = BeaconMixer.NoteRanges.place_line(BeaconMixer.NoteRanges.every_stage(t, t.patternB if chorus else t.pattern, progression, song.key, BeaconMixer.part_octave(song, role), step_sec), bass_range).up
-	for bar in clampi(t.pattern.size() if t.pattern is Array else 4, 4, 8):
+	for bar in clampi(t.pattern.size() if t.pattern is Array else 4, 4, 11):
 		var bar_pat
 		if role == "drums":
 			bar_pat = t.pattern if bar % 2 == 0 or not t.has("patternB") else t.patternB
@@ -187,7 +187,7 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 				elif role == "keys":
 					notes = BeaconMixer.voiced_chord(song.key, progression, bar, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
 				else:
-					var written: int = BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0)))
+					var written: int = BeaconMixer.chord_tone(song.key, chord, BeaconMixer.home_step(int(ev.d), chord) if t.get("free", false) else int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0)))
 					notes = [BeaconMixer.NoteRanges.note_in_range(bass_range, written + 12 * up, float(ev.g) * 0.95 * step_sec) if role == "bass" else BeaconMixer.fold_into_range(role, written)]
 				for n in notes:
 					s.note_on(n, float(ev.v))

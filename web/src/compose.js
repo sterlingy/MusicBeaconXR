@@ -22,6 +22,7 @@ export function compose(song, stream) {
   composeBass(stream("bass"), song);
   composeLast(stream("last"), song);
   if (song.family === "journey") evolveJourney(stream("evolve"), song);
+  if (song.family === "ambient") freeLoops(stream("loops"), song);
   makeRoom(song);
   shapeForm(stream("form"), song);
   fillOpening(stream("opening"), song);
@@ -64,7 +65,12 @@ const TUNES = {
 };
 /** How often a family's songs build; the others answer. Journeys sing long, slow notes. */
 const BUILD_ODDS = { song: 0.4, groove: 0.4, journey: 0 };
-const AMBIENT_PLANS = [["a", "", "^", "o"], ["a", "^", "o", ""], ["^", "", "o", ""]];
+const AMBIENT_PLANS = [
+  ["a", "", "^", "o", ""],
+  ["a", "", "m", "", "^", "o", ""], ["a", "m", "", "", "^", "o", ""],
+  ["a", "m", "", "", "^", "", "o", "", ""], ["a", "", "", "m", "^", "o", "", "", ""],
+  ["a", "", "m", "", "", "^", "o", "", "", "", ""], ["a", "m", "", "", "m", "", "^", "o", "", "", ""],
+];
 const CLOSINGS = [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]];
 
 /**
@@ -91,10 +97,16 @@ function composeLead(r, song) {
   const short = fam !== "ambient" && r() < 0.25; // ...and some tunes are played short
   const hold = short ? 2 : LEAD_HOLD[fam];
   const verseTop = 76 + Math.floor(r() * 4), chorusTop = verseTop + 2 + Math.floor(r() * 3);
-  const plans = TUNES[fam !== "ambient" && r() < BUILD_ODDS[fam] && kind !== "held" ? "build" : "answer"];
-  t.pattern = leadTune(r, song.key, song.progression, pick(r, fam === "ambient" ? AMBIENT_PLANS : plans.verse), verse, verseTop, hold);
-  t.patternB = leadTune(r, song.key, song.sections.chorus.progression, pick(r, plans.chorus), chorus, chorusTop, hold);
   t.lift = 0; // the chorus already sits as high as stays mellow; an octave more would fold its top notes back down
+  if (fam === "ambient") {
+    t.pattern = leadTune(r, song.key, [0], pick(r, AMBIENT_PLANS), verse, verseTop, hold);
+    t.free = true;
+    delete t.patternB;
+    return;
+  }
+  const plans = TUNES[r() < BUILD_ODDS[fam] && kind !== "held" ? "build" : "answer"];
+  t.pattern = leadTune(r, song.key, song.progression, pick(r, plans.verse), verse, verseTop, hold);
+  t.patternB = leadTune(r, song.key, song.sections.chorus.progression, pick(r, plans.chorus), chorus, chorusTop, hold);
 }
 
 /** A short idea: when its notes start (`at`), and how it moves from its first note (`steps`, in scale steps). */
@@ -404,7 +416,7 @@ function composeBass(r, song) {
   const { bass, drums, lead } = song.tracks, e = song.energy, up = Math.min(1, e + 0.15);
   const riff = bassRiff(r, song.family, e);
   const chorus = r() < 0.6 ? riff : bassRiff(r, song.family, up);
-  const tune = (k) => (lead.level > 0 ? lead[k] : null);
+  const tune = (k) => (lead.level > 0 && !lead.free ? lead[k] : null);
   bass.pattern = bassLine(r, song, song.progression, drums.pattern.kick, tune("pattern"), e, riff);
   bass.patternB = bassLine(r, song, song.sections.chorus.progression, drums.patternB.kick, tune("patternB"), up, chorus);
 }
@@ -565,6 +577,31 @@ function evolution(r, track, bars, moves, ok) {
   return n ? { bars, sets } : undefined;
 }
 
+/** Ambient pluck and texture loops by length: which figure or tone each bar has, "" for silence. */
+const PLUCK_LOOPS = { 5: ["a", "", "b", "", ""], 7: ["a", "", "", "b", "", "c", ""], 9: ["a", "", "b", "", "", "a", "c", "", ""], 11: ["a", "b", "", "", "", "c", "", "", "b", "", ""] };
+const TEXTURE_LOOPS = { 5: ["x", "x", "", "y", "y"], 7: ["x", "x", "x", "", "y", "y", ""], 9: ["x", "x", "", "y", "y", "y", "", "x", ""], 11: ["x", "x", "x", "", "", "y", "y", "", "x", "x", ""] };
+
+/**
+ * Ambient pieces: the tune, the pluck and the texture each go round on a loop
+ * of their own (track.free), 5, 7, 9 or 11 bars long and never the same, with
+ * silence in all of them, so they line up differently every time. The keys, the
+ * pad and the bass keep the chords going underneath.
+ */
+function freeLoops(r, song) {
+  const { lead, pluck, texture } = song.tracks, lengths = [5, 7, 9, 11].filter((n) => n !== lead.pattern.length), rest = () => Array(16).fill(null);
+  const next = () => lengths.splice(Math.floor(r() * lengths.length), 1)[0];
+  const set = (t, loop, bars) => { t.pattern = loop.map((k) => bars[k] || rest()); t.free = true; delete t.patternB; };
+  // The pluck's figure; its notes backwards and half a beat late; and only how it starts, on another note.
+  const at = pluck.pattern[0].flatMap((e, s) => (e ? [s] : [])), notes = at.map((s) => pluck.pattern[0][s]);
+  const a = pluck.pattern[0], b = rest(), c = rest();
+  at.forEach((s, i) => { b[s + 2] = { ...a[s], d: notes[notes.length - 1 - i].d }; });
+  at.slice(0, 2).forEach((s) => { c[s] = { ...a[s], d: a[s].d === 7 ? 4 : a[s].d + 2 }; });
+  set(pluck, PLUCK_LOOPS[next()], { a, b, c });
+  const tone = (d) => { const bar = rest(); bar[0] = { ...texture.pattern[0][0], d }; return bar; };
+  const x = texture.pattern[0][0].d;
+  set(texture, TEXTURE_LOOPS[next()], { x: tone(x), y: tone(pick(r, [0, 4, 7].filter((d) => d !== x))) });
+}
+
 /** Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it. */
 function heldBass(r) {
   const kind = r(), at = pick(r, [8, 10, 12]), d = pick(r, [4, 7, -3]);
@@ -610,7 +647,7 @@ function bassFit(key, c, o, d) {
  */
 function makeRoom(song) {
   const { lead, pluck } = song.tracks;
-  if (!(lead.level > 0 && pluck.level > 0)) return;
+  if (!(lead.level > 0 && pluck.level > 0) || lead.free) return;
   const own = { ...pluck, patternLast: pluck.patternB };
   for (const k of ["pattern", "patternB", "patternLast"]) {
     if (lead[k]) pluck[k] = lead[k].map((tune, b) => {

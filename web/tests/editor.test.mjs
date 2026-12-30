@@ -103,6 +103,19 @@ test("a journey's bass says that it changes, and can stay as written", () => {
   assert.deepEqual(validateSong(last()), []);
 });
 
+test("an ambient loop shows all its bars, in every section alike", () => {
+  const song = find("ambient"), { page, last } = edit(song), n = song.tracks.texture.pattern.length;
+  page.click('[data-role="texture"]');
+  page.click('[data-mat="B"]');
+  assert.ok(page.querySelector(`[data-bar="${n - 1}"]`) && !page.querySelector(`[data-bar="${n}"]`));
+  page.click(`[data-bar="${n - 1}"]`);
+  page.click('[data-k="0:8"]');
+  const t = last().tracks.texture;
+  assert.equal(t.pattern.length, n);
+  assert.ok(t.pattern[n - 1][8] && t.free && !t.patternB);
+  assert.deepEqual(validateSong(last()), []);
+});
+
 test("switching parts keeps the bar where both have it, and saving without a change keeps every note", () => {
   const song = find("song"), { page, ed, last } = edit(song);
   page.click('[data-role="lead"]');

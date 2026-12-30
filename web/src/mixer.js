@@ -208,8 +208,14 @@ export function pickSource(sources, bar, salt) {
 
 /** The bars a part plays in a section: its verse or chorus notes, or its own for the last chorus. */
 function patternOf(track, pos) {
-  if (pos?.material !== "B" || !track.patternB) return track.pattern;
+  if (pos?.material !== "B" || !track.patternB || track.free) return track.pattern;
   return track.patternLast && pos.type === "chorus" && pos.isLast && pos.count > 1 ? track.patternLast : track.patternB;
+}
+
+/** A free part's note (scale steps from the key's home note) as steps from the chord's root, moved to the nearest note of that chord: a step at most. */
+export function homeStep(d, chord) {
+  const x = d - (chord && typeof chord === "object" ? chord.d : chord);
+  return x + [0, -1, 0, -1, 0, -1, 1][((x % 7) + 7) % 7];
 }
 
 /** How long a song's phrases are, in bars: eight when any part is written longer than four. */
@@ -218,17 +224,18 @@ export const phraseBars = (song) => (ROLES.some((role) => role !== "drums" && Ma
 /**
  * The song that plays a part now. A part stays with a song until that song's
  * phrase or section ends, however the shares move meanwhile, so no tune is cut
- * in half; then it draws again (pickSource).
+ * in half; then it draws again (pickSource). A free part's phrase is its own loop.
  */
 export function partSource(harmony, part, sources, active, bar, salt) {
-  const phraseOf = (a, n) => (a.pos ? a.pos.index * 100 + Math.floor(a.pos.barInSection / n) : Math.floor(bar / n));
+  const free = (a) => a.song.tracks[part]?.free, phraseLen = (a) => (free(a) ? a.song.tracks[part].pattern.length : phraseBars(a.song));
+  const phraseOf = (a, n) => (free(a) ? Math.floor((a.pos ? a.pos.bar : bar) / n) : a.pos ? a.pos.index * 100 + Math.floor(a.pos.barInSection / n) : Math.floor(bar / n));
   const now = harmony.parts[part], i = now ? active.findIndex((a) => a.id === now.id) : -1;
   if (i >= 0 && sources[i].share >= LET_GO) {
-    const n = phraseBars(active[i].song);
+    const n = phraseLen(active[i]);
     if (bar >= now.from && bar < now.from + n && phraseOf(active[i], n) === now.phrase) return now.id;
   }
   const id = pickSource(sources, bar, salt), a = active.find((x) => x.id === id);
-  harmony.parts[part] = a ? { id, phrase: phraseOf(a, phraseBars(a.song)), from: bar } : null;
+  harmony.parts[part] = a ? { id, phrase: phraseOf(a, phraseLen(a)), from: bar } : null;
   return id;
 }
 
@@ -263,7 +270,7 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];
     const pat = patternOf(t, pos);
-    const patBar = (pos ? pos.barInSection : bar) % pat.length, barPat = pat[patBar];
+    const patBar = (!pos ? bar : t.free ? pos.bar : pos.barInSection) % pat.length, barPat = pat[patBar];
     const ev = barPat && barPat[step];
     if (!ev) return;
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
@@ -271,7 +278,7 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
       const oct = Math.round(m.params.octave ?? 4);
       events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
-      const d = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d);
+      const own = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d), d = t.free ? homeStep(own, chordDeg) : own;
       const written = chordTone(key, chordDeg, d, partOctave(song, role) + (ev.o || 0) + lift);
       if (role !== "bass") {
         events.push({ role, id, notes: [foldIntoRange(role, written)], vel: ev.v, gate: ev.g });

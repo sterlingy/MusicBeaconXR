@@ -16,7 +16,7 @@ function tune(song, pattern, progression) {
 test("leads: one high point, chord notes where it counts, no wild leaps, room to breathe", () => {
   for (let i = 0; i < 400; i++) {
     const s = generateSong(`tune:${i}`), t = s.tracks.lead;
-    const verse = tune(s, t.pattern, s.progression), chorus = tune(s, t.patternB, s.sections.chorus.progression);
+    const verse = tune(s, t.pattern, t.free ? [0] : s.progression), chorus = t.free ? verse : tune(s, t.patternB, s.sections.chorus.progression); // (a free part counts from the home note)
     for (const line of [verse, chorus]) {
       const top = Math.max(...line.map((n) => n.midi));
       assert.equal(line.filter((n) => n.midi === top).length, 1, `${s.title}: one highest note`);
@@ -124,7 +124,7 @@ test("lead and pluck leave each other room", () => {
   let both = 0;
   for (let i = 0; i < 600; i++) {
     const s = generateSong(`room:${i}`), { lead, pluck } = s.tracks;
-    if (!lead.level || !pluck.level) continue;
+    if (!lead.level || !pluck.level || s.family === "ambient") continue; // (ambient loops meet as they fall)
     both++;
     for (const k of ["pattern", "patternB"]) lead[k].forEach((bar, b) => bar.forEach((e, step) => {
       if (e && s.family !== "journey") assert.equal(pluck[k][b][step], null, `${s.title}: both start on bar ${b} step ${step}`);
@@ -180,7 +180,7 @@ test("octaves: new songs write lead and pluck where they sound, and older stored
     const now = generateSong(`octave:${i}`), old = structuredClone(now);
     assert.equal(now.realOctaves, true);
     delete old.realOctaves;
-    for (const role of ["lead", "pluck"]) for (const k of ["pattern", "patternB"]) old.tracks[role][k] = old.tracks[role][k].map((b) => b.map((e) => e && { ...e, o: e.o + 1 }));
+    for (const role of ["lead", "pluck"]) for (const k of ["pattern", "patternB"]) if (old.tracks[role][k]) old.tracks[role][k] = old.tracks[role][k].map((b) => b.map((e) => e && { ...e, o: e.o + 1 }));
     assert.deepEqual(play(old), play(now));
   }
 });
@@ -323,6 +323,38 @@ test("journeys: the bass and the arpeggio change a note or two at a time, and co
   assert.ok(bass > 50 && plucks > 20 && every.size === 2, `${bass} basses, ${plucks} plucks`);
 });
 
+test("ambient: loops of different lengths with silences, always on the chord, that line up differently each time", () => {
+  let n = 0, sung = 0;
+  for (let i = 0; n < 60; i++) {
+    const s = generateSong(`loops:${i}`);
+    if (s.family !== "ambient") { for (const t of Object.values(s.tracks)) assert.equal(t.free, undefined); continue; }
+    n++;
+    const free = ["lead", "pluck", "texture"], lengths = free.map((x) => s.tracks[x].pattern.length);
+    assert.ok(free.every((x) => s.tracks[x].free) && new Set(lengths).size === 3 && lengths.every((x) => x % 2 && x > 4), `${s.title}: ${lengths}`);
+    for (const x of free) { const rests = s.tracks[x].pattern.filter((b) => !b.some(Boolean)).length / s.tracks[x].pattern.length; assert.ok(rests >= (x === "texture" ? 0.2 : 0.4) && rests <= 0.8, `${x} rests ${rests}`); }
+    assert.deepEqual(validateSong(s), []);
+    const spb = secondsPerBar(s), L = totalBars(s), together = new Set();
+    for (const web of [true, false]) {
+      const h = new Harmony();
+      for (let bar = 0; bar < L; bar++) {
+        const pos = web ? songPosition(s, (bar + 0.5) * spb) : undefined, act = [{ id: "x", w: 1, song: s, ...(web ? { pos } : {}) }], m = blend(act), at = web ? pos.bar : bar;
+        h.update(act, bar);
+        if (web) h.pos = pos;
+        const c = h.chordDegree(bar), chord = new Set([0, 2, 4].map((d) => chordTone(s.key, c, d) % 12));
+        for (let q = 0; q < 16; q++) for (const e of stepEvents(act, m, h, bar, q)) {
+          if (!free.includes(e.role)) continue;
+          assert.ok(s.tracks[e.role].pattern[at % s.tracks[e.role].pattern.length][q], `${s.title}: ${e.role} keeps to its loop in every section`);
+          assert.ok(chord.has(e.notes[0] % 12), `${s.title}: ${e.role} plays a note of the chord`);
+          if (e.role === "lead") { sung++; assert.ok(e.notes[0] >= 57 && e.notes[0] <= 84, `${e.notes[0]}`); }
+        }
+        together.add(lengths.map((x) => at % x).join());
+      }
+    }
+    assert.ok(together.size > 0.9 * L, `${s.title}: ${together.size} of ${L} bars meet in their own way`);
+  }
+  assert.ok(sung > 200);
+});
+
 test("the bass answers a longer tune: it moves where the tune rests, and changes in the second half", () => {
   let fills = 0, rests = 0, busy = 0, sings = 0, changed = 0, n = 0;
   for (let i = 0; i < 600; i++) {
@@ -395,8 +427,8 @@ test("between beacons a tune is never cut in half: a part changes song only when
             if (!id || !(mix.roles[role].gain > 0.001)) { delete was[part]; continue; }
             if (was[part] && was[part] !== id) {
               changes++;
-              const k = active.findIndex((a) => a.id === was[part]), share = mix.roles[role].sources[k].share, n = phraseBars(active[k].song);
-              const at = web ? active[k].pos.barInSection : bar;
+              const k = active.findIndex((a) => a.id === was[part]), share = mix.roles[role].sources[k].share, own = active[k].song.tracks[part]?.free, n = own ? active[k].song.tracks[part].pattern.length : phraseBars(active[k].song);
+              const at = !web ? bar : own ? active[k].pos.bar : active[k].pos.barInSection; // (an ambient loop runs on through the sections)
               assert.ok(share < 0.1 || at % n === 0, `${part} left ${active[k].song.title} at bar ${at} of its section, share ${share.toFixed(2)}`);
             }
             was[part] = id;
