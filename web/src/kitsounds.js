@@ -142,6 +142,13 @@ export function pickSampledBass(roll, song, ids) {
  */
 export const FAMILY_LEAN = { pad: { "Warm Pad": 9 } };
 
+/**
+ * Sounds new songs no longer choose: the user found these pads harsh. They stay
+ * in the catalog, so songs that already name one play as they did. The app's
+ * twin is KitSounds.RETIRED.
+ */
+export const RETIRED = { pad: ["Glimmer Choir", "Quay Choir", "Lilac Veil", "Sway Bloom", "Silver Veil", "Rain Strings", "Scale Bloom"] };
+
 /** Which of `weights` a roll of 0..1 lands on. */
 function weighted(roll, weights) {
   let x = roll * weights.reduce((a, b) => a + b, 0), i = 0;
@@ -166,8 +173,9 @@ export function chooseKits(r, song, pick, range) {
     return out;
   };
   for (const role of KIT_PARTS) {
-    let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
-    if (!fams.length) fams = KIT_FAMILIES[role];
+    const offered = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([n]) => !RETIRED[role]?.includes(n)) }));
+    let fams = offered.map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
+    if (!fams.length) fams = offered.filter((f) => f.sounds.length);
     const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : FAMILY_LEAN[role]?.[f.family] ?? 1)));
     const rolls = [r(), r()];
     const draw = (by) => {

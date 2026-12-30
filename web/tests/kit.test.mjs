@@ -10,7 +10,7 @@ import { toSynth } from "../src/kit/parammap.js";
 import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_FAMILIES, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_FAMILIES, RETIRED, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -163,8 +163,8 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
       (seen[role] ||= new Set()).add(kit.preset);
     }
   }
-  // Every listed sound is used by some song.
-  for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.ok(seen[role].has(name), `${role} ${name} never chosen`);
+  // Every listed sound is used by some song, unless it is retired.
+  for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.equal(seen[role].has(name), !RETIRED[role]?.includes(name), `${role} ${name}`);
   // Every beacon preset is listed, and every listed one exists.
   const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
   for (const [instrument, list] of Object.entries(beacon)) for (const p of list) {
@@ -183,6 +183,15 @@ test("warm pads are the usual synth pad, and the older ones still turn up", () =
   }
   assert.ok(seen["Warm Pad"] > N * 0.5 && seen["Warm Pad"] < N * 0.8, `warm in ${seen["Warm Pad"]} of ${N}`);
   assert.deepEqual(Object.keys(seen).sort(), KIT_FAMILIES.pad.map((f) => f.family).sort(), "every family");
+});
+
+test("new songs never choose a retired sound, and songs that name one still play it", () => {
+  for (const [role, names] of Object.entries(RETIRED)) for (const n of names) {
+    assert.ok(KIT_SOUNDS[role].some(([k]) => k === n), `${n} is still in the catalog`);
+    assert.equal(checkKit(role, { preset: n }), null);
+  }
+  const built = ["grid", "globe"].flatMap((f) => Object.values(JSON.parse(read(`songs/${f}.json`)).songs));
+  for (const s of [...built, ...Array.from({ length: 1500 }, (_, i) => generateSong(`retired:${i}`))]) assert.ok(!RETIRED.pad.includes(s.pad.kit.preset), `${s.title}: ${s.pad.kit.preset}`);
 });
 
 test("kits don't change a song's notes", () => {

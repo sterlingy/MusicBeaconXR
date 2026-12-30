@@ -19,6 +19,8 @@ const TUNES := ["bright", "space", "grit", "width"]
 const TUNE_MAX := 0.4
 ## Families a part leans towards, against 1 for the others (kitsounds.js FAMILY_LEAN).
 const FAMILY_LEAN := {"pad": {"Warm Pad": 9.0}}
+## Sounds new songs no longer choose (kitsounds.js RETIRED); songs that already name one play as they did.
+const RETIRED := {"pad": ["Glimmer Choir", "Quay Choir", "Lilac Veil", "Sway Bloom", "Silver Veil", "Rain Strings", "Scale Bloom"]}
 const CATALOG_PATH := "res://data/kit_catalog.json"
 const PRESETS_PATH := "res://data/beacon_presets.json"
 ## part -> [[name, family, energy, trim dB, "factory" | "beacon"]], and for sounds
@@ -237,15 +239,16 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
 		var fams := []
+		var any_energy := []
 		for f in KIT_FAMILIES[role]:
-			var fits := []
-			for s in f.sounds:
-				if absf(float(s[1]) - e) <= 0.3:
-					fits.append(s)
+			var offered: Array = f.sounds.filter(func(s): return not RETIRED.get(role, []).has(s[0]))
+			var fits: Array = offered.filter(func(s): return absf(float(s[1]) - e) <= 0.3)
+			if not offered.is_empty():
+				any_energy.append({"family": f.family, "sounds": offered})
 			if not fits.is_empty():
 				fams.append({"family": f.family, "sounds": fits})
 		if fams.is_empty():
-			fams = KIT_FAMILIES[role]
+			fams = any_energy
 		var suits := []
 		for f in fams:
 			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else float(FAMILY_LEAN.get(role, {}).get(f.family, 1.0))))

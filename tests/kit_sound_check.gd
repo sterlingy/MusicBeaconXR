@@ -18,6 +18,7 @@ func _init() -> void:
 	_same("families", KitSounds.KIT_FAMILIES, fx.families)
 	_same("synths", KitSounds.OTHER_SYNTH, fx.synths)
 	_same("later families", KitSounds.LATER_FAMILIES, fx.later)
+	_same("retired sounds", KitSounds.RETIRED, fx.retired)
 	for part in fx.ranges:
 		for n in fx.ranges[part]:
 			_same("range of " + n, KitSounds.NoteRanges.sound_range(part, n), fx.ranges[part][n])
