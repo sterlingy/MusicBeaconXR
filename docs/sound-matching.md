@@ -18,6 +18,23 @@ tools/.venv/Scripts/python.exe tools/match_sound.py match part.wav --start 12.3 
 
 matches it. Then open `analysis/match/<name>/report.html`: the original and the copy at the same loudness, what was found and how sure each setting is. Beside it are `original.wav`, `copy.wav`, `side_by_side.wav`, `patch.json` (SynthKit's preset format) and `report.json`.
 
+### From a song
+
+A song in `analysis/input/` can be named instead of a file. Any part of its name that fits only one song will do:
+
+```
+tools/.venv/Scripts/python.exe tools/match_sound.py find fish-tank --stem other --start 40 --end 70
+tools/.venv/Scripts/python.exe tools/match_sound.py match fish-tank --stem other --start 51.7 --end 52.77
+```
+
+- The part comes from the stems of `tools/separate.py`, in `analysis/stems-scnet/<song>/`. If the song isn't split yet, the splitter is run first. If its model isn't on the PC (a 214 MB download), the tool stops and gives the command to run instead.
+- `--stem` is `other`, `bass`, `vocals` or `drums`. Synths are mostly in `other`, all together: no splitter separates one synth from another, so choose a moment where only one plays.
+- The note is read from the original song when the other stems cover at most 2% of it, and from the stem otherwise. `find` shows how much is covered. `--source original` or `--source stem` overrides the choice. Echo, reverb, pumping and dynamics are always measured on the stem.
+- The report says which was used and why. Two things can mislead the choice: another synth in the same stem isn't counted, and a synth that leaked into another stem counts as covering itself.
+- The model's licence isn't stated, so nothing made from its stems may ship.
+
+### Options
+
 | Option | For |
 | --- | --- |
 | `--note E1` or `--note A3+C4+E4` | giving the note or chord instead of having it worked out; needed for chords |
@@ -72,11 +89,11 @@ tools/.venv/Scripts/python.exe tools/match_sound.py test --fx-only
 tools/.venv/Scripts/python.exe tools/match_sound.py test --sounds 1
 ```
 
-The first adds echoes, reverbs and pumping of known size to dry SynthKit phrases, plus traps that have none, and checks the estimates (seconds). The second makes random SynthKit patches and matches them blind, without telling the matcher the synth, the note or the timing (about a minute each). It reports both how close the sound came and how many settings were recovered.
+The first adds echoes, reverbs and pumping of known size to dry SynthKit phrases, plus traps that have none, and checks the estimates and the choice between song and stem (seconds). The second makes random SynthKit patches and matches them blind, without telling the matcher the synth, the note or the timing (about a minute each). It reports both how close the sound came and how many settings were recovered.
 
 ### Results, 2026-12-30
 
-Effects: 16 of 16 known answers right. Echo times came within a few milliseconds; reverb times within about a fifth on most tries, and further off for a long reverb between close notes.
+Effects: 16 of 16 known answers right, and the choice between song and stem right on all 4 of its made-up cases. Echo times came within a few milliseconds; reverb times within about a fifth on most tries, and further off for a long reverb between close notes.
 
 Patches: 15 random patches, three per synth, at quick effort.
 
