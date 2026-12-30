@@ -39,6 +39,8 @@ static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_lead(stream.call("lead"), song)
 	_compose_bass(stream.call("bass"), song)
 	_compose_last(stream.call("last"), song)
+	if song.family == "journey":
+		_evolve_journey(stream.call("evolve"), song)
 	_make_room(song)
 	_shape_form(stream.call("form"), song)
 	_fill_opening(stream.call("opening"), song)
@@ -696,6 +698,84 @@ static func _rolled_bass(g: SongGen, riff: Dictionary) -> Array:
 			line.append([i, 0 if i < 4 else n.d, 0.85 if i % 4 == roll[0] else 0.7, 2 if roll.size() == 1 else 1])
 		bars.append(line)
 	return bars
+
+
+## Scale steps a journey's sequence can move a note to (see compose.js BASS_MOVES).
+const BASS_MOVES := [0, 2, 4, 4, 6, 7, 7, -1, -3]
+const PLUCK_MOVES := [0, 2, 4, 6, 7]
+
+
+## Journeys: the bass's sequence and the arpeggio change slowly, a note or two at a time (see compose.js evolveJourney).
+static func _evolve_journey(g: SongGen, song: Dictionary) -> void:
+	var bass: Dictionary = song.tracks.bass
+	var pluck: Dictionary = song.tracks.pluck
+	var quick := g.r() < 0.5
+	var uses := [[bass.pattern, song.progression]]
+	for k in song.sections:
+		if song.sections[k].has("progression"):
+			uses.append([bass.patternB if k == "chorus" else bass.pattern, song.sections[k].progression])
+	var ok := func(at: int, d: int) -> bool:
+		for u in uses:
+			for b in u[0].size():
+				if b % 2 != at >> 4:
+					continue
+				var bar: Array = u[0][b]
+				if at >= 16 and is_same(u[0], bass.pattern) and bar[at - 16] != null and bar.slice(at - 15).all(func(e): return e == null):
+					return false # the second bar's last note leads into the next chord, so it stays
+				if bar[at % 16] == null:
+					continue
+				var m := BeaconMixer.chord_tone(song.key, u[1][b % u[1].size()], d, 2 + int(bar[at % 16].o))
+				if m < BASS_LOW or m > BASS_HIGH:
+					return false
+		return true
+	var e := _evolution(g, bass, 8 if quick else 16, BASS_MOVES, ok)
+	if not e.is_empty():
+		bass.evolve = e
+	if float(pluck.level) > 0.0:
+		var moved := func(at: int, d: int) -> bool: # (an octave may fold back onto the same note)
+			for b in pluck.pattern.size():
+				var ev = pluck.pattern[b][at % 16]
+				if b % 2 == at >> 4 and ev != null and (int(ev.d) - d) % 7 == 0:
+					return false
+			return true
+		e = _evolution(g, pluck, 16 if quick else 8, PLUCK_MOVES, moved)
+		if not e.is_empty():
+			pluck.evolve = e
+
+
+## A part's slow changes (see compose.js evolution).
+static func _evolution(g: SongGen, track: Dictionary, every: int, moves: Array, ok: Callable) -> Dictionary:
+	var notes := func(at: int) -> Array: # what the pattern plays there, in each pair of bars
+		var out := []
+		for b in track.pattern.size():
+			if b % 2 == at >> 4 and track.pattern[b][at % 16] != null:
+				out.append(int(track.pattern[b][at % 16].d))
+		return out
+	var changes := []
+	var used := []
+	while changes.size() < (3 if every == 8 else 2):
+		var choices := []
+		for s in range(4, 16):
+			if s in used:
+				continue
+			for d in moves:
+				var at := [s, 16 + s].filter(func(x): return not notes.call(x).is_empty() and ok.call(x, d))
+				if not at.is_empty() and not at.any(func(x): return d in notes.call(x)):
+					choices.append(at.map(func(x): return [x, d]))
+		if choices.is_empty():
+			break
+		var change: Array = g.pick(choices)
+		used.append(change[0][0] % 16)
+		changes.append(change)
+	var n := changes.size()
+	if n == 0:
+		return {}
+	var sets := []
+	for k in range(1, n + 1):
+		sets.append(changes.slice(0, k).reduce(func(a, c): return a + c, []))
+	for k in range(1, n):
+		sets.append(changes.slice(k).reduce(func(a, c): return a + c, []))
+	return {"bars": every, "sets": sets}
 
 
 ## Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it.

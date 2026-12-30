@@ -282,6 +282,47 @@ test("the last chorus isn't a copy: most of the tune stays, some of it is new, a
   assert.ok(endings / n > 0.4 && endings / n < 0.95, `${endings} of ${n} have a new ending`);
 });
 
+test("journeys: the bass and the arpeggio change a note or two at a time, and come back round", () => {
+  let n = 0, bass = 0, plucks = 0;
+  const every = new Set();
+  for (let i = 0; n < 60; i++) {
+    const s = generateSong(`evolve:${i}`);
+    if (s.family !== "journey") { for (const t of Object.values(s.tracks)) assert.equal(t.evolve, undefined); continue; }
+    n++;
+    if (s.tracks.bass.evolve && s.tracks.pluck.evolve) assert.notEqual(s.tracks.bass.evolve.bars, s.tracks.pluck.evolve.bars, "they don't turn together");
+    for (const role of ["bass", "pluck"]) {
+      const t = s.tracks[role], e = t.evolve;
+      if (!e || !(t.level > 0)) continue;
+      if (role === "bass") bass++; else plucks++;
+      every.add(e.bars);
+      const spb = secondsPerBar(s), L = totalBars(s), h = new Harmony();
+      // The app's loop: each stretch of e.bars against the one before it.
+      const heard = (bar) => { const a = [{ id: "x", w: 1, song: s }], m = blend(a); h.update(a, bar); return Array.from({ length: 16 }, (_, q) => stepEvents(a, m, h, bar, q).find((x) => x.role === role)?.notes[0] ?? null); };
+      const stretch = (k) => { const out = []; for (let b = 0; b < e.bars; b++) out.push(heard(k * e.bars + b)); return out; };
+      const cycle = e.sets.length + 1, all = Array.from({ length: cycle + 1 }, (_, k) => stretch(k));
+      assert.deepEqual(all[cycle].map((b) => b.map((x) => x !== null)), all[0].map((b) => b.map((x) => x !== null)), "the rhythm stays");
+      assert.deepEqual(all[cycle], all[0], "back where it started");
+      for (let k = 1; k <= cycle; k++) {
+        const places = new Set();
+        all[k].forEach((bar, b) => bar.forEach((x, q) => { if (x !== all[k - 1][b][q]) places.add((b % 2) * 16 + q); }));
+        assert.ok(places.size >= 1 && places.size <= 2, `${s.title} ${role}: ${places.size} notes of the two-bar sequence change`);
+      }
+      // The website: the same changes, counted from the song's start.
+      for (let bar = 0; bar < L; bar++) {
+        const pos = songPosition(s, (bar + 0.5) * spb), act = [{ id: "x", w: 1, song: s, pos }], m = blend(act), set = e.sets[Math.floor(pos.bar / e.bars) % cycle - 1] || [];
+        if (role !== "pluck" || pos.type === "outro" || !(m.roles.pluck.gain > 0.001)) continue;
+        h.update(act, bar); h.pos = pos;
+        const pat = pos.material === "B" ? t.patternB : t.pattern, b = pos.barInSection % pat.length;
+        for (const [at, d] of set) if (at >> 4 === b % 2 && pat[b][at % 16]) {
+          const want = chordTone(s.key, h.chordDegree(bar), d, 0), got = stepEvents(act, m, h, bar, at % 16).find((x) => x.role === "pluck").notes[0];
+          assert.equal((got - want) % 12, 0, `${s.title}: bar ${pos.bar} of the song`);
+        }
+      }
+    }
+  }
+  assert.ok(bass > 50 && plucks > 20 && every.size === 2, `${bass} basses, ${plucks} plucks`);
+});
+
 test("the bass answers a longer tune: it moves where the tune rests, and changes in the second half", () => {
   let fills = 0, rests = 0, busy = 0, sings = 0, changed = 0, n = 0;
   for (let i = 0; i < 600; i++) {

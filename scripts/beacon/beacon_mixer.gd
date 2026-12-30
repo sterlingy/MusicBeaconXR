@@ -141,6 +141,11 @@ static func validate(s) -> PackedStringArray:
 				break
 	if typeof(s.get("tracks")) != TYPE_DICTIONARY:
 		errs.append("tracks missing")
+	else:
+		for role in s.tracks:
+			var e = s.tracks[role].get("evolve") if s.tracks[role] is Dictionary else null
+			if e != null and not (e is Dictionary and e.get("sets") is Array and int(e.get("bars", 0)) >= 1 and e.sets.all(func(x): return x is Array and x.all(func(c): return c is Array and c.size() == 2))):
+				errs.append("%s.evolve has the wrong shape" % role)
 	return errs
 
 
@@ -389,14 +394,16 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		if sid == null:
 			continue
 		var t: Dictionary = by_id[sid].tracks[role]
-		var bar_pat = t.pattern[bar % t.pattern.size()]
+		var pat_bar: int = bar % t.pattern.size()
+		var bar_pat = t.pattern[pat_bar]
 		var ev = bar_pat[step] if bar_pat else null
 		if ev == null:
 			continue
 		if role == "keys":
 			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
-			var written := chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0)))
+			var d := NoteRanges.changed_step(NoteRanges.changes_at(t, bar), pat_bar, step, int(ev.d))
+			var written := chord_tone(key, chord_deg, d, part_octave(by_id[sid], role) + int(ev.get("o", 0)))
 			if role != "bass":
 				events.append({"role": role, "id": sid, "notes": [fold_into_range(role, written)], "vel": float(ev.v), "gate": float(ev.g)})
 				continue
@@ -405,7 +412,7 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 			if harmony.bass_turn != turn:
 				harmony.bass_turn = turn
 				var r := NoteRanges.sound_range(role, turn[2])
-				var line := NoteRanges.line_notes(t.pattern, harmony.song.progression, key, part_octave(by_id[sid], role), step_sec, bar)
+				var line := NoteRanges.every_stage(t, t.pattern, harmony.song.progression, key, part_octave(by_id[sid], role), step_sec, bar)
 				var up: int = NoteRanges.place_line(line, r).up
 				harmony.bass_at = {"range": r, "up": up, "trim": NoteRanges.line_trim(line, up, r)}
 			var at: Dictionary = harmony.bass_at

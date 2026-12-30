@@ -23,7 +23,10 @@
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
 //       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
 //       pattern: [...], patternB?: [...], // see below
-//       patternLast?: [...]               // the last chorus's own notes, where they differ from patternB
+//       patternLast?: [...],              // the last chorus's own notes, where they differ from patternB
+//       evolve?: {bars, sets}             // a sequence that changes slowly: every `bars` bars it moves on to the next set of
+//                                         // changes, [[at, d], ...] (at: 16ths from the start of a pair of bars), after the last
+//                                         // one back to the pattern as written
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
@@ -839,6 +842,8 @@ export function defaultMorph(role) {
 const okChord = (c) => Number.isInteger(c) || (isBorrowed(c) && Number.isInteger(c.d) && !!MODES[c.m]);
 
 /** Checks a song (e.g. one a contributor uploads). Returns a list of problems, empty if OK. */
+const okEvolve = (role, e) => !["drums", "keys"].includes(role) && Number.isInteger(e.bars) && e.bars >= 1 && e.bars <= 64 && Array.isArray(e.sets) && e.sets.length > 0 && e.sets.length <= 16
+  && e.sets.every((set) => Array.isArray(set) && set.length <= 32 && set.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < 32 && Number.isInteger(c[1]) && Math.abs(c[1]) <= 14));
 export function validateSong(s) {
   const errs = [];
   if (!s || typeof s !== "object") return ["not an object"];
@@ -856,6 +861,7 @@ export function validateSong(s) {
     else if (role === "drums" ? typeof t.pattern !== "object" : !Array.isArray(t.pattern)) errs.push(`${role}.pattern has the wrong shape`);
     else if (t.patternB != null && (role === "drums" ? typeof t.patternB !== "object" : !Array.isArray(t.patternB) || !t.patternB.length)) errs.push(`${role}.patternB has the wrong shape`);
     else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
+    else if (t.evolve != null && !okEvolve(role, t.evolve)) errs.push(`${role}.evolve has the wrong shape`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);
     else for (const e of checkAutomation(ROLE_INSTRUMENT[role], t.automation)) errs.push(`${role}: ${e}`);

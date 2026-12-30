@@ -53,6 +53,44 @@ static func line_notes(pattern: Array, progression: Array, key: Dictionary, octa
 	return out
 
 
+## The changes a part has made `bar` bars into its song (its `evolve`), as [[at, d], ...]; empty while it plays as written (see ranges.js changesAt).
+static func changes_at(track: Dictionary, bar: int) -> Array:
+	var e = track.get("evolve")
+	if e == null:
+		return []
+	var n := posmod(floori(bar / float(e.bars)), e.sets.size() + 1)
+	return e.sets[n - 1] if n > 0 else []
+
+
+## The scale step such a part plays instead of `d`, in bar `b` of its pattern.
+static func changed_step(changes: Array, b: int, step: int, d: int) -> int:
+	for c in changes:
+		if int(c[0]) == (b % 2) * 16 + step:
+			return int(c[1])
+	return d
+
+
+## line_notes for a pattern as written and after each set of changes, so a line keeps its octave through all of them.
+static func every_stage(track: Dictionary, pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0) -> Array:
+	var out := line_notes(pattern, progression, key, octave, step_sec, at)
+	var e = track.get("evolve")
+	if e == null:
+		return out
+	for changes in e.sets:
+		var changed := []
+		for b in pattern.size():
+			var bar := []
+			for s in pattern[b].size() if pattern[b] else 0:
+				var ev = pattern[b][s]
+				if ev:
+					ev = ev.duplicate()
+					ev.d = changed_step(changes, b, s, int(ev.d))
+				bar.append(ev)
+			changed.append(bar)
+		out.append_array(line_notes(changed, progression, key, octave, step_sec, at))
+	return out
+
+
 ## How many octaves to move a whole line so it sits in the range: the fewest that fit every note, up
 ## before down, or the one that leaves the fewest notes outside: {up, out}.
 static func place_line(notes: Array, r: Dictionary) -> Dictionary:
@@ -110,7 +148,7 @@ static func bass_lines(song: Dictionary) -> Array:
 		var s: Dictionary = song.get("sections", {}).get(type, {})
 		var material: String = s.get("material", "B" if type == "chorus" else "A")
 		lines.append([bass.patternB if material == "B" and bass.get("patternB") != null else bass.pattern, s.get("progression", song.progression)])
-	return lines.map(func(l): return line_notes(l[0], l[1], song.key, 2, 15.0 / float(song.bpm)))
+	return lines.map(func(l): return every_stage(bass, l[0], l[1], song.key, 2, 15.0 / float(song.bpm)))
 
 
 ## Whether every line (bass_lines) fits a bass sound's range without splitting.

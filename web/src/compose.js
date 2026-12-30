@@ -21,6 +21,7 @@ export function compose(song, stream) {
   composeLead(stream("lead"), song);
   composeBass(stream("bass"), song);
   composeLast(stream("last"), song);
+  if (song.family === "journey") evolveJourney(stream("evolve"), song);
   makeRoom(song);
   shapeForm(stream("form"), song);
   fillOpening(stream("opening"), song);
@@ -519,6 +520,49 @@ function rolledBass(r, riff) {
     }
     return line;
   });
+}
+
+/** Scale steps a journey's sequence can move a note to: the drone's chord notes and its seventh, and below it for the bass. */
+const BASS_MOVES = [0, 2, 4, 4, 6, 7, 7, -1, -3], PLUCK_MOVES = [0, 2, 4, 6, 7];
+
+/**
+ * Journeys: the bass's sequence and the arpeggio change slowly, a note or two
+ * at a time (track.evolve). One changes every 8 bars and the other every 16, so
+ * they don't turn together. Each change joins the ones before it, then they
+ * leave again in the same order until the part is back where it started.
+ */
+function evolveJourney(r, song) {
+  const { bass, pluck } = song.tracks, quick = r() < 0.5, key = song.key, chorus = song.sections.chorus.progression;
+  const inRange = (bar, prog, b, s, d) => { const m = chordTone(key, prog[b % prog.length], d, 2 + bar[s].o); return m >= BASS_LOW && m <= BASS_HIGH; };
+  const uses = [[bass.pattern, song.progression], [bass.patternB, chorus]];
+  for (const s of Object.values(song.sections)) if (s.progression && s.progression !== chorus) uses.push([bass.pattern, s.progression]);
+  const fits = (at, d) => uses.every(([pat, prog]) => pat.every((bar, b) => b % 2 !== at >> 4 || !bar[at % 16] || inRange(bar, prog, b, at % 16, d)));
+  // The last note of the second bar leads into the next chord, so it stays.
+  const leads = (at) => at >= 16 && bass.pattern.some((bar, b) => b % 2 === 1 && bar.findLastIndex(Boolean) === at - 16);
+  bass.evolve = evolution(r, bass, quick ? 8 : 16, BASS_MOVES, (at, d) => !leads(at) && fits(at, d));
+  if (pluck.level > 0) pluck.evolve = evolution(r, pluck, quick ? 16 : 8, PLUCK_MOVES, (at, d) => pluck.pattern.every((bar, b) => b % 2 !== at >> 4 || !bar[at % 16] || (bar[at % 16].d - d) % 7 !== 0)); // (an octave may fold back onto the same note)
+}
+
+/** A part's slow changes: three when they come quickly, otherwise two. Each moves one place in the bar, in both bars of a pair where it can. */
+function evolution(r, track, bars, moves, ok) {
+  const changes = [], used = new Set();
+  const has = (at) => track.pattern.some((bar, b) => b % 2 === at >> 4 && bar[at % 16]);
+  const same = (at, d) => track.pattern.some((bar, b) => b % 2 === at >> 4 && bar[at % 16]?.d === d);
+  while (changes.length < (bars === 8 ? 3 : 2)) {
+    const choices = [];
+    for (let s = 4; s < 16; s++) if (!used.has(s)) for (const d of moves) {
+      const at = [s, 16 + s].filter((x) => has(x) && ok(x, d));
+      if (at.length && !at.some((x) => same(x, d))) choices.push(at.map((x) => [x, d]));
+    }
+    if (!choices.length) break;
+    const change = pick(r, choices);
+    used.add(change[0][0] % 16);
+    changes.push(change);
+  }
+  const n = changes.length, sets = [];
+  for (let k = 1; k <= n; k++) sets.push(changes.slice(0, k).flat());
+  for (let k = 1; k < n; k++) sets.push(changes.slice(k).flat());
+  return n ? { bars, sets } : undefined;
 }
 
 /** Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it. */

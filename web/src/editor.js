@@ -129,6 +129,7 @@ export class SongEditor {
       </div>
       ${mat}
       ${bars}
+      ${t.evolve ? `<p class="hint">This part changes a note or two every ${t.evolve.bars} bars. The grid shows how it starts. <button class="btn small" data-act="steady">Keep it as written</button></p>` : ""}
       <div class="esteps" role="grid" aria-label="${ROLE_LABEL[this.role]} steps">${this._grid()}</div>
       <p class="hint">Click cells to add or remove notes. Melodic rows are steps above the current chord's root, so a part fits any key.${s.form ? " Verse material plays in the intro, verses, pre-chorus and bridge; chorus material in the choruses and outro. Sections also decide which parts play and how busy the drums are." : ""}</p>`;
     this._wire();
@@ -236,6 +237,10 @@ export class SongEditor {
       const t = s.tracks[this.role];
       const src = structuredClone(this._pat(t)[this.bar] || Array(16).fill(null));
       this._setPat(t, Array.from({ length: this._bars(t) }, () => structuredClone(src)));
+      this._commit();
+    });
+    R.querySelector('[data-act="steady"]')?.addEventListener("click", () => {
+      delete s.tracks[this.role].evolve;
       this._commit();
     });
     R.querySelector('[data-act="samelast"]')?.addEventListener("click", () => {

@@ -4,7 +4,7 @@
 
 import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
-import { foldIntoRange, soundRange, lineNotes, placeLine, noteInRange, lineTrim, sampled } from "./ranges.js";
+import { changesAt, changedStep, everyStage, foldIntoRange, soundRange, lineNotes, placeLine, noteInRange, lineTrim, sampled } from "./ranges.js";
 export { foldIntoRange };
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
@@ -263,7 +263,7 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];
     const pat = patternOf(t, pos);
-    const barPat = pat[(pos ? pos.barInSection : bar) % pat.length];
+    const patBar = (pos ? pos.barInSection : bar) % pat.length, barPat = pat[patBar];
     const ev = barPat && barPat[step];
     if (!ev) return;
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
@@ -271,7 +271,8 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
       const oct = Math.round(m.params.octave ?? 4);
       events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
-      const written = chordTone(key, chordDeg, ev.d, partOctave(song, role) + (ev.o || 0) + lift);
+      const d = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d);
+      const written = chordTone(key, chordDeg, d, partOctave(song, role) + (ev.o || 0) + lift);
       if (role !== "bass") {
         events.push({ role, id, notes: [foldIntoRange(role, written)], vel: ev.v, gate: ev.g });
         return;
@@ -279,7 +280,7 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
       const sound = bass === BASS_FROM_MIX ? mixBass(m) : bass, stepSec = 15 / targetTempo(active);
       let at = harmony.bassAt;
       if (at?.song !== song || at.bar !== bar || at.sound !== sound) {
-        const range = soundRange(role, sound), line = lineNotes(pat, harmony.pos?.progression || harmony.song.progression, key, partOctave(song, role), stepSec, pos ? pos.barInSection : bar, harmony.pos ? harmony.pos.barInSection : bar);
+        const range = soundRange(role, sound), line = everyStage(t, pat).flatMap((p) => lineNotes(p, harmony.pos?.progression || harmony.song.progression, key, partOctave(song, role), stepSec, pos ? pos.barInSection : bar, harmony.pos ? harmony.pos.barInSection : bar));
         const { up } = placeLine(line, range);
         at = harmony.bassAt = { song, bar, sound, range, up, trim: lineTrim(line, up, range) };
       }

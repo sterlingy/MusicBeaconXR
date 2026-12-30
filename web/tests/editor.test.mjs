@@ -90,6 +90,19 @@ test("the last chorus has a tab of its own where a part has its own notes there,
   assert.deepEqual(validateSong(last()), []);
 });
 
+test("a journey's bass says that it changes, and can stay as written", () => {
+  const song = find("journey"), { page, last } = edit(song);
+  assert.ok(song.tracks.bass.evolve);
+  page.click('[data-role="bass"]');
+  page.click('[data-bar="1"]');
+  page.click('[data-act="clearbar"]');
+  assert.deepEqual(plain(last().tracks.bass.evolve), plain(song.tracks.bass.evolve), "editing notes keeps the changes");
+  page.click('[data-act="steady"]');
+  assert.equal(last().tracks.bass.evolve, undefined);
+  assert.equal(page.querySelector('[data-act="steady"]'), null);
+  assert.deepEqual(validateSong(last()), []);
+});
+
 test("switching parts keeps the bar where both have it, and saving without a change keeps every note", () => {
   const song = find("song"), { page, ed, last } = edit(song);
   page.click('[data-role="lead"]');

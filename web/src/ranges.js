@@ -57,6 +57,19 @@ export function lineNotes(pattern, progression, key, octave, stepSec, at = 0, ch
   return out;
 }
 
+/** The changes a part has made `bar` bars into its song (track.evolve), as [[at, d], ...], or null while it plays as written. */
+export function changesAt(track, bar) {
+  if (!track.evolve) return null;
+  const { bars, sets } = track.evolve, n = Math.floor(bar / bars) % (sets.length + 1);
+  return n > 0 ? sets[n - 1] : null;
+}
+/** The scale step such a part plays instead of `d`, in bar `b` of its pattern. */
+export const changedStep = (changes, b, step, d) => changes?.find((c) => c[0] === (b % 2) * 16 + step)?.[1] ?? d;
+/** A pattern as written and after each set of changes, so a line keeps its octave through all of them. */
+export function everyStage(track, pattern) {
+  return [null, ...(track.evolve?.sets || [])].map((set) => (set ? pattern.map((bar, b) => bar && bar.map((ev, s) => ev && { ...ev, d: changedStep(set, b, s, ev.d) })) : pattern));
+}
+
 /**
  * How many octaves to move a whole line so it sits in the range: the fewest
  * that fit every note, up before down. When none does, the one that leaves the
@@ -102,7 +115,7 @@ export function bassLines(song) {
     const s = song.sections?.[type] || {}, material = s.material || (type === "chorus" ? "B" : "A");
     lines.push([material === "B" && patternB ? patternB : pattern, s.progression || song.progression]);
   }
-  return lines.map(([pat, prog]) => lineNotes(pat, prog, song.key, 2, 15 / song.bpm));
+  return lines.map(([pat, prog]) => everyStage(song.tracks.bass, pat).flatMap((p) => lineNotes(p, prog, song.key, 2, 15 / song.bpm)));
 }
 /** Whether every line (bassLines) fits a bass sound's range without splitting. */
 export function linesFit(lines, sound) {
