@@ -5,8 +5,8 @@ extends RefCounted
 
 const ROLES := ["drums", "bass", "keys", "lead", "pluck", "texture"]
 const DRUM_VOICES := ["kick", "snare", "hat", "open", "clap"]
-## The songs' lead and pluck notes carry +1 octave (or more), so they start at octave 3.
-const ROLE_OCTAVE := {"bass": 2, "lead": 3, "pluck": 3, "texture": 3}
+## The octave each part's notes count from.
+const ROLE_OCTAVE := {"bass": 2, "lead": 4, "pluck": 4, "texture": 3}
 ## Lowest and highest MIDI note a part may play; notes outside fold in by
 ## octaves. A bass above G3 stops sounding like a bass, and a lead above D6
 ## turns piercing.
@@ -26,6 +26,11 @@ static func degree_to_midi(key: Dictionary, degree: int, octave := 4) -> int:
 	var oct := floori(float(degree) / n)
 	var idx := posmod(degree, n)
 	return 12 * (octave + 1 + oct) + int(key.root) + int(scale[idx])
+
+
+## A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high.
+static func part_octave(song: Dictionary, role: String) -> int:
+	return int(ROLE_OCTAVE[role]) - (1 if role in ["lead", "pluck"] and not song.get("realOctaves", false) else 0)
 
 
 ## Moves a note by octaves into the role's range (if it has one).
@@ -322,7 +327,7 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		if role == "keys":
 			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
-			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), ROLE_OCTAVE[role] + int(ev.get("o", 0))))
+			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0))))
 			events.append({"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)})
 	return events
 

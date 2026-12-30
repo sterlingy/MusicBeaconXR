@@ -6,8 +6,10 @@ import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } 
 import { sectionName } from "./form.js";
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
-// The songs' lead and pluck notes carry +1 octave (or more), so they start at octave 3.
-const ROLE_OCTAVE = { bass: 2, lead: 3, pluck: 3, texture: 3 };
+/** The octave each part's notes count from. */
+const ROLE_OCTAVE = { bass: 2, lead: 4, pluck: 4, texture: 3 };
+/** A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high. */
+export const partOctave = (song, role) => ROLE_OCTAVE[role] - (!song.realOctaves && (role === "lead" || role === "pluck") ? 1 : 0);
 // Lowest and highest MIDI note a part may play; notes outside fold in by
 // octaves. A bass above G3 stops sounding like a bass, and a lead above D6
 // turns piercing.
@@ -229,7 +231,7 @@ export function stepEvents(active, mix, harmony, bar, step) {
       const oct = Math.round(m.params.octave ?? 4);
       events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
-      const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, ROLE_OCTAVE[role] + (ev.o || 0) + lift));
+      const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, partOctave(song, role) + (ev.o || 0) + lift));
       events.push({ role, id, notes: [midi], vel: ev.v, gate: ev.g });
     }
   });

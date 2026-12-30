@@ -188,7 +188,7 @@ static func _lead_phrase(g: SongGen, key: Dictionary, progression: Array, plan: 
 		for i in n:
 			var s: int = at[i]
 			var height := clampf(1.0 - (peak - notes[i]) / 8.0, 0.0, 1.0)
-			bar[s] = {"d": notes[i] - c, "o": 1, "v": SongGen.rnd(0.6 + (0.1 if s % 8 == 0 else (0.05 if s % 4 == 0 else 0.0)) + 0.2 * height), "g": gate[i]}
+			bar[s] = {"d": notes[i] - c, "o": 0, "v": SongGen.rnd(0.6 + (0.1 if s % 8 == 0 else (0.05 if s % 4 == 0 else 0.0)) + 0.2 * height), "g": gate[i]}
 		last = notes[n - 1]
 		bars.append(bar)
 	return bars
@@ -298,7 +298,7 @@ static func _make_room(song: Dictionary) -> void:
 				if own[i] == null or (sings and song.family != "journey"):
 					continue
 				var e: Dictionary = own[i].duplicate()
-				e.o = 1
+				e.o = 0
 				e.v = SongGen.rnd(float(e.v) * (0.6 if sings else 0.75))
 				bar[i] = e
 			bars.append(bar)

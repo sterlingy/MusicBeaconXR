@@ -291,6 +291,7 @@ func _song(hint := {}) -> Dictionary:
 	song.bpm = int(js_round(rng_range(bpm[0], bpm[1])))
 	song.bars = 4
 	song.steps = 16
+	song.realOctaves = true
 	song.progression = _pick_progression(family, mode).duplicate()
 	song.tracks = {}
 	song.morph = {}
@@ -856,7 +857,7 @@ func _lead(e: float, fam := "song") -> Dictionary:
 		d += int(pick([-2, -1, -1, 1, 1, 2, 3, -3, 0]))
 		d = clampi(d, -2, 9)
 		var v := rnd(0.6 + 0.3 * r())
-		motif[s] = {"d": d, "o": 1, "v": v, "g": pick([4, 6, 8]) if fam == "ambient" else pick([1, 2, 2, 3])}
+		motif[s] = {"d": d, "o": 0, "v": v, "g": pick([4, 6, 8]) if fam == "ambient" else pick([1, 2, 2, 3])}
 	var answer := []
 	for i in 16:
 		var st = motif[i]
@@ -903,7 +904,7 @@ func _pluck(e: float, fam := "song") -> Dictionary:
 			d = tones[[0, 1, 2, 3, 2, 1][k % 6]]
 		else:
 			d = pick(tones)
-		var o := 1 + (1 if r() < 0.15 else 0)
+		var o := 1 if r() < 0.15 else 0
 		bar[i] = {"d": d, "o": o, "v": rnd(0.5 + 0.35 * r()), "g": 1}
 		k += 1
 		i += every

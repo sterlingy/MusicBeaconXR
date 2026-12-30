@@ -181,7 +181,7 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 				elif role == "keys":
 					notes = BeaconMixer.voiced_chord(song.key, progression, bar, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
 				else:
-					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.ROLE_OCTAVE[role] + int(ev.get("o", 0))))]
+					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0))))]
 				for n in notes:
 					s.note_on(n, float(ev.v))
 				var off := frame + int(step_frames * float(ev.g) * 0.95)

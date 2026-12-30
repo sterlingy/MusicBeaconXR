@@ -7,6 +7,8 @@
 //   title, author,
 //   key: { root: 0-11 (0 = C), mode: "major" | "minor" | "dorian" | ... },
 //   bpm, bars: 4, steps: 16 (per bar),
+//   realOctaves?: true,              // lead and pluck notes are written where they sound; songs without it (made before
+//                                    // 2026-12-30) wrote them an octave high, and the mixer still plays those right
 //   progression: [chord per bar: a scale degree, 0-based, e.g. [0, 5, 3, 4],
 //                 or a borrowed chord { d, m }: degree d of mode m on the same
 //                 root, e.g. { d: 6, m: "mixolydian" } = bVII in a major key],
@@ -319,6 +321,7 @@ export function generateSong(seedString, hint = {}) {
     bpm: Math.round(range(r, bpm[0], bpm[1])),
     bars: 4,
     steps: 16,
+    realOctaves: true,
     progression: pickProgression(r, family, mode).slice(),
     tracks: {},
     morph: {},
@@ -752,7 +755,7 @@ function genLead(r, e, fam = "song") {
   for (const s of slots) {
     d += pick(r, [-2, -1, -1, 1, 1, 2, 3, -3, 0]);
     d = Math.max(-2, Math.min(9, d));
-    motif[s] = { d, o: 1, v: round(0.6 + 0.3 * r()), g: fam === "ambient" ? pick(r, [4, 6, 8]) : pick(r, [1, 2, 2, 3]) };
+    motif[s] = { d, o: 0, v: round(0.6 + 0.3 * r()), g: fam === "ambient" ? pick(r, [4, 6, 8]) : pick(r, [1, 2, 2, 3]) };
   }
   const answer = motif.map((st, i) => (st && i < 12 ? { ...st, d: st.d + pick(r, [0, 0, 1, -1, 2]) } : null));
   const rest = Array(16).fill(null);
@@ -784,7 +787,7 @@ function genPluck(r, e, fam = "song") {
     else if (shape === "down") d = tones[3 - (k % 4)];
     else if (shape === "updown") d = tones[[0, 1, 2, 3, 2, 1][k % 6]];
     else d = pick(r, tones);
-    bar[i] = { d, o: 1 + (r() < 0.15 ? 1 : 0), v: round(0.5 + 0.35 * r()), g: 1 };
+    bar[i] = { d, o: r() < 0.15 ? 1 : 0, v: round(0.5 + 0.35 * r()), g: 1 };
     k++;
   }
   return {

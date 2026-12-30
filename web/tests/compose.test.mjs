@@ -2,13 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateSong, validateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
+import { blend, Harmony, partOctave, stepEvents } from "../src/mixer.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
 
 const mod7 = (x) => ((x % 7) + 7) % 7;
-const LEAD_OCTAVE = 3;
 /** A lead pattern's notes in order: {bar, step, midi, d, g}. */
 function tune(song, pattern, progression) {
-  return pattern.flatMap((bar, b) => bar.flatMap((e, step) => (e ? [{ bar: b, step, midi: chordTone(song.key, progression[b % progression.length], e.d, LEAD_OCTAVE + e.o), d: e.d, g: e.g }] : [])));
+  return pattern.flatMap((bar, b) => bar.flatMap((e, step) => (e ? [{ bar: b, step, midi: chordTone(song.key, progression[b % progression.length], e.d, partOctave(song, "lead") + e.o), d: e.d, g: e.g }] : [])));
 }
 
 test("leads: one high point, chord notes where it counts, no wild leaps, room to breathe", () => {
@@ -110,5 +110,20 @@ test("contrast: a thin opening, full choruses, and one real drop in every song",
     const last = inside.filter((b) => b.type === "chorus").at(-1);
     if (last) assert.equal(last.n, palette.length, "everything in the last chorus");
     for (const b of inside) if (b.type === "break") assert.ok(b.pos.pad < 0.5, "a quiet pad under the drop");
+  }
+});
+
+test("octaves: new songs write lead and pluck where they sound, and older stored songs still sound the same", () => {
+  const play = (song) => {
+    const active = [{ id: "x", w: 1, song }], mix = blend(active), h = new Harmony(), out = [];
+    for (let bar = 0; bar < 4; bar++) { h.update(active, bar); for (let s = 0; s < 16; s++) out.push(...stepEvents(active, mix, h, bar, s)); }
+    return out;
+  };
+  for (let i = 0; i < 50; i++) {
+    const now = generateSong(`octave:${i}`), old = structuredClone(now);
+    assert.equal(now.realOctaves, true);
+    delete old.realOctaves;
+    for (const role of ["lead", "pluck"]) for (const k of ["pattern", "patternB"]) old.tracks[role][k] = old.tracks[role][k].map((b) => b.map((e) => e && { ...e, o: e.o + 1 }));
+    assert.deepEqual(play(old), play(now));
   }
 });

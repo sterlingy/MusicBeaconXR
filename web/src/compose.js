@@ -148,7 +148,7 @@ function leadPhrase(r, key, progression, plan, motif, topMidi, hold, closed) {
     const bar = Array(16).fill(null);
     at.forEach((s, i) => {
       const height = Math.max(0, Math.min(1, 1 - (peak - notes[i]) / 8));
-      bar[s] = { d: notes[i] - c, o: 1, v: round2(0.6 + (s % 8 === 0 ? 0.1 : s % 4 === 0 ? 0.05 : 0) + 0.2 * height), g: gate[i] };
+      bar[s] = { d: notes[i] - c, o: 0, v: round2(0.6 + (s % 8 === 0 ? 0.1 : s % 4 === 0 ? 0.05 : 0) + 0.2 * height), g: gate[i] };
     });
     last = notes[n - 1];
     bars.push(bar);
@@ -243,7 +243,7 @@ function makeRoom(song) {
       if (!tune.some(Boolean)) return own;
       return own.map((e, i) => {
         if (!e || (tune[i] && song.family !== "journey")) return null;
-        return { ...e, o: 1, v: round2(e.v * (tune[i] ? 0.6 : 0.75)) };
+        return { ...e, o: 0, v: round2(e.v * (tune[i] ? 0.6 : 0.75)) };
       });
     });
   }
