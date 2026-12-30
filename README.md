@@ -78,13 +78,17 @@ The app opens on the **local grid** the first time, centered on the phone's loca
 
 ## Studying songs' instruments (audio analysis)
 
-`tools/separate.py` splits songs into their parts with Demucs (drums, bass, vocals, guitar, piano, other), on the NVIDIA GPU, so their instruments can be studied and their sounds copied onto SynthKit. Put WAV, FLAC, MP3 or OGG files in `analysis/input/` and run:
+`tools/separate.py` splits songs into their parts with SCNet XL (drums, bass, other, vocals; synths land in other), on the NVIDIA GPU, so their instruments can be studied and their sounds copied onto SynthKit. Put WAV, FLAC, MP3 or OGG files in `analysis/input/` and run:
 
 ```bash
 tools/.venv/Scripts/python.exe tools/separate.py
 ```
 
-Parts land in `analysis/stems/<song>/<part>.wav`, with `parts.json` giving how loud each is. Then `tools/.venv/Scripts/python.exe tools/analyze.py` measures each song (tempo, key, chords by bar, rough sections) and each part (tone balance, brightness, attack and decay, how busy and wide, pitch range, the drums' typical bar) into `analysis/stems/<song>/report.json`, the numbers SynthKit presets get matched against. The Python environment (`tools/.venv/`, PyTorch with CUDA, Demucs 4.0.1, soundfile) and `analysis/` stay out of git; setup steps are at the top of the script.
+Parts land in `analysis/stems-scnet/<song>/<part>.wav`, with `parts.json` giving how loud each is. Then `tools/.venv/Scripts/python.exe tools/analyze.py` measures each song (tempo, key, chords by bar, rough sections) and each part (tone balance, brightness, attack and decay, how busy and wide, pitch range, the drums' typical bar) into `report.json` beside them. The Python environment (`tools/.venv/`, PyTorch with CUDA, Demucs 4.0.1, soundfile) and `analysis/` stay out of git; setup steps are at the top of the script.
+
+- **Why SCNet XL:** on eight beacon songs rendered on SynthKit, where every part is known, it recovered the synths better than Demucs (mean SDR 11.8 dB against 8.1; bass 20.6 against 16.9, drums 18.8 against 16.4), though Demucs won on two of the eight. Those songs have no vocals or mastering, so real songs may differ.
+- **Demucs is still there:** `tools/separate.py --model htdemucs_6s` also splits out guitar and piano, into `analysis/stems/`; `tools/analyze.py --demucs` measures those. The beacon presets were designed from the Demucs measurements, so the two are kept apart.
+- **Licences:** SCNet's model code (`tools/third_party/scnet/`) is MIT. Its weights are downloaded on first use and their licence isn't stated, so they're for private analysis only: never ship them or the stems they make.
 
 ## SynthKit song sounds
 

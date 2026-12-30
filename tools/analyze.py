@@ -4,10 +4,13 @@ balance, brightness, attack and decay, how busy and how wide it is, pitch
 range, and the drums' typical bar. The numbers are what SynthKit presets are
 matched against.
 
-    tools/.venv/Scripts/python.exe tools/analyze.py                # every song in analysis/stems/
+    tools/.venv/Scripts/python.exe tools/analyze.py                # every song in analysis/stems-scnet/
     tools/.venv/Scripts/python.exe tools/analyze.py sowing-the-seeds-of-love
 
-Writes analysis/stems/<song>/report.json and prints a summary.
+    tools/.venv/Scripts/python.exe tools/analyze.py --demucs       # the Demucs stems in analysis/stems/
+
+Writes report.json beside the song's stems and prints a summary. The beacon
+presets were designed from the Demucs reports (web/tools/design_presets.mjs).
 """
 import json
 import pathlib
@@ -21,6 +24,7 @@ import soundfile as sf
 warnings.filterwarnings("ignore")
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STEMS = ROOT / "analysis" / "stems"
+SCNET_STEMS = ROOT / "analysis" / "stems-scnet"
 SR = 22050
 NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 # Krumhansl-Kessler key profiles.
@@ -269,7 +273,10 @@ def summary(rep: dict) -> str:
 
 
 def main(argv):
-    dirs = [STEMS / a for a in argv] or sorted(d for d in STEMS.iterdir() if (d / "parts.json").exists())
+    sys.stdout.reconfigure(encoding="utf-8")  # the drum chart's blocks, also when Windows redirects the output
+    stems = STEMS if "--demucs" in argv else SCNET_STEMS
+    argv = [a for a in argv if a != "--demucs"]
+    dirs = [stems / a for a in argv] or sorted(d for d in stems.iterdir() if (d / "parts.json").exists())
     for d in dirs:
         rep = analyze(d)
         print(summary(rep))
