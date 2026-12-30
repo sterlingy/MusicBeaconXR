@@ -17,9 +17,9 @@ export const FX_PARTS = [...ROLES, "pad"];
 /** Input 7: instruments played live over the beacon music (the app only). */
 export const LIVE_INPUT = 7;
 
-/** Always on: lands the grid songs near -14 LUFS (median) and holds peaks under -1 dB. */
+/** Always on: lands the grid songs near -14 LUFS (median) and holds true peaks at or under -1 dB (bright, dense drums reach about 0.5 dB past the ceiling between samples). */
 export const MASTER = {
-  "mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1, "limit.release": 120,
+  "mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1.7, "limit.release": 120,
 };
 /** Glue, about 2 dB at the loudest moments; off with the Effects switch. The EQ stays flat: parts are already near the never-shrill limit. */
 export const GLUE = { "comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "comp.attack": 30, "comp.release": 250, "comp.makeup": 0 };

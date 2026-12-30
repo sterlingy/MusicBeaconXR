@@ -18,7 +18,7 @@ const MIX_BUS := &"BeaconMix"
 const LIVE_BUS := &"BeaconLive"
 
 const MASTER := {
-	"mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1, "limit.release": 120,
+	"mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1.7, "limit.release": 120,
 }
 const GLUE := {"comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "comp.attack": 30, "comp.release": 250, "comp.makeup": 0}
 
