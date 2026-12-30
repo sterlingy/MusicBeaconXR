@@ -150,7 +150,7 @@ The **Walks** panel (every field):
 
 ## Sound: SynthKit
 
-The songs play on SynthKit's own instruments through its web module (`addons/synthkit/web/`, the same C++ engine as the Godot app compiled to WebAssembly), with Prism on keys, lead and a pad, like the app. The songs' part levels are mixed for SynthKit (`MIX` in `src/song.js`; `KIT_GAIN_DB` and `PAD_MIX` in `src/kit/kitplayer.js` and `scripts/beacon/beacon_player.gd`). The **Sound** menu can still switch to the **Old browser synths** (`src/synths.js`) for comparing until they're retired; they no longer match the mix. `?synth=kit` or `?synth=web` in the address picks one too, and the choice is remembered. There's no fallback: if SynthKit can't load, Start says why. **Orchestral samples** (in the Instruments panel here, and in the app's song panel) turns the songs' sampled instruments off: every part then plays its own synth sound, and no samples are downloaded. The choice is remembered.
+The songs play on SynthKit's own instruments through its web module (`addons/synthkit/web/`, the same C++ engine as the Godot app compiled to WebAssembly), with Prism on keys, lead and a pad, like the app. The songs' part levels are mixed for SynthKit (`MIX` in `src/song.js`; `KIT_GAIN_DB` in `src/kit/kitplayer.js` and `scripts/beacon/beacon_player.gd`, `PAD_MIX` in `src/songmix.js` and `scripts/beacon/song_mix.gd`), and new songs then balance their parts themselves (Each song's own mix, below). The **Sound** menu can still switch to the **Old browser synths** (`src/synths.js`) for comparing until they're retired; they no longer match the mix. `?synth=kit` or `?synth=web` in the address picks one too, and the choice is remembered. There's no fallback: if SynthKit can't load, Start says why. **Orchestral samples** (in the Instruments panel here, and in the app's song panel) turns the songs' sampled instruments off: every part then plays its own synth sound, and no samples are downloaded. The choice is remembered.
 
 ### Mix effects
 
@@ -160,9 +160,21 @@ The whole mix goes through SynthKit's mix effects, the same in the app and here 
 - **Pumping:** the synths dip after each kick, 3 dB in groove songs and 2.5 dB in journey songs. The bass and drums don't.
 - **Reverb and echo:** one of each, shared by every part. A part's own `reverb.send` and `delay.send` say how much of it goes there, so Remix's Space moves them too. Reverb lasts 1 s in groove songs, 2 s in songs, 2.5 s in journeys and 5 s in ambient ones. The echo follows the tempo.
 
-A song can set its own, all optional: `"fx": {"duck": 3, "reverb": {"time": 2, "amount": 1}, "echo": {"time": 0.75, "feedback": 0.3, "amount": 1}}` (dB, seconds, beats; amount 0 is none, 2 is double). Settings blend as you walk. **Effects** and **Pumping** (beside Orchestral samples) turn them off; the limiter stays on.
+Those are the defaults, which songs made before 2026-12-30 play with. A song can set its own in `fx`; every field is optional and explained at the top of `src/mixfx.js`. Settings blend as you walk. **Effects** (beside Orchestral samples) turns off the reverb, echo, pumping, compression, warmth and tone; **Pumping** turns off only the pumping. The levels and the limiter stay.
 
-`node web/tools/render_song.mjs --balance` measures each part's loudness; other tools can import `mixWithFx()` from it to hear a song with its effects.
+### Each song's own mix
+
+A new song gets its own mix when it's made (`chooseMix` in `src/songmix.js`, `scripts/beacon/song_mix.gd` in the app), stored in `song.fx`. It has a random stream of its own, so changing the rules never changes a seed's notes or sounds.
+
+- **The rules to change by ear** are at the top of `src/songmix.js`: `MIX_RULES` (how often a style is bass-heavy, pumps or has no echo, how deep it pumps, how long its room is, how its drums and bass are compressed), `TARGETS` (how loud each part should be), `STYLES` (the compression itself) and `TONE`. The app reads them from `songs/gen_tables.json`. After a change, run `node web/tools/export_songs.mjs` and `node web/tools/export_mix_fx.mjs`.
+- **It follows the sound set:** each set has a `warmth` in `src/soundsets.js`, from 1 (warm and dark: longer room, warmer bass, softer top) to -1 (dry and tight: short room, denser drums, more pumping).
+- **Balance:** the main idea (the lead, or without one the pluck or the keys) sits on top, the other parts behind it, and the whole song moves up or down to match the others. How loud each sound really plays is measured in `src/soundlevels.js` (`node web/tools/measure_sounds.mjs`, about ten minutes; run it after adding or changing sounds or samples). Recorded instruments get what they need to be as loud as the synth they stand in for: the piano played about 7 dB too quietly.
+- **Compression and warmth** work from the part's usual peaks and its level in the mix, so they sound the same near a beacon and far from it. An app whose SynthKit library has no compressor per part leaves them out.
+- **Never shrill:** the tone's high shelf only turns down, and `--check` below measures the drums and bass after their compression and warmth.
+
+`node web/tools/song_mixes.mjs` lists the grid songs' mixes in words, `--wav=<folder> 4` writes a full song with its complete mix, and `--check` measures every built-in song (about ten minutes); the top of the file has the other options.
+
+`node web/tools/render_song.mjs --balance` measures each part's loudness; before any effects; other tools can import `mixWithFx()` from it.
 
 - `src/kit/kitplayer.js` is the browser twin of `scripts/beacon/beacon_player.gd`: the same instrument per part, each loading the SynthKit preset its songs chose (`src/kitsounds.js` and `src/kitcatalog.js`; the beacon presets come from `beacon_presets.json`, with the song's tune on top; songs without one play the base preset through `parammap.js`), and the pad. Phones get Prism's light voices.
 - `src/kit/parammap.js` is a port of `scripts/beacon/param_map.gd`. `web/tests/kit.test.mjs` checks it against the app's own output (`tests/fixtures/param_map.json`; after changing `param_map.gd`, re-run `godot --headless --path . -s res://tests/dump_param_map.gd`), and plays every part of every grid song through the web engine under the same shrillness limits as `tools/tone_check.gd`.
