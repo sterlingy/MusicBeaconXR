@@ -69,6 +69,27 @@ test("an eight-bar tune: every bar shows, and changing one note changes only tha
   assert.ok(last().tracks.lead.patternB.flat().every((e) => !e));
 });
 
+test("the last chorus has a tab of its own where a part has its own notes there, and can go back to the chorus's", () => {
+  const song = find("song"), { page, last } = edit(song);
+  page.click('[data-role="keys"]');
+  page.click('[data-mat="B"]');
+  assert.equal(page.querySelector('[data-mat="L"]'), null, "the keys play every chorus alike");
+  page.click('[data-role="lead"]');
+  page.click('[data-mat="L"]');
+  page.click('[data-bar="7"]');
+  page.click('[data-act="clearbar"]');
+  assert.ok(last().tracks.lead.patternLast[7].every((e) => !e));
+  assert.deepEqual(plain(last().tracks.lead.patternB), plain(song.tracks.lead.patternB), "the other choruses stay");
+  page.click('[data-role="keys"]'); // back to a part without one: the chorus's notes
+  page.click('[data-k="k:15"]');
+  assert.ok(last().tracks.keys.patternB[3][15] && !song.tracks.keys.patternB[3][15]);
+  assert.equal(last().tracks.keys.patternLast, undefined);
+  page.click('[data-role="lead"]');
+  page.click('[data-act="samelast"]');
+  assert.equal(last().tracks.lead.patternLast, undefined);
+  assert.deepEqual(validateSong(last()), []);
+});
+
 test("switching parts keeps the bar where both have it, and saving without a change keeps every note", () => {
   const song = find("song"), { page, ed, last } = edit(song);
   page.click('[data-role="lead"]');

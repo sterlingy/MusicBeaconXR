@@ -251,6 +251,37 @@ test("tunes: one surprise each, jumps turn back, and some tunes repeat a note or
   assert.ok(kinds.repeated / tunes > 0.06 && kinds.held / tunes > 0.06 && kinds.moving / tunes > 0.6, JSON.stringify(kinds));
 });
 
+test("the last chorus isn't a copy: most of the tune stays, some of it is new, and only the last chorus plays it", () => {
+  let n = 0, kept = 0, sung = 0, endings = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = generateSong(`last:${i}`), { lead, pluck } = s.tracks, prog = s.sections.chorus.progression;
+    if (s.family === "ambient" || !(lead.level > 0)) { assert.equal(lead.patternLast, undefined); continue; }
+    n++;
+    const a = steps(lead.patternB, prog), b = steps(lead.patternLast, prog), top = Math.max(...a.map((e) => e.x)), had = new Set(a.map((e) => `${e.at}:${e.x}`));
+    const same = b.filter((e) => had.has(`${e.at}:${e.x}`)).length;
+    assert.notDeepEqual(b, a, s.title);
+    assert.ok(b.every((e) => e.x <= top && e.x >= top - 8), `${s.title}: within the chorus's range`);
+    assert.ok(b.every((e, k) => !k || e.at >= b[k - 1].at + b[k - 1].g), "notes don't overlap");
+    for (const e of b) if (e.at % 8 === 0) assert.ok([0, 2, 4].includes(mod7(lead.patternLast[e.at >> 4][e.at % 16].d)), "chord notes on beats 1 and 3");
+    assert.equal(mod7(b.at(-1).x), mod7(a.at(-1).x), "it still comes home");
+    kept += same; sung += a.length;
+    if (JSON.stringify(lead.patternLast[7]) !== JSON.stringify(lead.patternB[7])) endings++;
+    if (pluck.level > 0 && s.family !== "journey") lead.patternLast.forEach((bar, k) => bar.forEach((e, q) => { if (e) assert.equal(pluck.patternLast[k][q], null, "the pluck keeps out of its way"); }));
+    // The player: the last chorus has the new notes, the others the usual ones.
+    const spb = secondsPerBar(s), L = totalBars(s), choruses = {};
+    for (let bar = 0; bar < L; bar++) {
+      const pos = songPosition(s, (bar + 0.5) * spb), act = [{ id: "x", w: 1, song: s, pos }], h = new Harmony(), m = blend(act);
+      if (pos.type !== "chorus" || pos.barInSection > 7) continue;
+      h.update(act, bar); h.pos = pos;
+      for (let q = 0; q < 16; q++) for (const e of stepEvents(act, m, h, bar, q)) if (e.role === "lead") (choruses[pos.repeat] ||= []).push(`${pos.barInSection}:${q}:${e.notes[0]}`);
+    }
+    const all = Object.keys(choruses).map(Number), heard = (k) => choruses[k].sort().join();
+    if (all.length > 1) { assert.notEqual(heard(Math.max(...all)), heard(Math.min(...all))); }
+  }
+  assert.ok(n > 100 && kept / sung > 0.7, `${(kept / sung).toFixed(2)} of the chorus's notes stay`);
+  assert.ok(endings / n > 0.4 && endings / n < 0.95, `${endings} of ${n} have a new ending`);
+});
+
 test("the bass answers a longer tune: it moves where the tune rests, and changes in the second half", () => {
   let fills = 0, rests = 0, busy = 0, sings = 0, changed = 0, n = 0;
   for (let i = 0; i < 600; i++) {

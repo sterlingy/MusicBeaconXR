@@ -206,6 +206,12 @@ export function pickSource(sources, bar, salt) {
   return null;
 }
 
+/** The bars a part plays in a section: its verse or chorus notes, or its own for the last chorus. */
+function patternOf(track, pos) {
+  if (pos?.material !== "B" || !track.patternB) return track.pattern;
+  return track.patternLast && pos.type === "chorus" && pos.isLast && pos.count > 1 ? track.patternLast : track.patternB;
+}
+
 /** How long a song's phrases are, in bars: eight when any part is written longer than four. */
 export const phraseBars = (song) => (ROLES.some((role) => role !== "drums" && Math.max(song.tracks[role]?.pattern?.length || 0, song.tracks[role]?.patternB?.length || 0) > PHRASE_BARS) ? 2 * PHRASE_BARS : PHRASE_BARS);
 
@@ -256,7 +262,7 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
     if (!id) return;
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];
-    const pat = pos?.material === "B" && t.patternB ? t.patternB : t.pattern;
+    const pat = patternOf(t, pos);
     const barPat = pat[(pos ? pos.barInSection : bar) % pat.length];
     const ev = barPat && barPat[step];
     if (!ev) return;

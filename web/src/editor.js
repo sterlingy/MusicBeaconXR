@@ -35,7 +35,7 @@ export class SongEditor {
     this.song = null;
     this.role = "bass";
     this.bar = 0;
-    this.material = "A"; // which patterns the grid edits: A = verse, B = chorus
+    this.material = "A"; // which patterns the grid edits: A = verse, B = chorus, L = the last chorus, for a part with its own notes there
     this.chordSection = "verse";
     this.formError = "";
   }
@@ -55,13 +55,14 @@ export class SongEditor {
 
   /** The pattern the grid edits (verse or chorus material). */
   _pat(t) {
-    if (this.material === "B") {
+    if (this.material === "L" && t.patternLast) return t.patternLast;
+    if (this.material !== "A") {
       if (!t.patternB) t.patternB = structuredClone(t.pattern); // start the chorus from the verse
       return t.patternB;
     }
     return t.pattern;
   }
-  _setPat(t, v) { if (this.material === "B") t.patternB = v; else t.pattern = v; }
+  _setPat(t, v) { if (this.material === "L" && t.patternLast) t.patternLast = v; else if (this.material !== "A") t.patternB = v; else t.pattern = v; }
 
   /** How many bars the grid shows: the part's own, four at least. */
   _bars(t) { return this.role === "drums" ? 1 : Math.max(4, this._pat(t).length); }
@@ -98,7 +99,7 @@ export class SongEditor {
         `<option value="${chordValue(x.c)}"${chordValue(x.c) === cur ? " selected" : ""}>${x.name}${isBorrowed(x.c) ? ` (${romanName(s.key, x.c)})` : ""}</option>`).join("")}</select>`;
     }).join("");
     const tabs = ROLES.map((r) => `<button class="etab" data-role="${r}" aria-pressed="${r === this.role}">${ROLE_LABEL[r]}${s.tracks[r]?.level > 0 ? "" : " ·off"}</button>`).join("");
-    const mat = s.form ? `<div class="etabs" role="group" aria-label="Material"><button class="etab" data-mat="A" aria-pressed="${this.material === "A"}">Verse material</button><button class="etab" data-mat="B" aria-pressed="${this.material === "B"}">Chorus material</button></div>` : "";
+    const mat = s.form ? `<div class="etabs" role="group" aria-label="Material"><button class="etab" data-mat="A" aria-pressed="${this.material === "A"}">Verse material</button><button class="etab" data-mat="B" aria-pressed="${this.material === "B" || (this.material === "L" && !t.patternLast)}">Chorus material</button>${t.patternLast ? `<button class="etab" data-mat="L" aria-pressed="${this.material === "L"}">Last chorus</button>${this.material === "L" ? `<button class="btn small" data-act="samelast">Play the chorus's notes instead</button>` : ""}` : ""}</div>` : "";
     const count = this._bars(t);
     this.bar = Math.min(this.bar, this.role === "drums" ? 7 : count - 1);
     const bars = this.role === "drums" ? "" : `<div class="ebars">${Array.from({ length: count }, (_, b) => `<button class="etab" data-bar="${b}" aria-pressed="${b === this.bar}">Bar ${b + 1}</button>`).join("")}
@@ -235,6 +236,11 @@ export class SongEditor {
       const t = s.tracks[this.role];
       const src = structuredClone(this._pat(t)[this.bar] || Array(16).fill(null));
       this._setPat(t, Array.from({ length: this._bars(t) }, () => structuredClone(src)));
+      this._commit();
+    });
+    R.querySelector('[data-act="samelast"]')?.addEventListener("click", () => {
+      delete s.tracks[this.role].patternLast;
+      this.material = "B";
       this._commit();
     });
     R.querySelector('[data-act="clearbar"]')?.addEventListener("click", () => {

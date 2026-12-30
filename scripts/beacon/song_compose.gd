@@ -38,6 +38,7 @@ const CLOSINGS := [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]]
 static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_lead(stream.call("lead"), song)
 	_compose_bass(stream.call("bass"), song)
+	_compose_last(stream.call("last"), song)
 	_make_room(song)
 	_shape_form(stream.call("form"), song)
 	_fill_opening(stream.call("opening"), song)
@@ -430,6 +431,65 @@ static func _strike_again(bar: Dictionary) -> bool:
 	return false
 
 
+## The last chorus isn't a copy: a new ending, a few more notes, or both (see
+## compose.js composeLast). The app loops the verse, so only the website plays it.
+static func _compose_last(g: SongGen, song: Dictionary) -> void:
+	var lead: Dictionary = song.tracks.lead
+	var progression: Array = song.sections.chorus.progression
+	if song.family == "ambient" or float(lead.level) <= 0.0:
+		return
+	var how := g.r()
+	var bars: Array = lead.patternB.map(func(bar): return bar.duplicate())
+	var chord := []
+	var seq := []
+	var top := -99
+	for b in bars.size():
+		chord.append(_chord_deg(progression[b % progression.size()]))
+		for s in 16:
+			if bars[b][s] != null:
+				seq.append({"b": b, "s": s, "x": chord[b] + int(bars[b][s].d), "e": bars[b][s]})
+				top = maxi(top, seq[-1].x)
+	var put := func(b: int, s: int, x: int, v: float, gate: int) -> void: bars[b][s] = {"d": x - chord[b], "o": 0, "v": v, "g": gate}
+	var added := 0
+	if how >= 0.4:
+		for k in seq.size() - 1:
+			if added >= 6:
+				break
+			var n: Dictionary = seq[k]
+			var next: Dictionary = seq[k + 1]
+			var gap: int = (next.b - n.b) * 16 + next.s - n.s
+			var at: int = n.s + (6 if gap >= 8 else gap - 2)
+			if gap < 4 or gap > 16 or at > 14 or at % 4 != 2 or (gap < 6 and g.r() < 0.5):
+				continue
+			var way: int = next.x - n.x
+			var y: int
+			if absi(way) >= 2:
+				y = next.x - signi(way)
+			else:
+				y = next.x + 1 if next.x + 1 < top and g.r() < 0.5 else next.x - 1
+			if y >= top or y < top - 8:
+				continue
+			var e: Dictionary = n.e.duplicate()
+			e.g = mini(e.g, at - n.s)
+			bars[n.b][n.s] = e
+			put.call(n.b, at, y, SongGen.rnd(float(e.v) * 0.9), 2)
+			added += 1
+	if how < 0.4 or how >= 0.8 or added < 2:
+		var b := bars.size() - 1
+		var c: int = chord[b]
+		var was: int = seq[-1].x
+		var end := was + 7 if was + 7 <= top else was
+		var way := 1 if end + 3 < top and end == was else -1
+		var from := nearest_chord_tone(end + 4 * way, c)
+		if from >= top or from < top - 8:
+			from = nearest_chord_tone(end + 2 * way, c)
+		bars[b] = _bar()
+		for i in 3:
+			put.call(b, [0, 4, 6][i], from + int(float((end - from) * i) / 3), 0.75, 2 if i else 4)
+		put.call(b, 8, end, 0.8, 8)
+	lead.patternLast = bars
+
+
 # ---------------------------------------------------------------- the bass
 
 ## Two-bar bass rhythms, [first bar, its answer]: calm, middling and busy songs,
@@ -695,11 +755,14 @@ static func _make_room(song: Dictionary) -> void:
 	var pluck: Dictionary = song.tracks.pluck
 	if float(lead.level) <= 0.0 or float(pluck.level) <= 0.0:
 		return
-	for k in ["pattern", "patternB"]:
+	var own_bars := {"pattern": pluck.pattern, "patternB": pluck.patternB, "patternLast": pluck.patternB}
+	for k in own_bars:
+		if not lead.has(k):
+			continue
 		var bars := []
 		for b in lead[k].size():
 			var tune: Array = lead[k][b]
-			var own: Array = pluck[k][b % pluck[k].size()]
+			var own: Array = own_bars[k][b % own_bars[k].size()]
 			if not tune.any(func(e): return e != null):
 				bars.append(own)
 				continue

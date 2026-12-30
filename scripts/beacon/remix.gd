@@ -181,6 +181,8 @@ static func remix_song(song: Dictionary, s: Dictionary) -> Dictionary:
 					t.pattern = _note_energy(t.pattern, e, role)
 				if t.has("patternB"):
 					t.patternB = _note_energy(t.patternB, e, role)
+				if t.has("patternLast"):
+					t.patternLast = _note_energy(t.patternLast, e, role)
 		if b != 0.0:
 			if p.get("filter.cutoff") != null:
 				_put(p, r, "filter.cutoff", float(p["filter.cutoff"]) * pow(2.0, 1.2 * b))

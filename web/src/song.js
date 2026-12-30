@@ -22,7 +22,8 @@
 //       preset?: "name",                  // the factory preset the sound started from
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
 //       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
-//       pattern: [...]                    // see below
+//       pattern: [...], patternB?: [...], // see below
+//       patternLast?: [...]               // the last chorus's own notes, where they differ from patternB
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
@@ -854,6 +855,7 @@ export function validateSong(s) {
     else if (!(t.level >= 0 && t.level <= 1)) errs.push(`${role}.level must be 0-1`);
     else if (role === "drums" ? typeof t.pattern !== "object" : !Array.isArray(t.pattern)) errs.push(`${role}.pattern has the wrong shape`);
     else if (t.patternB != null && (role === "drums" ? typeof t.patternB !== "object" : !Array.isArray(t.patternB) || !t.patternB.length)) errs.push(`${role}.patternB has the wrong shape`);
+    else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);
     else for (const e of checkAutomation(ROLE_INSTRUMENT[role], t.automation)) errs.push(`${role}: ${e}`);

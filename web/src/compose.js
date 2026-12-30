@@ -20,6 +20,7 @@ const chordDeg = (c) => (c && typeof c === "object" ? c.d : c) | 0;
 export function compose(song, stream) {
   composeLead(stream("lead"), song);
   composeBass(stream("bass"), song);
+  composeLast(stream("last"), song);
   makeRoom(song);
   shapeForm(stream("form"), song);
   fillOpening(stream("opening"), song);
@@ -341,6 +342,41 @@ function nearestDegree(x, d) {
   return up <= 3 ? x + up : x + up - 7;
 }
 
+/**
+ * The last chorus isn't a copy: the tune gets a new ending, a few more notes
+ * between its long ones, or both (the lead's optional patternLast). It stays
+ * under the chorus's high point.
+ */
+function composeLast(r, song) {
+  const { lead } = song.tracks, progression = song.sections.chorus.progression;
+  if (song.family === "ambient" || !(lead.level > 0)) return;
+  const how = r(), bars = lead.patternB.map((bar) => bar.slice()), chord = bars.map((_, b) => chordDeg(progression[b % progression.length]));
+  const seq = lead.patternB.flatMap((bar, b) => bar.flatMap((e, s) => (e ? [{ b, s, x: chord[b] + e.d, e }] : []))), top = Math.max(...seq.map((n) => n.x));
+  const put = (b, s, x, v, g) => { bars[b][s] = { d: x - chord[b], o: 0, v, g }; };
+  let added = 0;
+  if (how >= 0.4) {
+    for (let k = 0; k < seq.length - 1 && added < 6; k++) {
+      const { b, s, x, e } = seq[k], next = seq[k + 1], gap = (next.b - b) * 16 + next.s - s, at = s + (gap >= 8 ? 6 : gap - 2);
+      if (gap < 4 || gap > 16 || at > 14 || at % 4 !== 2 || (gap < 6 && r() < 0.5)) continue; // room for one more, off the beat
+      const way = next.x - x, y = Math.abs(way) >= 2 ? next.x - Math.sign(way) : next.x + 1 < top && r() < 0.5 ? next.x + 1 : next.x - 1;
+      if (y >= top || y < top - 8) continue;
+      bars[b][s] = { ...e, g: Math.min(e.g, at - s) };
+      put(b, at, y, round2(e.v * 0.9), 2);
+      added++;
+    }
+  }
+  if (how < 0.4 || how >= 0.8 || added < 2) {
+    // A walk into the home note, an octave higher when the tune has room for it.
+    const b = bars.length - 1, c = chord[b], was = seq.at(-1).x, end = was + 7 <= top ? was + 7 : was, way = end + 3 < top && end === was ? 1 : -1;
+    let from = nearestChordTone(end + 4 * way, c);
+    if (from >= top || from < top - 8) from = nearestChordTone(end + 2 * way, c);
+    bars[b] = Array(16).fill(null);
+    [0, 4, 6].forEach((s, i) => put(b, s, from + Math.trunc(((end - from) * i) / 3), 0.75, i ? 2 : 4));
+    put(b, 8, end, 0.8, 8);
+  }
+  lead.patternLast = bars;
+}
+
 // ---------- the bass
 
 /** Two-bar rhythms, [first bar, its answer]: calm, middling and busy songs, and grooves that hold or move. The one that sits best with the song's kick is the likeliest. */
@@ -531,11 +567,12 @@ function bassFit(key, c, o, d) {
 function makeRoom(song) {
   const { lead, pluck } = song.tracks;
   if (!(lead.level > 0 && pluck.level > 0)) return;
-  for (const k of ["pattern", "patternB"]) {
-    pluck[k] = lead[k].map((tune, b) => {
-      const own = pluck[k][b % pluck[k].length];
-      if (!tune.some(Boolean)) return own;
-      return own.map((e, i) => {
+  const own = { ...pluck, patternLast: pluck.patternB };
+  for (const k of ["pattern", "patternB", "patternLast"]) {
+    if (lead[k]) pluck[k] = lead[k].map((tune, b) => {
+      const bar = own[k][b % own[k].length];
+      if (!tune.some(Boolean)) return bar;
+      return bar.map((e, i) => {
         if (!e || (tune[i] && song.family !== "journey")) return null;
         return { ...e, o: 0, v: round2(e.v * (tune[i] ? 0.6 : 0.75)) };
       });

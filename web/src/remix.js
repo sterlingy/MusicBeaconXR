@@ -128,6 +128,7 @@ export function remixSong(song, s) {
       else {
         if (t.pattern) t.pattern = noteEnergy(t.pattern, e, role);
         if (t.patternB) t.patternB = noteEnergy(t.patternB, e, role);
+        if (t.patternLast) t.patternLast = noteEnergy(t.patternLast, e, role);
       }
     }
     // Brightness: every filter together, the pluck's brightness, the hats' tone.
