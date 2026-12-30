@@ -1,12 +1,11 @@
 // Synths page (synths.html): SynthKit's instruments, the ones the beacon songs
-// play (Pulsar, Undertow, Prism, Driftwood, Tangle), through SynthKit's web
+// play (Pulsar, Undertow, Prism, Lumen, Driftwood, Tangle), through SynthKit's web
 // module: the same engine and preset files as the app and the beacon player.
 // Every control comes from the synth itself; presets are the beacon presets
 // (data/beacon_presets.json, by family), SynthKit's factory presets and your
 // own (kept in this browser). Tangle's knobs are its patch's modules.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
-import { KIT_INSTRUMENT } from "./kitsounds.js";
 
 const $ = (id) => document.getElementById(id);
 const SYNTHKIT = new URL("../synthkit/", import.meta.url);
@@ -17,13 +16,17 @@ const INSTRUMENTS = [
   ["Pulsar", "Drums", ["drums"]],
   ["Undertow", "Bass", ["bass"]],
   ["Prism", "Keys · Lead · Pad", ["keys", "lead", "pad"]],
+  ["Lumen", "Lead · Pad · Bass · Pluck", ["lead", "pad", "bass", "pluck"]],
   ["Driftwood", "Pluck", ["pluck"]],
   ["Tangle", "Texture", ["texture"]],
 ];
+/** Does this synth play several parts? Then its presets are shown a part at a time. */
+const several = (instrument) => INSTRUMENTS.find(([n]) => n === instrument)[2].length > 1;
 const BLURB = {
   Pulsar: "Analog-style drums from oscillators, noise and envelopes: kick, snare, clap, hats, toms and a cymbal.",
   Undertow: "A three-oscillator mono bass synth with a ladder filter and its own filter and loudness envelopes.",
   Prism: "A deep keys, lead and pad engine: two oscillators (analog, wavetable, FM, harmonic), two filters, three envelopes, three LFOs, a mod matrix and effects. Built to run several at once on phones and headsets.",
+  Lumen: "A warm analog-style polyphonic synth: two drifting oscillators and noise a voice, a filter with its own envelope, an LFO, chorus and reverb.",
   Driftwood: "Physical models of struck and plucked things: strings, marimba, vibes, kalimba, bells and glass.",
   Tangle: "A small modular synth: a patch of oscillators, filters, envelopes and effects wired together. Its knobs here are its modules'.",
 };
@@ -44,8 +47,7 @@ const store = {
 };
 const fromHash = () => {
   const [h, p] = location.hash.slice(1).split("-");
-  // Old links: the browser synths Lumen (keys) and Comet (lead) are Prism now.
-  if (h === "Lumen") return ["Prism", "keys"];
+  // Old links: the browser synth Comet (lead) is Prism now.
   if (h === "Comet") return ["Prism", "lead"];
   const i = INSTRUMENTS.find(([n]) => n === h);
   return i ? [h, i[2].includes(p) ? p : i[2][0]] : ["Prism", "keys"];
@@ -120,6 +122,7 @@ async function loadPresets() {
   }
 }
 function guessPart(instrument, name) {
+  if (instrument === "Lumen") return /bass/i.test(name) ? "bass" : /pluck/i.test(name) ? "pluck" : /pad|choir|sweep|string/i.test(name) ? "pad" : "lead";
   if (instrument !== "Prism") return INSTRUMENTS.find((i) => i[0] === instrument)[2][0];
   return /pad|choir|halo/i.test(name) ? "pad" : /lead|tail/i.test(name) ? "lead" : "keys";
 }
@@ -129,9 +132,9 @@ async function presetJson(instrument, entry) {
   entry.description = entry.json.description;
   return entry.json;
 }
-/** The presets shown: Prism's are filtered by the part chosen. */
+/** The presets shown: a synth that plays several parts has them filtered by the part chosen. */
 function visible() {
-  return (presets[current] || []).filter((p) => current !== "Prism" || !p.part || p.part === part);
+  return (presets[current] || []).filter((p) => !several(current) || !p.part || p.part === part);
 }
 
 // ---------------------------------------------------------------- rendering
@@ -292,7 +295,7 @@ async function select(instrument, p) {
   for (const s of Object.values(synths)) s.allNotesOff();
   current = instrument;
   part = p;
-  history.replaceState(null, "", `#${current}${current === "Prism" ? `-${part}` : ""}`);
+  history.replaceState(null, "", `#${current}${several(current) ? `-${part}` : ""}`);
   $("name").textContent = current;
   $("blurb").textContent = BLURB[current];
   renderTabs();
@@ -508,7 +511,7 @@ function takeHandoff() {
     localStorage.removeItem("beacon.synthHandoff");
     if (!h || Date.now() - (h.at || 0) > 60000 || !INSTRUMENTS.some(([n]) => n === h.instrument)) return null;
     current = h.instrument;
-    part = KIT_INSTRUMENT[h.part] === current ? h.part : INSTRUMENTS.find(([n]) => n === current)[2][0];
+    part = INSTRUMENTS.find(([n]) => n === current)[2].includes(h.part) ? h.part : INSTRUMENTS.find(([n]) => n === current)[2][0];
     // Tangle's sound is its patch, which the hand-over can't carry: open its preset by name instead.
     if (h.preset && current !== "Tangle") chosen[current] = { key: null, name: h.preset.name || "Playing now", edited: true, json: h.preset };
     else if (h.name) chosen[current] = { key: `?${h.name}`, name: h.name, edited: false };

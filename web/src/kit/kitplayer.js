@@ -11,8 +11,9 @@
 import { Channel } from "../synths.js";
 import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
-import { kitParams, kitTrim, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
+import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
 import { chooseKit } from "../mixer.js";
+import { FX_PARTS, QUALITY } from "../mixfx.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const BASE_PRESET = { drums: "Classic Eight", bass: "Deep Current", keys: "Prism Keys", lead: "Comet Tail", pluck: "Nylon Pluck", texture: "Drone Garden", pad: "Aurora Pad" };
@@ -21,13 +22,14 @@ export const DRUM_NOTE = { kick: 36, snare: 38, clap: 39, hat: 42, open: 46 };
 const PAD_MOODS = ["Drift", "Glow", "Tide"];
 /**
  * SynthKit's output boost, and the pad's share. The songs' part levels are
- * mixed for SynthKit (song.js MIX); this sets the whole mix so the busiest
- * songs peak just under full scale (about -1 dBFS), since the app has no
- * compressor. Same values in beacon_player.gd.
+ * mixed for SynthKit (song.js MIX); the mix effects set the final loudness and
+ * stop peaks (src/mixfx.js). Same values in beacon_player.gd.
  */
-export const KIT_GAIN_DB = 5;
+export const KIT_GAIN_DB = 7.5;
 export const PAD_MIX = 0.379;
 const AWAKE = 0.0005;
+/** A part fades out for this long before its synth changes (a swap cuts ringing notes, which would click). */
+const SWAP_FADE_MS = 80;
 
 /** How much pad a song wants: calm, low-energy songs lean on it (BeaconPlayer.pad_level). */
 export function padLevel(song) {
@@ -37,9 +39,9 @@ export function padLevel(song) {
   return Math.max(0.12, Math.min(0.7, 0.75 - energy * 0.6)) * moodK * PAD_MIX * Number(song.padLevel ?? 1);
 }
 
-/** The pad's share of a blend: each active song's pad level by its weight. */
+/** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants. */
 export function padGain(active) {
-  return active.reduce((s, a) => s + a.w * padLevel(a.song), 0);
+  return active.reduce((s, a) => s + a.w * padLevel(a.song) * (a.pos?.shaped ? a.pos.pad ?? 1 : 1), 0);
 }
 
 /** Phones get Prism's light voices and a smaller voice budget, like the app on Android. */
@@ -59,7 +61,7 @@ export function changedParams(done, target) {
   return out;
 }
 
-class KitPart {
+export class KitPart {
   constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1 } = {}) {
     this.role = role;
     this.synth = synth;
@@ -73,6 +75,7 @@ class KitPart {
     this.kitTune = null;
     this.kitBright = 1;
     this.loading = null;
+    this.loads = Promise.resolve(); // preset loads run one at a time: a load can change the synth's instrument
     this.sampler = sampler; // PartSampler: a recorded instrument the blend can switch to
     this.useSampler = false;
     this.applied = {};
@@ -97,15 +100,27 @@ class KitPart {
     }
     if (this.loading === want.preset) return;
     this.loading = want.preset;
-    this._load(want).catch((e) => {
+    this.loads = this.loads.then(() => this._load(want)).catch((e) => {
       console.warn(`SynthKit ${this.instrument} / ${want.preset}:`, e);
       if (this.loading === want.preset) this.loading = null;
     });
   }
   async _load(want) {
-    const json = await this.presetFor(this.instrument, want.preset || BASE_PRESET[this.role]);
+    const instrument = kitInstrument(this.role, want.preset);
+    const json = await this.presetFor(instrument, want.preset || BASE_PRESET[this.role]);
     if (this.loading !== want.preset) return; // something else was asked for meanwhile
-    await this.synth.applyPreset(json);
+    const level = this.channel.input.gain, now = () => this.synth.context.currentTime;
+    if (instrument !== this.synth.instrument) {
+      level.setTargetAtTime(0, now(), SWAP_FADE_MS / 6000);
+      await new Promise((r) => setTimeout(r, SWAP_FADE_MS));
+      if (this.loading !== want.preset) return; // the next load, already waiting, sets the level again
+    }
+    this.kitName = ""; // nothing moves the old preset's settings while the new one loads
+    await this.synth.applyPreset(json); // switches the synth to the preset's instrument when it's another one
+    if (this.instrument !== this.synth.instrument) {
+      this.instrument = this.synth.instrument;
+      if (!this.useSampler) for (const n of this.held) this.synth.noteOn(n, 0.7); // the pad's chord carries on in the new synth
+    }
     if (this.loading !== want.preset) return;
     this.prepare(this.synth);
     this.kitBase = {};
@@ -113,7 +128,8 @@ class KitPart {
     this.kitName = want.preset;
     this.kitTune = want.tune;
     this.applied = {};
-    this.channel.input.gain.value = this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20);
+    level.cancelScheduledValues(now());
+    level.setTargetAtTime(this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20), now(), 0.005);
     this.loading = null;
   }
   /** The sampled instrument the blend wants for this part (null = the synth). */
@@ -203,11 +219,11 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
   await Promise.all(PARTS.map(async (role) => {
     const synth = await kit.createSynth(INSTRUMENT[role]);
     await synth.applyPreset(await presetFor(INSTRUMENT[role], BASE_PRESET[role]));
-    const prism = INSTRUMENT[role] === "Prism";
+    const prism = () => synth.instrument === "Prism"; // a part's preset can be another synth's
     const ch = new Channel(bus);
     // A preset load resets every setting: put the device's voices (and sleep) back.
     const prepare = (s) => {
-      if (!prism) return;
+      if (!prism()) return;
       s.setParam("voice.quality", phone ? 0 : 2);
       s.setParam("voice.budget", phone ? 12 : 24);
       s.setParam("out.gain", ch.awake ? 1 : 0); // asleep until the blend brings the part in
@@ -217,17 +233,36 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     ch.input.gain.value = gain;
     synth.connect(ch.input);
     out.channels[role] = wakeOnLevel(ch, synth, prism);
-    const sampler = library && role !== "texture" ? new PartSampler(kit, library, ch.input, { phone }) : null;
+    // Samples skip the channel's input, whose gain carries the synth preset's trim: their own level already matches them to the synth.
+    const sampleIn = bus.ctx.createGain();
+    sampleIn.gain.value = gain;
+    sampleIn.connect(ch.level);
+    const sampler = library && role !== "texture" ? new PartSampler(kit, library, sampleIn, { phone }) : null;
     if (sampler) samplers.push(sampler);
     out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain });
     synths.push(synth);
   }));
-  out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); };
+  // The whole mix through SynthKit's mix effects (src/mixfx.js), instead of the browser's compressor.
+  const fx = kit.capabilities?.mix_fx ? await kit.createMixFx() : null;
+  if (fx) {
+    FX_PARTS.forEach((role, i) => {
+      out.channels[role].level.disconnect(bus.master);
+      out.channels[role].level.connect(fx.node, 0, i);
+    });
+    bus.useMixFx(fx);
+    out.fx = fx;
+    out.fxQuality = phone ? QUALITY.phone : QUALITY.web;
+  }
+  out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); fx?.setTempo(bpm); };
   out.stop = () => { for (const r of PARTS) out[r].release(); };
   out.dispose = () => {
     for (const s of synths) s.dispose();
     for (const s of samplers) s.dispose();
     for (const r of PARTS) out.channels[r].level.disconnect();
+    if (fx) {
+      bus.useMixFx(null);
+      fx.dispose();
+    }
   };
   return out;
 }
@@ -237,15 +272,14 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
  * and wakes the moment it's wanted again, as in the app.
  */
 function wakeOnLevel(ch, synth, prism) {
-  if (!prism) return ch;
   const set = ch.set.bind(ch);
   let timer = null;
   ch.awake = false;
   ch.set = (param, value, tc = 0.15, at = 0) => {
     if (param === "level") {
       clearTimeout(timer);
-      if (value > AWAKE && !ch.awake) { ch.awake = true; synth.setParam("out.gain", 1); }
-      else if (value <= AWAKE && ch.awake) timer = setTimeout(() => { ch.awake = false; synth.setParam("out.gain", 0); }, Math.max(500, tc * 8000));
+      if (value > AWAKE && !ch.awake) { ch.awake = true; if (prism()) synth.setParam("out.gain", 1); }
+      else if (value <= AWAKE && ch.awake) timer = setTimeout(() => { ch.awake = false; if (prism()) synth.setParam("out.gain", 0); }, Math.max(500, tc * 8000));
     }
     set(param, value, tc, at);
   };

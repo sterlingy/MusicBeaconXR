@@ -15,7 +15,7 @@
 
 import { KIT_CATALOG } from "./kitcatalog.js";
 
-/** The instrument each part plays (as kitplayer.js INSTRUMENT). */
+/** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const KIT_PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 /** [preset name, energy it suits] per part. */
@@ -30,6 +30,12 @@ export const KIT_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => {
   }
   return [p, fams];
 }));
+/** preset name -> its synth, for the presets that don't play on their part's usual one. */
+export const OTHER_SYNTH = Object.fromEntries(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[5] && e[5] !== KIT_INSTRUMENT[p]).map((e) => [e[0], e[5]])));
+/** The synth a part plays `preset` on ("" = its base preset). */
+export const kitInstrument = (role, preset) => OTHER_SYNTH[preset] ?? KIT_INSTRUMENT[role];
+/** Families added after the first set, per part: Remix lists them last, so saved Swap choices keep their places. */
+export const LATER_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => [p, [...new Set(KIT_CATALOG[p].filter((e) => e[6]).map((e) => e[1]))]]));
 /** Presets that live in data/beacon_presets.json (the rest are SynthKit's factory presets). */
 export const BEACON_PRESETS = new Set(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[4] === "beacon").map((e) => e[0])));
 export const TUNES = ["bright", "space", "grit", "width"];
@@ -80,6 +86,11 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
   } else if (instrument === "Driftwood") {
     add("model.brightness", (base("model.brightness") + t("bright") * 1.5) * Math.sqrt(bright), 0, 9);
     add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
+  } else if (instrument === "Lumen") {
+    add("filter.cutoff", base("filter.cutoff") * Math.pow(2, oct(t("bright"))) * bright, 60, Math.max(3000, base("filter.cutoff")));
+    add("filter.resonance", base("filter.resonance") + t("grit") * 1.5, 0, Math.max(4, base("filter.resonance")));
+    add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
+    add("chorus.mix", base("chorus.mix") + t("width") * 2, 0, 10);
   }
   return out;
 }
@@ -90,6 +101,7 @@ export const KIT_READS = {
   Undertow: ["filter.cutoff", "filter.emphasis"],
   Pulsar: ["chat.tone", "ohat.tone", "master.drive"],
   Driftwood: ["model.brightness", "reverb.mix"],
+  Lumen: ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
   Tangle: [],
 };
 

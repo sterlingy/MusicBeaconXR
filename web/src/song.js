@@ -7,6 +7,9 @@
 //   title, author,
 //   key: { root: 0-11 (0 = C), mode: "major" | "minor" | "dorian" | ... },
 //   bpm, bars: 4, steps: 16 (per bar),
+//   realOctaves?: true,              // lead and pluck notes are written where they sound; songs without it (made before
+//                                    // 2026-12-30) wrote them an octave high, and the mixer still plays those right
+//   swing?: 0..0.5,                  // how late every second 16th comes, as part of a 16th (default 0, straight)
 //   progression: [chord per bar: a scale degree, 0-based, e.g. [0, 5, 3, 4],
 //                 or a borrowed chord { d, m }: degree d of mode m on the same
 //                 root, e.g. { d: 6, m: "mixolydian" } = bVII in a major key],
@@ -18,12 +21,14 @@
 //       automation?: { <param id>: { shape, bars, depth, phase } },  // params that move over time
 //       preset?: "name",                  // the factory preset the sound started from
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
+//       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
 //       pattern: [...]                    // see below
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
 //   pad?: { sample: "id" },          // the harmony pad on a sampled instrument (strings, brass)
-//   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars }],
+//   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
+//            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
 // }
 //
@@ -43,6 +48,7 @@ export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "brea
 import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
 import { chooseKits, checkKit } from "./kitsounds.js";
+import { compose } from "./compose.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -94,6 +100,30 @@ export function chordNotes(key, chord, octave = 4, size = 3) {
   const out = [];
   for (let i = 0; i < size; i++) out.push(degreeToMidi(k, d + 2 * i, octave));
   return out;
+}
+
+/**
+ * Chord `i` of a progression as `size` notes that move as little as possible
+ * from the chord before it, instead of stacking up from the root: notes two
+ * chords share stay put and the others step. The first chord sits in the
+ * middle of the register whatever the key, and a light pull keeps the rest near it.
+ */
+export function voicedChord(key, progression, i, octave = 4, size = 3) {
+  const middle = 12 * (octave + 1) + 13 + 2 * (size - 3), n = progression.length;
+  let held = null;
+  for (let k = 0; k <= ((i % n) + n) % n; k++) {
+    const stack = chordNotes(key, progression[k], octave, size);
+    let best = null, least = Infinity;
+    for (let turn = 0; turn < size; turn++) for (const shift of [0, -12, 12]) {
+      const notes = [...stack.slice(turn), ...stack.slice(0, turn).map((x) => x + 12)].map((x) => x + shift);
+      let move = 0, sum = 0;
+      notes.forEach((x, j) => { if (held) move += Math.abs(x - held[j]); sum += x; });
+      const cost = 2 * size * move + Math.abs(sum - size * middle);
+      if (cost < least) { least = cost; best = notes; }
+    }
+    held = best;
+  }
+  return held;
 }
 
 export function chordName(key, degree) {
@@ -265,9 +295,12 @@ const NAME_B = ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "C
  * by ear. Measured: every part of 66 songs (grid and a globe sample) rendered
  * on SynthKit, its median loudness matched to the median of the original
  * browser synths; the loudest gap (pluck) is 1 and the others scale down.
+ * Then the bass came down 6.3 dB and the drums 1.5 dB (2026-12-30): the synths
+ * sat 5.6 dB under the bass, and in the user's reference songs they sit 4.5 dB
+ * over it, so this goes partway (web/tools/render_song.mjs --balance measures it).
  * kitplayer.js / beacon_player.gd KIT_GAIN_DB then sets the overall level. The pad's share is in kitplayer.js padLevel().
  */
-export const MIX = { drums: 0.214, bass: 0.602, keys: 0.441, lead: 0.716, pluck: 1, texture: 0.216 };
+export const MIX = { drums: 0.18, bass: 0.291, keys: 0.441, lead: 0.716, pluck: 1, texture: 0.216 };
 
 export function generateSong(seedString, hint = {}) {
   const r = rng(hashString(seedString));
@@ -289,6 +322,7 @@ export function generateSong(seedString, hint = {}) {
     bpm: Math.round(range(r, bpm[0], bpm[1])),
     bars: 4,
     steps: 16,
+    realOctaves: true,
     progression: pickProgression(r, family, mode).slice(),
     tracks: {},
     morph: {},
@@ -307,6 +341,8 @@ export function generateSong(seedString, hint = {}) {
   }
   for (const role of ROLES) song.morph[role] = defaultMorph(role);
   addStructure(r, song, e);
+  // The parts' notes, over the first sketches above (src/compose.js), each from its own stream.
+  compose(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // Part levels are mixed for SynthKit, the instruments every platform plays.
   for (const role of ROLES) song.tracks[role].level = round(song.tracks[role].level * MIX[role], 3);
   assignSamples(song, seedString);
@@ -711,7 +747,8 @@ function genKeys(r, e, fam = "song") {
 }
 
 function genLead(r, e, fam = "song") {
-  // A 2-bar motif with a call and a varied answer (ambient: a few long notes).
+  // Only a sketch: compose.js writes the tune. It still draws the same random
+  // numbers, so everything drawn after it (form, levels, other parts) stays put.
   const motif = Array(16).fill(null);
   let d = pick(r, [0, 2, 4, 7]);
   const notes = fam === "ambient" ? 2 + Math.floor(2 * r()) : 3 + Math.floor(e * 6 * r());
@@ -719,7 +756,7 @@ function genLead(r, e, fam = "song") {
   for (const s of slots) {
     d += pick(r, [-2, -1, -1, 1, 1, 2, 3, -3, 0]);
     d = Math.max(-2, Math.min(9, d));
-    motif[s] = { d, o: 1, v: round(0.6 + 0.3 * r()), g: fam === "ambient" ? pick(r, [4, 6, 8]) : pick(r, [1, 2, 2, 3]) };
+    motif[s] = { d, o: 0, v: round(0.6 + 0.3 * r()), g: fam === "ambient" ? pick(r, [4, 6, 8]) : pick(r, [1, 2, 2, 3]) };
   }
   const answer = motif.map((st, i) => (st && i < 12 ? { ...st, d: st.d + pick(r, [0, 0, 1, -1, 2]) } : null));
   const rest = Array(16).fill(null);
@@ -751,7 +788,7 @@ function genPluck(r, e, fam = "song") {
     else if (shape === "down") d = tones[3 - (k % 4)];
     else if (shape === "updown") d = tones[[0, 1, 2, 3, 2, 1][k % 6]];
     else d = pick(r, tones);
-    bar[i] = { d, o: 1 + (r() < 0.15 ? 1 : 0), v: round(0.5 + 0.35 * r()), g: 1 };
+    bar[i] = { d, o: r() < 0.15 ? 1 : 0, v: round(0.5 + 0.35 * r()), g: 1 };
     k++;
   }
   return {
@@ -806,6 +843,7 @@ export function validateSong(s) {
   if (s.version !== 1 && s.version !== 2) errs.push("version must be 1 or 2");
   if (!s.key || !(s.key.root >= 0 && s.key.root <= 11) || !MODES[s.key.mode]) errs.push("key needs root 0-11 and a known mode");
   if (!(s.bpm >= 40 && s.bpm <= 220)) errs.push("bpm must be 40-220");
+  if (s.swing != null && !(s.swing >= 0 && s.swing <= 0.5)) errs.push("swing must be 0-0.5");
   if (!Array.isArray(s.progression) || s.progression.length < 1) errs.push("progression must be a non-empty array");
   else if (!s.progression.every(okChord)) errs.push("progression entries must be scale degrees or {d, m} borrowed chords");
   if (!s.tracks || typeof s.tracks !== "object") errs.push("tracks missing");
@@ -825,6 +863,7 @@ export function validateSong(s) {
     else s.form.forEach((f, i) => {
       if (!f || !SONG_SECTIONS.includes(f.section)) errs.push(`form[${i}].section must be one of ${SONG_SECTIONS.join(", ")}`);
       if (!(Number.isInteger(f?.bars) && f.bars >= 1 && f.bars <= 64)) errs.push(`form[${i}].bars must be a whole number 1-64`);
+      if (f?.pad != null && !(f.pad >= 0 && f.pad <= 1)) errs.push(`form[${i}].pad must be 0-1`);
       for (const [k, obj] of [["layers", f?.layers], ["enter", f?.enter]]) {
         if (obj == null) continue;
         if (typeof obj !== "object") errs.push(`form[${i}].${k} must be an object`);

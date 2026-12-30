@@ -24,10 +24,10 @@ const PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 const PAD_MOODS := ["Drift", "Glow", "Tide"]
 const DRUM_NOTE := {"kick": 36, "snare": 38, "clap": 39, "hat": 42, "open": 46}
 ## The songs' part levels are mixed for SynthKit (web/src/song.js MIX). This
-## sets the whole mix so the busiest songs peak just under full scale (about
-## -1 dBFS; there's no compressor), and PAD_MIX is the pad's share of it.
+## boosts the whole mix, and PAD_MIX is the pad's share of it; the mix effects
+## set the final loudness and stop peaks (BeaconMixFx).
 ## Same values in web/src/kit/kitplayer.js.
-const KIT_GAIN_DB := 5.0
+const KIT_GAIN_DB := 7.5
 const PAD_MIX := 0.379
 
 var field: BeaconField = BeaconField.make_grid()
@@ -66,6 +66,7 @@ var _awake := {} # role -> Prism part awake (out.gain 1) or asleep (0)
 var kit_loaded := {}
 var _kit_base := {}
 var _kit_tune := {}
+var _swapping := {} # role -> true: silent for a tick before its synth changes (a swap cuts ringing notes, which would click)
 var _presets := {} # instrument -> {preset name: preset}
 ## Sampled instruments: the pack this device carries, and per part a Sampler rig
 ## (made when a song first asks for one) that plays instead of the synth once
@@ -85,6 +86,12 @@ var quality: AudioQuality = null
 ## Orchestral samples on (the songs' sampled instruments) or off (every part
 ## plays its own synth). Remembered (FieldPrefs "samples").
 var samples_on := true
+## The whole mix's effects (BeaconMixFx), and the listener's switches for them:
+## all of them (reverb, echo, pumping, glue; the limiter stays on), or only the
+## pumping. Remembered (FieldPrefs "effects", "pumping").
+var mix_fx: BeaconMixFx = null
+var effects_on := true
+var pumping_on := true
 ## Remix (scripts/beacon/remix.gd): the listener's own settings over whatever
 ## plays. Off, everything plays as written. Remembered (FieldPrefs "remix").
 var remix := Remix.defaults()
@@ -98,6 +105,9 @@ func _ready() -> void:
 	add_to_group("beacon_player")
 	if quality == null:
 		quality = AudioQuality.new()
+	mix_fx = BeaconMixFx.new()
+	effects_on = bool(FieldPrefs.get_value("effects", true))
+	pumping_on = bool(FieldPrefs.get_value("pumping", true))
 	for role in PARTS:
 		var rig := InstrumentRig.new()
 		rig.name = role.capitalize()
@@ -105,19 +115,15 @@ func _ready() -> void:
 		rig.local_input = false
 		add_child(rig)
 		rig.sequencer.enabled = false # the beacon blend plays these, not their own sequencers
-		if not _presets.has(INSTRUMENT[role]):
-			var by := {}
-			for p in PresetLibrary.list(INSTRUMENT[role]):
-				by[p.name] = p
-			for p in KitSounds.beacon_presets(INSTRUMENT[role]):
-				by[p.name] = p
-			_presets[INSTRUMENT[role]] = by
-		if _presets[INSTRUMENT[role]].has(BASE_PRESET[role]):
-			rig.load_preset(_presets[INSTRUMENT[role]][BASE_PRESET[role]])
+		rig.player.bus = mix_fx.bus(role)
+		if role == "drums" and mix_fx.fx:
+			mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
+		var base := _preset(INSTRUMENT[role], BASE_PRESET[role])
+		if not base.is_empty():
+			rig.load_preset(base)
 		kit_loaded[role] = ""
 		rig.set_volume_db(-80.0)
-		if INSTRUMENT[role] == "Prism":
-			_awake[role] = true
+		_awake[role] = true
 		rigs[role] = rig
 		_applied[role] = {}
 		_gain[role] = 0.0
@@ -138,6 +144,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Transport.unregister(self)
+	if mix_fx:
+		mix_fx.free_buses()
 
 
 ## Loads a song pack ({field, songs: {id: song}}) as exported by web/tools/export_songs.mjs.
@@ -312,21 +320,41 @@ func _process(delta: float) -> void:
 		var want := float(mix[role].gain) if Transport.running and audible(role) else 0.0
 		_gain[role] = lerpf(_gain[role], want, minf(1.0, delta * 6.0))
 		var db := linear_to_db(maxf(_gain[role], 0.0001)) + KIT_GAIN_DB
-		rigs[role].set_volume_db(db + KitSounds.trim(kit_loaded.get(role, "")))
+		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")))
 		if sample_rigs.has(role):
 			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)))
 		# A Prism part faded out of the blend (or played by its Sampler) sleeps: no voices, no CPU.
-		if _awake.has(role):
+		if _awake.has(role): # kept for every part: its next preset may be Prism's
 			var awake: bool = _gain[role] > 0.0005 and not _use_sampler.get(role, false)
 			if awake != _awake[role]:
 				_awake[role] = awake
-				rigs[role].synth.set_param("out.gain", 1.0 if awake else 0.0)
+				if rigs[role].instrument == "Prism":
+					rigs[role].synth.set_param("out.gain", 1.0 if awake else 0.0)
 	_update_meters(delta)
 	_param_t -= delta
 	if _param_t <= 0.0:
 		_param_t = 0.1
 		for role in rigs:
 			_apply_params(role)
+		_apply_fx()
+
+
+func _apply_fx() -> void:
+	mix_fx.apply(BeaconMixFx.settings(active, mix, _use_sampler, effects_on, pumping_on and audible("drums"), quality.settings().mix_quality))
+	if mix_fx.fx:
+		mix_fx.fx.set_tempo(Transport.bpm)
+
+
+## The mix effects on or off (the limiter stays on), and only the pumping: the
+## synths dipping after each kick. Both remembered.
+func set_effects_on(on: bool) -> void:
+	effects_on = on
+	FieldPrefs.set_value("effects", on)
+
+
+func set_pumping_on(on: bool) -> void:
+	pumping_on = on
+	FieldPrefs.set_value("pumping", on)
 
 
 func _apply_params(role: String) -> void:
@@ -338,11 +366,15 @@ func _apply_params(role: String) -> void:
 	var want = BeaconMixer.choose_kit(kits, kit_loaded.get(role, ""))
 	if want != null:
 		if want.preset != kit_loaded.get(role, ""):
+			if KitSounds.kit_instrument(role, want.preset) != rigs[role].instrument and not _swapping.get(role, false):
+				_swapping[role] = true
+				return
 			_load_kit(role, want.preset)
+		_swapping[role] = false
 		_kit_tune[role] = want.tune if want.tune is Dictionary else {}
 	var target: Dictionary
 	if kit_loaded.get(role, "") != "":
-		target = KitSounds.kit_params(INSTRUMENT[role], _kit_base.get(role, {}), _kit_tune.get(role, {}))
+		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}))
 	else:
 		target = ParamMap.to_synth(role, mix[role].params)
 	var done: Dictionary = _applied[role]
@@ -353,28 +385,47 @@ func _apply_params(role: String) -> void:
 			done[id] = v
 
 
-## Loads a part's SynthKit sound ("" = its base preset) and puts the device's
+## A SynthKit preset by name: the beacon presets and the factory's ({} when there's none).
+func _preset(instrument: String, name: String) -> Dictionary:
+	if not _presets.has(instrument):
+		var by := {}
+		for p in PresetLibrary.list(instrument):
+			by[p.name] = p
+		for p in KitSounds.beacon_presets(instrument):
+			by[p.name] = p
+		_presets[instrument] = by
+	return _presets[instrument].get(name, {})
+
+
+## Loads a part's SynthKit sound ("" = its base preset), on its own synth, and puts the device's
 ## voice settings and sleep back (a preset load resets every setting).
 func _load_kit(role: String, preset: String) -> void:
 	var name := preset if preset != "" else String(BASE_PRESET[role])
-	var p: Dictionary = _presets.get(INSTRUMENT[role], {}).get(name, {})
+	var instrument := KitSounds.kit_instrument(role, preset)
+	var p := _preset(instrument, name)
 	if p.is_empty():
-		push_warning("SynthKit preset %s / %s not found" % [INSTRUMENT[role], name])
+		push_warning("SynthKit preset %s / %s not found" % [instrument, name])
 		kit_loaded[role] = preset # don't ask again every tick
 		return
 	var rig: InstrumentRig = rigs[role]
+	var swapped := rig.instrument != instrument
+	if swapped:
+		rig.instrument = instrument
 	rig.load_preset(p)
-	if INSTRUMENT[role] == "Prism":
+	if instrument == "Prism":
 		var q := quality.settings()
 		rig.set_param("voice.quality", q.prism_quality)
 		rig.set_param("voice.budget", q.prism_budget)
 		rig.synth.set_param("out.gain", 1.0 if _awake.get(role, true) else 0.0)
 	var base := {}
-	for id in KitSounds.KIT_READS.get(INSTRUMENT[role], []):
+	for id in KitSounds.KIT_READS.get(instrument, []):
 		base[id] = rig.synth.get_param(id)
 	_kit_base[role] = base
 	_applied[role] = {}
 	kit_loaded[role] = preset
+	if swapped and role == "pad" and not _use_sampler.get(role, false):
+		for n in _pad_notes: # the chord it's holding carries on in the new synth
+			rig.synth.note_on(n, 0.7)
 
 
 # ---- meters
@@ -406,6 +457,8 @@ func audio_load() -> float:
 		total += rigs[role].synth.get_cpu_load()
 	for role in sample_rigs:
 		total += sample_rigs[role].synth.get_cpu_load()
+	if mix_fx and mix_fx.fx:
+		total += mix_fx.fx.get_cpu_load()
 	return total
 
 
@@ -413,7 +466,7 @@ func audio_load() -> float:
 func _apply_quality() -> void:
 	var q := quality.settings()
 	for role in rigs:
-		if INSTRUMENT[role] == "Prism":
+		if rigs[role].instrument == "Prism":
 			rigs[role].set_param("voice.quality", q.prism_quality)
 			rigs[role].set_param("voice.budget", q.prism_budget)
 	for role in sample_rigs:
@@ -496,6 +549,9 @@ func _sample_rig(role: String) -> InstrumentRig:
 	add_child(rig)
 	rig.sequencer.enabled = false
 	rig.set_volume_db(-80.0)
+	rig.player.bus = mix_fx.bus(role)
+	if role == "drums" and mix_fx.fx:
+		mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 	sample_rigs[role] = rig
 	return rig
 
@@ -546,7 +602,8 @@ func _play_step(index: int, beat: float) -> void:
 		_play_pad(bar, beat)
 	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step):
 		var synth: JamSynth = _synth_for(ev.role)
-		var on := Transport.frame_for(synth, beat)
+		# A swung note starts late but ends where it's written, so it can't cut off the same note played next.
+		var on := Transport.frame_for(synth, beat + float(ev.get("late", 0.0)) * 0.25)
 		if ev.role == "drums":
 			var n: int = DRUM_NOTE[ev.voice]
 			synth.note_on(n, ev.vel, on)
@@ -581,7 +638,7 @@ static func pad_level(song: Dictionary) -> float:
 func _play_pad(bar: int, beat: float) -> void:
 	if mix.get("pad", {}).get("gain", 0.0) <= 0.001 or harmony.song.is_empty():
 		return
-	var chord: Array = BeaconMixer.chord_notes(harmony.song.key, harmony.chord_degree(bar), 3, 4)
+	var chord: Array = harmony.chord_voices(bar, 3, 4)
 	if chord == _pad_notes:
 		return
 	var synth: JamSynth = _synth_for("pad")

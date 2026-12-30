@@ -23,23 +23,11 @@
 //   node web/tools/design_presets.mjs            # design, measure, write
 //   node web/tools/design_presets.mjs --dry      # report only
 
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { kitParams, KIT_READS, TUNE_MAX } from "../src/kitsounds.js";
-import { BASE_PRESET, DRUM_NOTE } from "../src/kit/kitplayer.js";
+import { readFileSync, existsSync } from "node:fs";
+import { BASE_PRESET } from "../src/kit/kitplayer.js";
+import { path, index, factory, clamp, r3, lerp, where, seeded, hash, tidy, INSTRUMENT_OF, LIMIT, MARGIN, NOTE_SLACK, loudAndBright, fingerprint, distance, PARTS, readLists, writeLists } from "./preset_lab.mjs";
 
-const root = new URL("../../", import.meta.url);
-const path = (rel) => fileURLToPath(new URL(rel, root));
-const KIT = new URL("addons/synthkit/", root);
-const SR = 48000;
 const DRY = process.argv.includes("--dry");
-const { SynthKitCore } = await import(new URL("web/synthkit-worklet.js", KIT).href);
-const wasm = await WebAssembly.compile(readFileSync(fileURLToPath(new URL("web/synthkit.wasm", KIT))));
-const index = JSON.parse(readFileSync(fileURLToPath(new URL("presets/factory/index.json", KIT)), "utf-8"));
-const factory = (instrument, name) => {
-  const e = index[instrument].find((p) => p.name === name);
-  return JSON.parse(readFileSync(fileURLToPath(new URL(`presets/factory/${e.file}`, KIT)), "utf-8"));
-};
 
 // ---------------------------------------------------------------- the songs
 
@@ -71,31 +59,6 @@ for (const slug of Object.keys(SONGS)) {
   };
   profiles.push({ slug, ...SONGS[slug], bpm: rep.tempo_bpm, minor: /minor/.test(rep.key?.mode || ""), drums: part("drums"), bass: part("bass"), other: part("other"), vocals: part("vocals"), guitar: part("guitar"), piano: part("piano") });
 }
-
-// ---------------------------------------------------------------- helpers
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const r3 = (v) => Math.round(v * 1000) / 1000;
-const lerp = (a, b, t) => a + (b - a) * t;
-/** 0..1 where `v` sits between lo and hi (log scale). */
-const where = (v, lo, hi) => clamp(Math.log(v / lo) / Math.log(hi / lo), 0, 1);
-function seeded(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function hash(s) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
-/** Rounds every number so the files stay small. */
-const tidy = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? r3(v) : v]));
 
 // ---------------------------------------------------------------- families
 //
@@ -357,188 +320,6 @@ const KEEP = {
   pluck: ["Nylon Pluck", "Steel Harp", "Muted Pluck", "Marimba", "Temple Bell", "Glass Drops"],
   texture: ["Drone Garden", "Basic Voice", "FM Bell"],
 };
-const INSTRUMENT_OF = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pad: "Prism", pluck: "Driftwood", texture: "Tangle" };
-
-// ---------------------------------------------------------------- measuring
-
-const LIMIT = { drums: -8, bass: -30, keys: -22, lead: -22, pluck: -15, texture: -22, pad: -25 };
-// dB under the limit, since songs play their own (sometimes higher) notes.
-const MARGIN = { drums: 2, bass: 2, keys: 2.5, lead: 2.5, pluck: 2, texture: 2, pad: 2 };
-// The brightest single note may go this far over the limit (a song mixes notes; one alone shouldn't glare).
-const NOTE_SLACK = { keys: 1, lead: 1, pluck: 1, texture: 1, pad: 1 };
-
-function synth(instrument, preset) {
-  const s = new SynthKitCore(wasm, SR, { log: () => {}, isolated: true });
-  s.setInstrument(instrument);
-  s.applyPreset({ format: 1, instrument, name: preset.name || "x", params: preset.params });
-  if (instrument === "Prism") s.setParam("voice.quality", 0);
-  return s;
-}
-function play(s, ons, total) {
-  const L = new Float32Array(total), R = new Float32Array(total);
-  for (let f = 0; f < total; f += 512) {
-    const n = Math.min(512, total - f);
-    for (const [on, note, vel, off] of ons) {
-      if (off >= f && off < f + n) s.noteOff(note, off - f);
-      if (on >= f && on < f + n) s.noteOn(note, vel, on - f);
-    }
-    const [l, r] = s.render(n);
-    L.set(l, f);
-    R.set(r, f);
-  }
-  return [L, R];
-}
-const dry = (s) => { for (const k of ["send.space", "send.echo", "reverb.mix"]) s.setParam(k, 0); };
-
-/** A phrase like the songs play in that part (the level trims are measured on it): [frame, note, vel, off]. */
-function phrase(part, up = 0) {
-  const step = Math.round((SR * 60) / 110 / 4), ons = [];
-  for (let bar = 0; bar < 4; bar++) {
-    const f0 = bar * 16 * step;
-    if (part === "drums") {
-      for (let st = 0; st < 16; st++) {
-        const f = f0 + st * step;
-        if (st % 4 === 0) ons.push([f, DRUM_NOTE.kick, 0.9, f + 4800]);
-        if (st === 4 || st === 12) ons.push([f, DRUM_NOTE.snare, 0.8, f + 4800]);
-        if (st % 2 === 0) ons.push([f, DRUM_NOTE.hat, 0.5, f + 4800]);
-        if (st === 14) ons.push([f, DRUM_NOTE.open, 0.5, f + 4800]);
-      }
-    } else if (part === "pad" || part === "texture") {
-      for (const n of [57, 60, 64]) ons.push([f0, n + up, 0.7, f0 + 16 * step - 1]);
-    } else {
-      const notes = part === "bass" ? [33, 33, 36, 38] : part === "keys" ? [57, 60, 64] : part === "pluck" ? [64, 67, 71, 74] : [69, 72, 76, 74];
-      for (let st = 0; st < 16; st += part === "keys" ? 8 : 4) {
-        const f = f0 + st * step;
-        if (part === "keys") for (const n of notes) ons.push([f, n + up, 0.7, f + 7 * step]);
-        else ons.push([f, notes[(st / 4) % notes.length] + up, 0.8, f + 3 * step]);
-      }
-    }
-  }
-  return { ons, total: 64 * step };
-}
-
-/**
- * Loudness (dB) and the share above 2.5 kHz at the brightest tune a song can
- * give: the worst of the phrase and the phrase an octave up (songs' melodies
- * climb that high; drums and bass stay where they are).
- */
-function loudAndBright(instrument, preset, part) {
-  const out = { hf: -Infinity };
-  const ups = part === "drums" || part === "bass" ? [0] : [0, 12];
-  for (const [bright, up] of [[false, 0], ...ups.map((u) => [true, u])]) {
-    const s = synth(instrument, preset);
-    if (bright) {
-      const base = {};
-      for (const id of KIT_READS[instrument]) base[id] = s.getParam(id);
-      for (const [k, v] of Object.entries(kitParams(instrument, (id) => base[id] ?? 0, { bright: TUNE_MAX, grit: TUNE_MAX, width: TUNE_MAX }))) s.setParam(k, v);
-    }
-    dry(s);
-    const { ons, total } = phrase(part, up);
-    const [L, R] = play(s, ons, total);
-    s.destroy();
-    const a = Math.exp((-2 * Math.PI * 2500) / SR), lp = [0, 0, 0, 0];
-    let all = 0, hi = 0, peak = 0;
-    for (let i = 0; i < total; i++) {
-      let x = (L[i] + R[i]) * 0.5;
-      all += x * x;
-      peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-      for (let k = 0; k < 4; k++) { lp[k] = x + a * (lp[k] - x); x -= lp[k]; }
-      hi += x * x;
-    }
-    if (bright) out.hf = Math.max(out.hf, 10 * Math.log10(Math.max(hi, 1e-15) / Math.max(all, 1e-12)));
-    else { out.db = 10 * Math.log10(Math.max(all / total, 1e-15)); out.peak = peak; }
-  }
-  out.hfNote = part === "drums" || part === "bass" ? -Infinity : sweep(instrument, preset, part);
-  return out;
-}
-
-/**
- * The brightest single note (or chord) across the part's whole range, at the
- * brightest tune: some sounds (a formant filter, a resonant body) peak at
- * particular pitches that a phrase can miss, and a song may sit on one.
- */
-function sweep(instrument, preset, part) {
-  const s = synth(instrument, preset);
-  const base = {};
-  for (const id of KIT_READS[instrument]) base[id] = s.getParam(id);
-  for (const [k, v] of Object.entries(kitParams(instrument, (id) => base[id] ?? 0, { bright: TUNE_MAX, grit: TUNE_MAX, width: TUNE_MAX }))) s.setParam(k, v);
-  dry(s);
-  const chord = part === "keys" || part === "pad" || part === "texture";
-  const [lo, hi] = part === "lead" ? [60, 88] : part === "pluck" ? [55, 86] : [48, 76];
-  const LEN = Math.round(SR * (chord ? 0.9 : 0.5)), roots = [];
-  for (let n = lo; n <= hi; n += 1) roots.push(n);
-  const ons = [];
-  roots.forEach((n, i) => { for (const m of chord ? [n, n + 4, n + 7] : [n]) ons.push([i * LEN, m, 0.8, i * LEN + Math.round(LEN * 0.8)]); });
-  const [L, R] = play(s, ons, roots.length * LEN + SR);
-  s.destroy();
-  let worst = -Infinity;
-  const a = Math.exp((-2 * Math.PI * 2500) / SR);
-  for (let i = 0; i < roots.length; i++) {
-    const lp = [0, 0, 0, 0];
-    let all = 0, hiE = 0;
-    for (let k = i * LEN; k < (i + 1) * LEN; k++) {
-      let x = (L[k] + R[k]) * 0.5;
-      all += x * x;
-      for (let j = 0; j < 4; j++) { lp[j] = x + a * (lp[j] - x); x -= lp[j]; }
-      hiE += x * x;
-    }
-    if (all > 1e-9) worst = Math.max(worst, 10 * Math.log10(Math.max(hiE, 1e-15) / all));
-  }
-  return worst;
-}
-
-// The fingerprint: single notes (or each drum), dry, through 18 log-spaced bands,
-// with the note's level at five moments after it starts.
-const BANDS = Array.from({ length: 19 }, (_, i) => 60 * Math.pow(10000 / 60, i / 18));
-const FP_N = 2048;
-const hann = Float32Array.from({ length: FP_N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / FP_N));
-function spectrum(x, at) {
-  const re = new Float64Array(FP_N), im = new Float64Array(FP_N);
-  for (let i = 0; i < FP_N; i++) re[i] = (x[at + i] || 0) * hann[i];
-  for (let i = 1, j = 0; i < FP_N; i++) { let bit = FP_N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } }
-  for (let len = 2; len <= FP_N; len <<= 1) {
-    const ang = (-2 * Math.PI) / len, wr = Math.cos(ang), wi = Math.sin(ang);
-    for (let i = 0; i < FP_N; i += len) {
-      let cr = 1, ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const a = i + k, b = a + len / 2;
-        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
-        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
-      }
-    }
-  }
-  const bands = new Float64Array(18);
-  for (let k = 1; k < FP_N / 2; k++) {
-    const hz = (k * SR) / FP_N, p = re[k] * re[k] + im[k] * im[k];
-    for (let b = 0; b < 18; b++) if (hz >= BANDS[b] && hz < BANDS[b + 1]) { bands[b] += p; break; }
-  }
-  return bands;
-}
-function fingerprint(instrument, preset, part) {
-  const s = synth(instrument, preset);
-  dry(s);
-  const notes = part === "drums" ? [DRUM_NOTE.kick, DRUM_NOTE.snare, DRUM_NOTE.hat, DRUM_NOTE.open, 41, 45] : part === "bass" ? [33, 40] : part === "lead" ? [69, 76] : part === "pluck" ? [64, 72] : [57, 64];
-  const LEN = Math.round(SR * 1.6), GATE = Math.round(SR * (part === "drums" ? 0.1 : 0.7));
-  const ons = notes.map((n, i) => [i * LEN, n, 0.8, i * LEN + GATE]);
-  const [L, R] = play(s, ons, notes.length * LEN);
-  s.destroy();
-  const x = L.map((v, i) => (v + R[i]) * 0.5);
-  const fp = [];
-  for (let i = 0; i < notes.length; i++) {
-    const t0 = i * LEN;
-    const spec = new Float64Array(18);
-    for (const off of [0.03, 0.15, 0.4]) { const b = spectrum(x, t0 + Math.round(off * SR)); for (let k = 0; k < 18; k++) spec[k] += b[k]; }
-    const tot = spec.reduce((a, b) => a + b, 0) || 1e-12;
-    for (let k = 0; k < 18; k++) fp.push(Math.sqrt(spec[k] / tot) * 2);
-    // Envelope: level at 20, 100, 300, 700 and 1300 ms relative to the loudest, in dB / 30.
-    const lv = [0.02, 0.1, 0.3, 0.7, 1.3].map((t) => { let a = 0; const at = t0 + Math.round(t * SR); for (let k = 0; k < 1024; k++) a += (x[at + k] || 0) ** 2; return a; });
-    const top = Math.max(...lv, 1e-15);
-    for (const v of lv) fp.push(Math.max(-60, 10 * Math.log10(Math.max(v, 1e-15) / top)) / 30);
-  }
-  return fp;
-}
-const distance = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length) * 10;
 
 // ---------------------------------------------------------------- designing
 
@@ -628,10 +409,10 @@ if (!DRY) {
   for (const k of fresh) (presets[k.instrument] ||= []).push({ format: 1, instrument: k.instrument, name: k.name, description: k.description, author: "MusicBeaconXR", family: k.family, part: k.part, from: k.from, params: k.params });
   writeFileSync(path("data/beacon_presets.json"), JSON.stringify({ format: 1, about: "SynthKit presets designed for beacon music (web/tools/design_presets.mjs)", presets }));
   const catalog = {};
-  for (const part of ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]) {
-    catalog[part] = kept.filter((k) => k.part === part).map((k) => [k.name, k.family, k.energy, k.trim, k.factory ? "factory" : "beacon"]);
-  }
-  writeFileSync(path("data/kit_catalog.json"), JSON.stringify(catalog, null, 1));
-  writeFileSync(path("web/src/kitcatalog.js"), `// What songs choose their SynthKit sounds from, per part: [preset name, family,\n// energy it suits, level trim dB, where it lives ("factory": SynthKit's own\n// presets; "beacon": data/beacon_presets.json)]. Written by\n// web/tools/design_presets.mjs, with the app's copy in data/kit_catalog.json.\nexport const KIT_CATALOG = ${JSON.stringify(catalog, null, 1)};\n`);
-  console.log("wrote data/beacon_presets.json, data/kit_catalog.json, web/src/kitcatalog.js");
+  for (const part of PARTS) catalog[part] = kept.filter((k) => k.part === part).map((k) => [k.name, k.family, k.energy, k.trim, k.factory ? "factory" : "beacon"]);
+  // Sounds added since (design_new_sounds.mjs) stay, after these.
+  const now = readLists();
+  for (const [instrument, list] of Object.entries(now.presets)) for (const p of list) if (p.added) (presets[instrument] ||= []).push(p);
+  for (const part of PARTS) catalog[part].push(...now.catalog[part].filter((e) => e[6]));
+  writeLists({ presets, catalog });
 }

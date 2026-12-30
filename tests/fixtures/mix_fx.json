@@ -1,0 +1,3696 @@
+{
+ "cases": [
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "song",
+      "mood": "Drift",
+      "energy": 0.19,
+      "tracks": {
+       "drums": {
+        "level": 0.065,
+        "params": {
+         "kick.tune": 40,
+         "kick.punch": 0.33,
+         "kick.decay": 0.76,
+         "snare.tone": 158,
+         "snare.snap": 0.17,
+         "snare.decay": 0.28,
+         "hat.tone": 5500,
+         "hat.decay": 0.135,
+         "clap.tone": 910,
+         "clap.decay": 0.35,
+         "master.drive": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       },
+       "bass": {
+        "level": 0.233,
+        "params": {
+         "osc.wave": "sine",
+         "osc.detune": 1.5,
+         "sub.wave": "sine",
+         "sub.level": 0.49,
+         "osc.octave": "16'",
+         "filter.cutoff": 1141,
+         "filter.emphasis": 0.3,
+         "fenv.amount": 410,
+         "fenv.decay": 0.49,
+         "aenv.attack": 0.018,
+         "aenv.release": 0.32,
+         "glide": 0,
+         "drive": 0,
+         "reverb.send": 0.14,
+         "delay.send": 0.04
+        }
+       },
+       "keys": {
+        "level": 0.322,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.octave": 1,
+         "osc.detune": 20.5,
+         "filter.cutoff": 1807,
+         "filter.resonance": 1,
+         "fenv.amount": 0,
+         "fenv.decay": 1.08,
+         "aenv.attack": 1.509,
+         "aenv.release": 2.04,
+         "glide": 0,
+         "chorus.mix": 0.63,
+         "reverb.send": 0.62,
+         "delay.send": 0,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.365,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.semis": 7,
+         "osc2.level": 0.48,
+         "filter.cutoff": 5623,
+         "filter.resonance": 0.2,
+         "fenv.amount": 0.4,
+         "vibrato.rate": 5,
+         "vibrato.depth": 18,
+         "portamento": 0.08,
+         "aenv.attack": 0.029,
+         "aenv.release": 0.58,
+         "drive": 0,
+         "delay.send": 0.6,
+         "reverb.send": 0.57
+        }
+       },
+       "pluck": {
+        "level": 0.59,
+        "params": {
+         "model": "bell",
+         "brightness": 0.99,
+         "decay": 2.8,
+         "body.cutoff": 8270,
+         "body.resonance": 0.5,
+         "click": 0.02,
+         "reverb.send": 0.64,
+         "delay.send": 0.26
+        }
+       },
+       "texture": {
+        "level": 0.082,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 2,
+         "fm.index": 2.1,
+         "ratio2": 3,
+         "fm2.index": 0,
+         "lfo.rate": 0.22,
+         "lfo.depth": 0.56,
+         "filter.cutoff": 1553,
+         "filter.resonance": 1.5,
+         "aenv.attack": 0.38,
+         "aenv.release": 1.79,
+         "glide": 0,
+         "reverb.send": 0.58,
+         "delay.send": 0.05
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.065,
+     "params": {
+      "kick.tune": 40,
+      "kick.punch": 0.33,
+      "kick.decay": 0.76,
+      "snare.tone": 158,
+      "snare.snap": 0.17,
+      "snare.decay": 0.28,
+      "hat.tone": 5499.999999999999,
+      "hat.decay": 0.135,
+      "clap.tone": 909.9999999999999,
+      "clap.decay": 0.35,
+      "master.drive": 0,
+      "reverb.send": 0.47,
+      "delay.send": 0.31
+     }
+    },
+    "bass": {
+     "gain": 0.233,
+     "params": {
+      "osc.wave": "sine",
+      "osc.detune": 1.5,
+      "sub.wave": "sine",
+      "sub.level": 0.49,
+      "osc.octave": "16'",
+      "filter.cutoff": 1141.0000000000002,
+      "filter.emphasis": 0.3,
+      "fenv.amount": 410.0000000000001,
+      "fenv.decay": 0.49,
+      "aenv.attack": 0.018,
+      "aenv.release": 0.32,
+      "glide": 0,
+      "drive": 0,
+      "reverb.send": 0.14,
+      "delay.send": 0.04
+     }
+    },
+    "keys": {
+     "gain": 0.322,
+     "params": {
+      "osc.wave": "triangle",
+      "osc2.wave": "sine",
+      "osc2.octave": 1,
+      "osc.detune": 20.5,
+      "filter.cutoff": 1807.0000000000002,
+      "filter.resonance": 1,
+      "fenv.amount": 0,
+      "fenv.decay": 1.08,
+      "aenv.attack": 1.509,
+      "aenv.release": 2.04,
+      "glide": 0,
+      "chorus.mix": 0.63,
+      "reverb.send": 0.62,
+      "delay.send": 0,
+      "voicing": 4,
+      "octave": 4
+     }
+    },
+    "lead": {
+     "gain": 0.365,
+     "params": {
+      "osc.wave": "triangle",
+      "osc2.wave": "sine",
+      "osc2.semis": 7,
+      "osc2.level": 0.48,
+      "filter.cutoff": 5623.000000000004,
+      "filter.resonance": 0.2,
+      "fenv.amount": 0.4,
+      "vibrato.rate": 5,
+      "vibrato.depth": 18,
+      "portamento": 0.08,
+      "aenv.attack": 0.029,
+      "aenv.release": 0.58,
+      "drive": 0,
+      "delay.send": 0.6,
+      "reverb.send": 0.57
+     }
+    },
+    "pluck": {
+     "gain": 0.59,
+     "params": {
+      "model": "bell",
+      "brightness": 0.99,
+      "decay": 2.8,
+      "body.cutoff": 8269.999999999993,
+      "body.resonance": 0.5,
+      "click": 0.02,
+      "reverb.send": 0.64,
+      "delay.send": 0.26
+     }
+    },
+    "texture": {
+     "gain": 0.082,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 2,
+      "fm.index": 2.1,
+      "ratio2": 3,
+      "fm2.index": 0,
+      "lfo.rate": 0.22,
+      "lfo.depth": 0.56,
+      "filter.cutoff": 1552.9999999999998,
+      "filter.resonance": 1.5,
+      "aenv.attack": 0.38,
+      "aenv.release": 1.79,
+      "glide": 0,
+      "reverb.send": 0.58,
+      "delay.send": 0.05
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0,
+    "reverb.time": 2,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0.16449999999999998,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.155,
+    "part2.echo": 0,
+    "part2.duck": 1,
+    "part3.reverb": 0.1425,
+    "part3.echo": 0.3,
+    "part3.duck": 1,
+    "part4.reverb": 0.16,
+    "part4.echo": 0.13,
+    "part4.duck": 1,
+    "part5.reverb": 0.145,
+    "part5.echo": 0.025,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "tracks": {
+       "drums": {
+        "level": 0.131,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.131,
+     "params": {
+      "kick.tune": 55.000000000000014,
+      "kick.punch": 0.18,
+      "kick.decay": 0.42,
+      "snare.tone": 240.99999999999994,
+      "snare.snap": 0.9,
+      "snare.decay": 0.25,
+      "hat.tone": 8050.000000000004,
+      "hat.decay": 0.07,
+      "clap.tone": 2110.000000000001,
+      "clap.decay": 0.25,
+      "master.drive": 0,
+      "reverb.send": 0.4,
+      "delay.send": 0.06
+     }
+    },
+    "bass": {
+     "gain": 0.178,
+     "params": {
+      "osc.wave": "triangle",
+      "osc.detune": 18.999999999999996,
+      "sub.wave": "sine",
+      "sub.level": 0.5,
+      "osc.octave": "16'",
+      "filter.cutoff": 738.9999999999998,
+      "filter.emphasis": 2.4,
+      "fenv.amount": 1079.9999999999995,
+      "fenv.decay": 0.47,
+      "aenv.attack": 0.015,
+      "aenv.release": 0.22,
+      "glide": 0.1,
+      "drive": 0.04,
+      "reverb.send": 0.18,
+      "delay.send": 0.11
+     }
+    },
+    "keys": {
+     "gain": 0.26,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0,
+      "osc.detune": 20.5,
+      "filter.cutoff": 707.9999999999999,
+      "filter.resonance": 0.7,
+      "fenv.amount": 0.9,
+      "fenv.decay": 0.66,
+      "aenv.attack": 0.042,
+      "aenv.release": 0.55,
+      "glide": 0,
+      "chorus.mix": 0.86,
+      "reverb.send": 0.33,
+      "delay.send": 0.07,
+      "voicing": 3,
+      "octave": 3
+     }
+    },
+    "lead": {
+     "gain": 0.465,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 12,
+      "osc2.level": 0.33,
+      "filter.cutoff": 2261,
+      "filter.resonance": 3.2,
+      "fenv.amount": 0.7,
+      "vibrato.rate": 5.8,
+      "vibrato.depth": 12,
+      "portamento": 0.02,
+      "aenv.attack": 0.019,
+      "aenv.release": 0.2,
+      "drive": 0.21,
+      "delay.send": 0.19,
+      "reverb.send": 0.37
+     }
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {
+      "model": "glass",
+      "brightness": 0.86,
+      "decay": 0.9,
+      "body.cutoff": 8629.999999999993,
+      "body.resonance": 4.1,
+      "click": 0.24,
+      "reverb.send": 0.61,
+      "delay.send": 0.45
+     }
+    },
+    "texture": {
+     "gain": 0,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 1.5,
+      "fm.index": 6.2,
+      "ratio2": 4.5,
+      "fm2.index": 2.4,
+      "lfo.rate": 0.17,
+      "lfo.depth": 0.73,
+      "filter.cutoff": 1884.0000000000002,
+      "filter.resonance": 1.7,
+      "aenv.attack": 1.15,
+      "aenv.release": 2.71,
+      "glide": 0,
+      "reverb.send": 0.68,
+      "delay.send": 0
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 3,
+    "reverb.time": 1,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0.13999999999999999,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.0825,
+    "part2.echo": 0.035,
+    "part2.duck": 1,
+    "part3.reverb": 0.0925,
+    "part3.echo": 0.095,
+    "part3.duck": 1,
+    "part4.reverb": 0.1525,
+    "part4.echo": 0.225,
+    "part4.duck": 1,
+    "part5.reverb": 0.17,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "journey",
+      "mood": "Pulse",
+      "energy": 0.78,
+      "tracks": {
+       "drums": {
+        "level": 0.14,
+        "params": {
+         "kick.tune": 88,
+         "kick.punch": 0.93,
+         "kick.decay": 0.13,
+         "snare.tone": 388,
+         "snare.snap": 0.56,
+         "snare.decay": 0.095,
+         "hat.tone": 14000,
+         "hat.decay": 0.02,
+         "clap.tone": 2890,
+         "clap.decay": 0.05,
+         "master.drive": 0.31,
+         "reverb.send": 0,
+         "delay.send": 0.28
+        }
+       },
+       "bass": {
+        "level": 0.259,
+        "params": {
+         "osc.wave": "square",
+         "osc.detune": 6,
+         "sub.wave": "square",
+         "sub.level": 0.33,
+         "osc.octave": "16'",
+         "filter.cutoff": 324,
+         "filter.emphasis": 5.5,
+         "fenv.amount": 3080,
+         "fenv.decay": 0.18,
+         "aenv.attack": 0.003,
+         "aenv.release": 0.17,
+         "glide": 0,
+         "drive": 0.18,
+         "reverb.send": 0.1,
+         "delay.send": 0
+        }
+       },
+       "keys": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 2.5,
+         "filter.cutoff": 1198,
+         "filter.resonance": 0.4,
+         "fenv.amount": 1.4,
+         "fenv.decay": 0.05,
+         "aenv.attack": 0.005,
+         "aenv.release": 0.33,
+         "glide": 0,
+         "chorus.mix": 0.61,
+         "reverb.send": 0.22,
+         "delay.send": 0.02,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.09,
+         "filter.cutoff": 5537,
+         "filter.resonance": 6.1,
+         "fenv.amount": 2.7,
+         "vibrato.rate": 3.7,
+         "vibrato.depth": 41,
+         "portamento": 0.03,
+         "aenv.attack": 0.001,
+         "aenv.release": 0.13,
+         "drive": 0.22,
+         "delay.send": 0.25,
+         "reverb.send": 0.08
+        }
+       },
+       "pluck": {
+        "level": 0.49,
+        "params": {
+         "model": "steel",
+         "brightness": 0.87,
+         "decay": 2.65,
+         "body.cutoff": 8230,
+         "body.resonance": 4.8,
+         "click": 0,
+         "reverb.send": 0.22,
+         "delay.send": 0
+        }
+       },
+       "texture": {
+        "level": 0.143,
+        "params": {
+         "car.wave": "sawtooth",
+         "ratio": 2.5,
+         "fm.index": 3.7,
+         "ratio2": 6,
+         "fm2.index": 2.9,
+         "lfo.rate": 0.23,
+         "lfo.depth": 0.64,
+         "filter.cutoff": 3502,
+         "filter.resonance": 4.9,
+         "aenv.attack": 0.3,
+         "aenv.release": 1.71,
+         "glide": 1.2,
+         "reverb.send": 0.49,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.14,
+     "params": {
+      "kick.tune": 88.00000000000003,
+      "kick.punch": 0.93,
+      "kick.decay": 0.13,
+      "snare.tone": 388.00000000000006,
+      "snare.snap": 0.56,
+      "snare.decay": 0.095,
+      "hat.tone": 14000,
+      "hat.decay": 0.02,
+      "clap.tone": 2890.000000000001,
+      "clap.decay": 0.05,
+      "master.drive": 0.31,
+      "reverb.send": 0,
+      "delay.send": 0.28
+     }
+    },
+    "bass": {
+     "gain": 0.259,
+     "params": {
+      "osc.wave": "square",
+      "osc.detune": 6,
+      "sub.wave": "square",
+      "sub.level": 0.33,
+      "osc.octave": "16'",
+      "filter.cutoff": 323.9999999999999,
+      "filter.emphasis": 5.5,
+      "fenv.amount": 3079.999999999999,
+      "fenv.decay": 0.18,
+      "aenv.attack": 0.003,
+      "aenv.release": 0.17,
+      "glide": 0,
+      "drive": 0.18,
+      "reverb.send": 0.1,
+      "delay.send": 0
+     }
+    },
+    "keys": {
+     "gain": 0,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0,
+      "osc.detune": 2.5,
+      "filter.cutoff": 1198,
+      "filter.resonance": 0.4,
+      "fenv.amount": 1.4,
+      "fenv.decay": 0.05,
+      "aenv.attack": 0.005,
+      "aenv.release": 0.33,
+      "glide": 0,
+      "chorus.mix": 0.61,
+      "reverb.send": 0.22,
+      "delay.send": 0.02,
+      "voicing": 3,
+      "octave": 3
+     }
+    },
+    "lead": {
+     "gain": 0,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 12,
+      "osc2.level": 0.09,
+      "filter.cutoff": 5537.000000000003,
+      "filter.resonance": 6.1,
+      "fenv.amount": 2.7,
+      "vibrato.rate": 3.7000000000000006,
+      "vibrato.depth": 41,
+      "portamento": 0.03,
+      "aenv.attack": 0.001,
+      "aenv.release": 0.13,
+      "drive": 0.22,
+      "delay.send": 0.25,
+      "reverb.send": 0.08
+     }
+    },
+    "pluck": {
+     "gain": 0.49,
+     "params": {
+      "model": "steel",
+      "brightness": 0.87,
+      "decay": 2.65,
+      "body.cutoff": 8229.999999999995,
+      "body.resonance": 4.8,
+      "click": 0,
+      "reverb.send": 0.22,
+      "delay.send": 0
+     }
+    },
+    "texture": {
+     "gain": 0.143,
+     "params": {
+      "car.wave": "sawtooth",
+      "ratio": 2.5,
+      "fm.index": 3.7,
+      "ratio2": 6,
+      "fm2.index": 2.9,
+      "lfo.rate": 0.23,
+      "lfo.depth": 0.64,
+      "filter.cutoff": 3501.9999999999977,
+      "filter.resonance": 4.9,
+      "aenv.attack": 0.3,
+      "aenv.release": 1.71,
+      "glide": 1.2,
+      "reverb.send": 0.49,
+      "delay.send": 0
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 2.5,
+    "reverb.time": 2.5,
+    "echo.time": 2,
+    "echo.feedback": 0.35,
+    "part0.reverb": 0,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.055,
+    "part2.echo": 0.01,
+    "part2.duck": 1,
+    "part3.reverb": 0.02,
+    "part3.echo": 0.125,
+    "part3.duck": 1,
+    "part4.reverb": 0.055,
+    "part4.echo": 0,
+    "part4.duck": 1,
+    "part5.reverb": 0.1225,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "ambient",
+      "mood": "Rush",
+      "energy": 0.92,
+      "tracks": {
+       "drums": {
+        "level": 0.054,
+        "params": {
+         "kick.tune": 67,
+         "kick.punch": 0.95,
+         "kick.decay": 0.41,
+         "snare.tone": 290,
+         "snare.snap": 0.78,
+         "snare.decay": 0.135,
+         "hat.tone": 4500,
+         "hat.decay": 0.03,
+         "clap.tone": 2590,
+         "clap.decay": 0.055,
+         "master.drive": 0.41,
+         "reverb.send": 0.1,
+         "delay.send": 0
+        }
+       },
+       "bass": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc.detune": 3.5,
+         "sub.wave": "square",
+         "sub.level": 0.69,
+         "osc.octave": "16'",
+         "filter.cutoff": 779,
+         "filter.emphasis": 2.2,
+         "fenv.amount": 970,
+         "fenv.decay": 0.09,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.05,
+         "glide": 0,
+         "drive": 0.17,
+         "reverb.send": 0,
+         "delay.send": 0.07
+        }
+       },
+       "keys": {
+        "level": 0.282,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "square",
+         "osc2.octave": 0,
+         "osc.detune": 4.5,
+         "filter.cutoff": 867,
+         "filter.resonance": 2.7,
+         "fenv.amount": 2.85,
+         "fenv.decay": 0.17,
+         "aenv.attack": 0.003,
+         "aenv.release": 0.21,
+         "glide": 0,
+         "chorus.mix": 0.37,
+         "reverb.send": 0.19,
+         "delay.send": 0.32,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.344,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "square",
+         "osc2.semis": 12,
+         "osc2.level": 0.41,
+         "filter.cutoff": 10296,
+         "filter.resonance": 0,
+         "fenv.amount": 0.25,
+         "vibrato.rate": 5.3,
+         "vibrato.depth": 0,
+         "portamento": 0,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.03,
+         "drive": 0.07,
+         "delay.send": 0.23,
+         "reverb.send": 0.09
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "marimba",
+         "brightness": 0.35,
+         "decay": 0.55,
+         "body.cutoff": 2580,
+         "body.resonance": 4.1,
+         "click": 0.5,
+         "reverb.send": 0.16,
+         "delay.send": 0.03
+        }
+       },
+       "texture": {
+        "level": 0.117,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 4,
+         "fm.index": 1,
+         "ratio2": 8,
+         "fm2.index": 0.5,
+         "lfo.rate": 2.73,
+         "lfo.depth": 0.58,
+         "filter.cutoff": 5608,
+         "filter.resonance": 0.9,
+         "aenv.attack": 0.05,
+         "aenv.release": 1.32,
+         "glide": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.054,
+     "params": {
+      "kick.tune": 66.99999999999997,
+      "kick.punch": 0.95,
+      "kick.decay": 0.41,
+      "snare.tone": 290,
+      "snare.snap": 0.78,
+      "snare.decay": 0.135,
+      "hat.tone": 4500.000000000002,
+      "hat.decay": 0.03,
+      "clap.tone": 2589.9999999999995,
+      "clap.decay": 0.055,
+      "master.drive": 0.41,
+      "reverb.send": 0.1,
+      "delay.send": 0
+     }
+    },
+    "bass": {
+     "gain": 0,
+     "params": {
+      "osc.wave": "square",
+      "osc.detune": 3.5,
+      "sub.wave": "square",
+      "sub.level": 0.69,
+      "osc.octave": "16'",
+      "filter.cutoff": 779,
+      "filter.emphasis": 2.2,
+      "fenv.amount": 970.0000000000002,
+      "fenv.decay": 0.09,
+      "aenv.attack": 0.004,
+      "aenv.release": 0.05,
+      "glide": 0,
+      "drive": 0.17,
+      "reverb.send": 0,
+      "delay.send": 0.07
+     }
+    },
+    "keys": {
+     "gain": 0.282,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "square",
+      "osc2.octave": 0,
+      "osc.detune": 4.5,
+      "filter.cutoff": 866.9999999999997,
+      "filter.resonance": 2.7,
+      "fenv.amount": 2.85,
+      "fenv.decay": 0.17,
+      "aenv.attack": 0.003,
+      "aenv.release": 0.21,
+      "glide": 0,
+      "chorus.mix": 0.37,
+      "reverb.send": 0.19,
+      "delay.send": 0.32,
+      "voicing": 4,
+      "octave": 4
+     }
+    },
+    "lead": {
+     "gain": 0.344,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "square",
+      "osc2.semis": 12,
+      "osc2.level": 0.41,
+      "filter.cutoff": 10296.000000000005,
+      "filter.resonance": 0,
+      "fenv.amount": 0.25,
+      "vibrato.rate": 5.3,
+      "vibrato.depth": 0,
+      "portamento": 0,
+      "aenv.attack": 0.004,
+      "aenv.release": 0.03,
+      "drive": 0.07,
+      "delay.send": 0.23,
+      "reverb.send": 0.09
+     }
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {
+      "model": "marimba",
+      "brightness": 0.35,
+      "decay": 0.55,
+      "body.cutoff": 2580.0000000000005,
+      "body.resonance": 4.1,
+      "click": 0.5,
+      "reverb.send": 0.16,
+      "delay.send": 0.03
+     }
+    },
+    "texture": {
+     "gain": 0.117,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 4,
+      "fm.index": 1,
+      "ratio2": 8,
+      "fm2.index": 0.5,
+      "lfo.rate": 2.73,
+      "lfo.depth": 0.58,
+      "filter.cutoff": 5608.000000000002,
+      "filter.resonance": 0.9,
+      "aenv.attack": 0.05,
+      "aenv.release": 1.32,
+      "glide": 0,
+      "reverb.send": 0.47,
+      "delay.send": 0.31
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0,
+    "reverb.time": 5,
+    "echo.time": 4,
+    "echo.feedback": 0.35,
+    "part0.reverb": 0.034999999999999996,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.0475,
+    "part2.echo": 0.16,
+    "part2.duck": 1,
+    "part3.reverb": 0.0225,
+    "part3.echo": 0.115,
+    "part3.duck": 1,
+    "part4.reverb": 0.04,
+    "part4.echo": 0.015,
+    "part4.duck": 1,
+    "part5.reverb": 0.1175,
+    "part5.echo": 0.155,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 0.6,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "tracks": {
+       "drums": {
+        "level": 0.131,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "s1",
+     "w": 0.3,
+     "song": {
+      "family": "ambient",
+      "mood": "Rush",
+      "energy": 0.92,
+      "tracks": {
+       "drums": {
+        "level": 0.054,
+        "params": {
+         "kick.tune": 67,
+         "kick.punch": 0.95,
+         "kick.decay": 0.41,
+         "snare.tone": 290,
+         "snare.snap": 0.78,
+         "snare.decay": 0.135,
+         "hat.tone": 4500,
+         "hat.decay": 0.03,
+         "clap.tone": 2590,
+         "clap.decay": 0.055,
+         "master.drive": 0.41,
+         "reverb.send": 0.1,
+         "delay.send": 0
+        }
+       },
+       "bass": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc.detune": 3.5,
+         "sub.wave": "square",
+         "sub.level": 0.69,
+         "osc.octave": "16'",
+         "filter.cutoff": 779,
+         "filter.emphasis": 2.2,
+         "fenv.amount": 970,
+         "fenv.decay": 0.09,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.05,
+         "glide": 0,
+         "drive": 0.17,
+         "reverb.send": 0,
+         "delay.send": 0.07
+        }
+       },
+       "keys": {
+        "level": 0.282,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "square",
+         "osc2.octave": 0,
+         "osc.detune": 4.5,
+         "filter.cutoff": 867,
+         "filter.resonance": 2.7,
+         "fenv.amount": 2.85,
+         "fenv.decay": 0.17,
+         "aenv.attack": 0.003,
+         "aenv.release": 0.21,
+         "glide": 0,
+         "chorus.mix": 0.37,
+         "reverb.send": 0.19,
+         "delay.send": 0.32,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.344,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "square",
+         "osc2.semis": 12,
+         "osc2.level": 0.41,
+         "filter.cutoff": 10296,
+         "filter.resonance": 0,
+         "fenv.amount": 0.25,
+         "vibrato.rate": 5.3,
+         "vibrato.depth": 0,
+         "portamento": 0,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.03,
+         "drive": 0.07,
+         "delay.send": 0.23,
+         "reverb.send": 0.09
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "marimba",
+         "brightness": 0.35,
+         "decay": 0.55,
+         "body.cutoff": 2580,
+         "body.resonance": 4.1,
+         "click": 0.5,
+         "reverb.send": 0.16,
+         "delay.send": 0.03
+        }
+       },
+       "texture": {
+        "level": 0.117,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 4,
+         "fm.index": 1,
+         "ratio2": 8,
+         "fm2.index": 0.5,
+         "lfo.rate": 2.73,
+         "lfo.depth": 0.58,
+         "filter.cutoff": 5608,
+         "filter.resonance": 0.9,
+         "aenv.attack": 0.05,
+         "aenv.release": 1.32,
+         "glide": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "w": 0.1,
+     "song": {
+      "family": "song",
+      "mood": "Drift",
+      "energy": 0.19,
+      "tracks": {
+       "drums": {
+        "level": 0.065,
+        "params": {
+         "kick.tune": 40,
+         "kick.punch": 0.33,
+         "kick.decay": 0.76,
+         "snare.tone": 158,
+         "snare.snap": 0.17,
+         "snare.decay": 0.28,
+         "hat.tone": 5500,
+         "hat.decay": 0.135,
+         "clap.tone": 910,
+         "clap.decay": 0.35,
+         "master.drive": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       },
+       "bass": {
+        "level": 0.233,
+        "params": {
+         "osc.wave": "sine",
+         "osc.detune": 1.5,
+         "sub.wave": "sine",
+         "sub.level": 0.49,
+         "osc.octave": "16'",
+         "filter.cutoff": 1141,
+         "filter.emphasis": 0.3,
+         "fenv.amount": 410,
+         "fenv.decay": 0.49,
+         "aenv.attack": 0.018,
+         "aenv.release": 0.32,
+         "glide": 0,
+         "drive": 0,
+         "reverb.send": 0.14,
+         "delay.send": 0.04
+        }
+       },
+       "keys": {
+        "level": 0.322,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.octave": 1,
+         "osc.detune": 20.5,
+         "filter.cutoff": 1807,
+         "filter.resonance": 1,
+         "fenv.amount": 0,
+         "fenv.decay": 1.08,
+         "aenv.attack": 1.509,
+         "aenv.release": 2.04,
+         "glide": 0,
+         "chorus.mix": 0.63,
+         "reverb.send": 0.62,
+         "delay.send": 0,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.365,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.semis": 7,
+         "osc2.level": 0.48,
+         "filter.cutoff": 5623,
+         "filter.resonance": 0.2,
+         "fenv.amount": 0.4,
+         "vibrato.rate": 5,
+         "vibrato.depth": 18,
+         "portamento": 0.08,
+         "aenv.attack": 0.029,
+         "aenv.release": 0.58,
+         "drive": 0,
+         "delay.send": 0.6,
+         "reverb.send": 0.57
+        }
+       },
+       "pluck": {
+        "level": 0.59,
+        "params": {
+         "model": "bell",
+         "brightness": 0.99,
+         "decay": 2.8,
+         "body.cutoff": 8270,
+         "body.resonance": 0.5,
+         "click": 0.02,
+         "reverb.send": 0.64,
+         "delay.send": 0.26
+        }
+       },
+       "texture": {
+        "level": 0.082,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 2,
+         "fm.index": 2.1,
+         "ratio2": 3,
+         "fm2.index": 0,
+         "lfo.rate": 0.22,
+         "lfo.depth": 0.56,
+         "filter.cutoff": 1553,
+         "filter.resonance": 1.5,
+         "aenv.attack": 0.38,
+         "aenv.release": 1.79,
+         "glide": 0,
+         "reverb.send": 0.58,
+         "delay.send": 0.05
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.1013,
+     "params": {
+      "kick.tune": 55.615462000055665,
+      "kick.punch": 0.31276406712734456,
+      "kick.decay": 0.4402171767028628,
+      "snare.tone": 241.60515767218064,
+      "snare.snap": 0.8339684106614019,
+      "snare.decay": 0.23353405725567622,
+      "hat.tone": 7157.92805174439,
+      "hat.decay": 0.06777393879565648,
+      "clap.tone": 2065.771082157391,
+      "clap.decay": 0.22523198420533072,
+      "master.drive": 0.06556762092793682,
+      "reverb.send": 0.35651530108588353,
+      "delay.send": 0.0664461994076999
+     }
+    },
+    "bass": {
+     "gain": 0.1301,
+     "params": {
+      "osc.wave": "triangle",
+      "osc.detune": 12.057978029727817,
+      "sub.wave": "sine",
+      "sub.level": 0.49820906994619524,
+      "osc.octave": "16'",
+      "filter.cutoff": 798.7828996524433,
+      "filter.emphasis": 2.023904688700999,
+      "fenv.amount": 908.0088717377696,
+      "fenv.decay": 0.4735818601076095,
+      "aenv.attack": 0.01553727901614143,
+      "aenv.release": 0.23790930053804765,
+      "glide": 0.08209069946195235,
+      "drive": 0.03283627978478094,
+      "reverb.send": 0.17283627978478094,
+      "delay.send": 0.09746348962336664
+     }
+    },
+    "keys": {
+     "gain": 0.2728,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0.11803519061583578,
+      "osc.detune": 12.809400222407305,
+      "filter.cutoff": 842.0747528052004,
+      "filter.resonance": 1.3556451612903229,
+      "fenv.amount": 1.3984970674486805,
+      "fenv.decay": 0.557617302052786,
+      "aenv.attack": 0.20306304985337245,
+      "aenv.release": 0.6204325513196481,
+      "glide": 0,
+      "chorus.mix": 0.6808944281524927,
+      "reverb.send": 0.3208137829912024,
+      "delay.send": 0.139266862170088,
+      "voicing": 3.4281524926686218,
+      "octave": 3.4281524926686218
+     }
+    },
+    "lead": {
+     "gain": 0.41869999999999996,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 11.564127059947458,
+      "osc2.level": 0.3627943635060903,
+      "filter.cutoff": 3556.848800374071,
+      "filter.resonance": 2.1497492237879148,
+      "fenv.amount": 0.5172458830161839,
+      "vibrato.rate": 5.599623008550511,
+      "vibrato.depth": 9.565321232385957,
+      "portamento": 0.02030093145450203,
+      "aenv.attack": 0.01617458801050872,
+      "aenv.release": 0.19122522092190108,
+      "drive": 0.15718652973489372,
+      "delay.send": 0.23560066873656552,
+      "reverb.send": 0.3184213040363028
+     }
+    },
+    "pluck": {
+     "gain": 0.059,
+     "params": {
+      "model": "bell",
+      "brightness": 0.99,
+      "decay": 2.8,
+      "body.cutoff": 8269.999999999993,
+      "body.resonance": 0.5,
+      "click": 0.02,
+      "reverb.send": 0.64,
+      "delay.send": 0.26
+     }
+    },
+    "texture": {
+     "gain": 0.0433,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 3.6212471131639723,
+      "fm.index": 1.2083140877598153,
+      "ratio2": 7.053117782909931,
+      "fm2.index": 0.4053117782909931,
+      "lfo.rate": 1.69447069451508,
+      "lfo.depth": 0.5762124711316398,
+      "filter.cutoff": 4397.489169814631,
+      "filter.resonance": 1.0136258660508084,
+      "aenv.attack": 0.11249422632794459,
+      "aenv.release": 1.4090069284064668,
+      "glide": 0,
+      "reverb.send": 0.4908314087759815,
+      "delay.send": 0.2607621247113164
+     }
+    }
+   },
+   "sampled": {
+    "keys": true,
+    "pad": true
+   },
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 1.8,
+    "reverb.time": 1.7369767322196867,
+    "echo.time": 2,
+    "echo.feedback": 0.315,
+    "part0.reverb": 0.12478035538005923,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.19248826979472142,
+    "part2.echo": 0.08356011730205279,
+    "part2.duck": 1,
+    "part3.reverb": 0.0796053260090757,
+    "part3.echo": 0.11780033436828276,
+    "part3.duck": 1,
+    "part4.reverb": 0.16,
+    "part4.echo": 0.13,
+    "part4.duck": 1,
+    "part5.reverb": 0.12270785219399538,
+    "part5.echo": 0.1303810623556582,
+    "part5.duck": 1,
+    "part6.reverb": 0.24,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 0.3,
+     "song": {
+      "family": "journey",
+      "mood": "Pulse",
+      "energy": 0.78,
+      "tracks": {
+       "drums": {
+        "level": 0.14,
+        "params": {
+         "kick.tune": 88,
+         "kick.punch": 0.93,
+         "kick.decay": 0.13,
+         "snare.tone": 388,
+         "snare.snap": 0.56,
+         "snare.decay": 0.095,
+         "hat.tone": 14000,
+         "hat.decay": 0.02,
+         "clap.tone": 2890,
+         "clap.decay": 0.05,
+         "master.drive": 0.31,
+         "reverb.send": 0,
+         "delay.send": 0.28
+        }
+       },
+       "bass": {
+        "level": 0.259,
+        "params": {
+         "osc.wave": "square",
+         "osc.detune": 6,
+         "sub.wave": "square",
+         "sub.level": 0.33,
+         "osc.octave": "16'",
+         "filter.cutoff": 324,
+         "filter.emphasis": 5.5,
+         "fenv.amount": 3080,
+         "fenv.decay": 0.18,
+         "aenv.attack": 0.003,
+         "aenv.release": 0.17,
+         "glide": 0,
+         "drive": 0.18,
+         "reverb.send": 0.1,
+         "delay.send": 0
+        }
+       },
+       "keys": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 2.5,
+         "filter.cutoff": 1198,
+         "filter.resonance": 0.4,
+         "fenv.amount": 1.4,
+         "fenv.decay": 0.05,
+         "aenv.attack": 0.005,
+         "aenv.release": 0.33,
+         "glide": 0,
+         "chorus.mix": 0.61,
+         "reverb.send": 0.22,
+         "delay.send": 0.02,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.09,
+         "filter.cutoff": 5537,
+         "filter.resonance": 6.1,
+         "fenv.amount": 2.7,
+         "vibrato.rate": 3.7,
+         "vibrato.depth": 41,
+         "portamento": 0.03,
+         "aenv.attack": 0.001,
+         "aenv.release": 0.13,
+         "drive": 0.22,
+         "delay.send": 0.25,
+         "reverb.send": 0.08
+        }
+       },
+       "pluck": {
+        "level": 0.49,
+        "params": {
+         "model": "steel",
+         "brightness": 0.87,
+         "decay": 2.65,
+         "body.cutoff": 8230,
+         "body.resonance": 4.8,
+         "click": 0,
+         "reverb.send": 0.22,
+         "delay.send": 0
+        }
+       },
+       "texture": {
+        "level": 0.143,
+        "params": {
+         "car.wave": "sawtooth",
+         "ratio": 2.5,
+         "fm.index": 3.7,
+         "ratio2": 6,
+         "fm2.index": 2.9,
+         "lfo.rate": 0.23,
+         "lfo.depth": 0.64,
+         "filter.cutoff": 3502,
+         "filter.resonance": 4.9,
+         "aenv.attack": 0.3,
+         "aenv.release": 1.71,
+         "glide": 1.2,
+         "reverb.send": 0.49,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "s1",
+     "w": 0.2,
+     "song": {
+      "family": "ambient",
+      "mood": "Rush",
+      "energy": 0.92,
+      "tracks": {
+       "drums": {
+        "level": 0.054,
+        "params": {
+         "kick.tune": 67,
+         "kick.punch": 0.95,
+         "kick.decay": 0.41,
+         "snare.tone": 290,
+         "snare.snap": 0.78,
+         "snare.decay": 0.135,
+         "hat.tone": 4500,
+         "hat.decay": 0.03,
+         "clap.tone": 2590,
+         "clap.decay": 0.055,
+         "master.drive": 0.41,
+         "reverb.send": 0.1,
+         "delay.send": 0
+        }
+       },
+       "bass": {
+        "level": 0,
+        "params": {
+         "osc.wave": "square",
+         "osc.detune": 3.5,
+         "sub.wave": "square",
+         "sub.level": 0.69,
+         "osc.octave": "16'",
+         "filter.cutoff": 779,
+         "filter.emphasis": 2.2,
+         "fenv.amount": 970,
+         "fenv.decay": 0.09,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.05,
+         "glide": 0,
+         "drive": 0.17,
+         "reverb.send": 0,
+         "delay.send": 0.07
+        }
+       },
+       "keys": {
+        "level": 0.282,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "square",
+         "osc2.octave": 0,
+         "osc.detune": 4.5,
+         "filter.cutoff": 867,
+         "filter.resonance": 2.7,
+         "fenv.amount": 2.85,
+         "fenv.decay": 0.17,
+         "aenv.attack": 0.003,
+         "aenv.release": 0.21,
+         "glide": 0,
+         "chorus.mix": 0.37,
+         "reverb.send": 0.19,
+         "delay.send": 0.32,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.344,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "square",
+         "osc2.semis": 12,
+         "osc2.level": 0.41,
+         "filter.cutoff": 10296,
+         "filter.resonance": 0,
+         "fenv.amount": 0.25,
+         "vibrato.rate": 5.3,
+         "vibrato.depth": 0,
+         "portamento": 0,
+         "aenv.attack": 0.004,
+         "aenv.release": 0.03,
+         "drive": 0.07,
+         "delay.send": 0.23,
+         "reverb.send": 0.09
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "marimba",
+         "brightness": 0.35,
+         "decay": 0.55,
+         "body.cutoff": 2580,
+         "body.resonance": 4.1,
+         "click": 0.5,
+         "reverb.send": 0.16,
+         "delay.send": 0.03
+        }
+       },
+       "texture": {
+        "level": 0.117,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 4,
+         "fm.index": 1,
+         "ratio2": 8,
+         "fm2.index": 0.5,
+         "lfo.rate": 2.73,
+         "lfo.depth": 0.58,
+         "filter.cutoff": 5608,
+         "filter.resonance": 0.9,
+         "aenv.attack": 0.05,
+         "aenv.release": 1.32,
+         "glide": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.0528,
+     "params": {
+      "kick.tune": 83.22673943764013,
+      "kick.punch": 0.9340909090909092,
+      "kick.decay": 0.18727272727272729,
+      "snare.tone": 365.5697748716216,
+      "snare.snap": 0.6050000000000001,
+      "snare.decay": 0.1031818181818182,
+      "hat.tone": 11099.525319032346,
+      "hat.decay": 0.02204545454545455,
+      "clap.tone": 2825.933072648153,
+      "clap.decay": 0.05102272727272728,
+      "master.drive": 0.33045454545454545,
+      "reverb.send": 0.020454545454545458,
+      "delay.send": 0.22272727272727277
+     }
+    },
+    "bass": {
+     "gain": 0.0777,
+     "params": {
+      "osc.wave": "square",
+      "osc.detune": 6,
+      "sub.wave": "square",
+      "sub.level": 0.33,
+      "osc.octave": "16'",
+      "filter.cutoff": 323.9999999999999,
+      "filter.emphasis": 5.5,
+      "fenv.amount": 3079.999999999999,
+      "fenv.decay": 0.18,
+      "aenv.attack": 0.003,
+      "aenv.release": 0.17,
+      "glide": 0,
+      "drive": 0.18,
+      "reverb.send": 0.1,
+      "delay.send": 0
+     }
+    },
+    "keys": {
+     "gain": 0.0564,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "square",
+      "osc2.octave": 0,
+      "osc.detune": 4.5,
+      "filter.cutoff": 866.9999999999997,
+      "filter.resonance": 2.7,
+      "fenv.amount": 2.85,
+      "fenv.decay": 0.17,
+      "aenv.attack": 0.003,
+      "aenv.release": 0.21,
+      "glide": 0,
+      "chorus.mix": 0.37,
+      "reverb.send": 0.19,
+      "delay.send": 0.32,
+      "voicing": 4,
+      "octave": 4
+     }
+    },
+    "lead": {
+     "gain": 0.0688,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "square",
+      "osc2.semis": 12,
+      "osc2.level": 0.41,
+      "filter.cutoff": 10296.000000000005,
+      "filter.resonance": 0,
+      "fenv.amount": 0.25,
+      "vibrato.rate": 5.3,
+      "vibrato.depth": 0,
+      "portamento": 0,
+      "aenv.attack": 0.004,
+      "aenv.release": 0.03,
+      "drive": 0.07,
+      "delay.send": 0.23,
+      "reverb.send": 0.09
+     }
+    },
+    "pluck": {
+     "gain": 0.147,
+     "params": {
+      "model": "steel",
+      "brightness": 0.87,
+      "decay": 2.65,
+      "body.cutoff": 8229.999999999995,
+      "body.resonance": 4.8,
+      "click": 0,
+      "reverb.send": 0.22,
+      "delay.send": 0
+     }
+    },
+    "texture": {
+     "gain": 0.0663,
+     "params": {
+      "car.wave": "sawtooth",
+      "ratio": 3.0294117647058822,
+      "fm.index": 2.7470588235294118,
+      "ratio2": 6.705882352941177,
+      "fm2.index": 2.052941176470588,
+      "lfo.rate": 0.550731759806353,
+      "lfo.depth": 0.6188235294117647,
+      "filter.cutoff": 4135.135456745139,
+      "filter.resonance": 3.488235294117647,
+      "aenv.attack": 0.2117647058823529,
+      "aenv.release": 1.5723529411764705,
+      "glide": 0.776470588235294,
+      "reverb.send": 0.4829411764705882,
+      "delay.send": 0.10941176470588238
+     }
+    }
+   },
+   "sampled": {
+    "lead": true,
+    "drums": true
+   },
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 1.5,
+    "reverb.time": 3.298769776932236,
+    "echo.time": 2,
+    "echo.feedback": 0.35,
+    "part0.reverb": 0.00715909090909091,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.0475,
+    "part2.echo": 0.16,
+    "part2.duck": 1,
+    "part3.reverb": 0.054,
+    "part3.echo": 0.138,
+    "part3.duck": 1,
+    "part4.reverb": 0.055,
+    "part4.echo": 0,
+    "part4.duck": 1,
+    "part5.reverb": 0.12073529411764705,
+    "part5.echo": 0.05470588235294119,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 0.5,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "fx": {
+       "duck": 6,
+       "reverb": {
+        "time": 4,
+        "amount": 1.5
+       },
+       "echo": {
+        "time": 1,
+        "feedback": 0.5,
+        "amount": 0.5
+       }
+      },
+      "tracks": {
+       "drums": {
+        "level": 0.131,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "s1",
+     "w": 0.5,
+     "song": {
+      "family": "song",
+      "mood": "Drift",
+      "energy": 0.19,
+      "fx": {
+       "duck": "lots",
+       "reverb": {
+        "time": -3,
+        "amount": null
+       },
+       "echo": {
+        "time": 99,
+        "feedback": 5
+       }
+      },
+      "tracks": {
+       "drums": {
+        "level": 0.065,
+        "params": {
+         "kick.tune": 40,
+         "kick.punch": 0.33,
+         "kick.decay": 0.76,
+         "snare.tone": 158,
+         "snare.snap": 0.17,
+         "snare.decay": 0.28,
+         "hat.tone": 5500,
+         "hat.decay": 0.135,
+         "clap.tone": 910,
+         "clap.decay": 0.35,
+         "master.drive": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       },
+       "bass": {
+        "level": 0.233,
+        "params": {
+         "osc.wave": "sine",
+         "osc.detune": 1.5,
+         "sub.wave": "sine",
+         "sub.level": 0.49,
+         "osc.octave": "16'",
+         "filter.cutoff": 1141,
+         "filter.emphasis": 0.3,
+         "fenv.amount": 410,
+         "fenv.decay": 0.49,
+         "aenv.attack": 0.018,
+         "aenv.release": 0.32,
+         "glide": 0,
+         "drive": 0,
+         "reverb.send": 0.14,
+         "delay.send": 0.04
+        }
+       },
+       "keys": {
+        "level": 0.322,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.octave": 1,
+         "osc.detune": 20.5,
+         "filter.cutoff": 1807,
+         "filter.resonance": 1,
+         "fenv.amount": 0,
+         "fenv.decay": 1.08,
+         "aenv.attack": 1.509,
+         "aenv.release": 2.04,
+         "glide": 0,
+         "chorus.mix": 0.63,
+         "reverb.send": 0.62,
+         "delay.send": 0,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.365,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.semis": 7,
+         "osc2.level": 0.48,
+         "filter.cutoff": 5623,
+         "filter.resonance": 0.2,
+         "fenv.amount": 0.4,
+         "vibrato.rate": 5,
+         "vibrato.depth": 18,
+         "portamento": 0.08,
+         "aenv.attack": 0.029,
+         "aenv.release": 0.58,
+         "drive": 0,
+         "delay.send": 0.6,
+         "reverb.send": 0.57
+        }
+       },
+       "pluck": {
+        "level": 0.59,
+        "params": {
+         "model": "bell",
+         "brightness": 0.99,
+         "decay": 2.8,
+         "body.cutoff": 8270,
+         "body.resonance": 0.5,
+         "click": 0.02,
+         "reverb.send": 0.64,
+         "delay.send": 0.26
+        }
+       },
+       "texture": {
+        "level": 0.082,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 2,
+         "fm.index": 2.1,
+         "ratio2": 3,
+         "fm2.index": 0,
+         "lfo.rate": 0.22,
+         "lfo.depth": 0.56,
+         "filter.cutoff": 1553,
+         "filter.resonance": 1.5,
+         "aenv.attack": 0.38,
+         "aenv.release": 1.79,
+         "glide": 0,
+         "reverb.send": 0.58,
+         "delay.send": 0.05
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.098,
+     "params": {
+      "kick.tune": 49.48766910264628,
+      "kick.punch": 0.22974489795918368,
+      "kick.decay": 0.5327551020408163,
+      "snare.tone": 209.51199584209078,
+      "snare.snap": 0.6579081632653062,
+      "snare.decay": 0.2599489795918367,
+      "hat.tone": 7094.680337376782,
+      "hat.decay": 0.0915561224489796,
+      "clap.tone": 1596.4546735114322,
+      "clap.decay": 0.28316326530612246,
+      "master.drive": 0,
+      "reverb.send": 0.42321428571428577,
+      "delay.send": 0.14290816326530612
+     }
+    },
+    "bass": {
+     "gain": 0.20550000000000002,
+     "params": {
+      "osc.wave": "sine",
+      "osc.detune": 4.504466065886779,
+      "sub.wave": "sine",
+      "sub.level": 0.49433090024330895,
+      "osc.octave": "16'",
+      "filter.cutoff": 945.3377915088358,
+      "filter.emphasis": 1.2094890510948904,
+      "fenv.amount": 623.6756677662041,
+      "fenv.decay": 0.48133819951338197,
+      "aenv.attack": 0.0167007299270073,
+      "aenv.release": 0.27669099756690996,
+      "glide": 0.04330900243309002,
+      "drive": 0.01732360097323601,
+      "reverb.send": 0.157323600973236,
+      "delay.send": 0.07031630170316301
+     }
+    },
+    "keys": {
+     "gain": 0.29100000000000004,
+     "params": {
+      "osc.wave": "triangle",
+      "osc2.wave": "sine",
+      "osc2.octave": 0.5532646048109966,
+      "osc.detune": 20.50000000000001,
+      "filter.cutoff": 1188.9686370799839,
+      "filter.resonance": 0.8659793814432989,
+      "fenv.amount": 0.4020618556701031,
+      "fenv.decay": 0.8923711340206187,
+      "aenv.attack": 0.8536391752577319,
+      "aenv.release": 1.374364261168385,
+      "glide": 0,
+      "chorus.mix": 0.7327491408934709,
+      "reverb.send": 0.49044673539518896,
+      "delay.send": 0.03127147766323025,
+      "voicing": 3.553264604810997,
+      "octave": 3.553264604810997
+     }
+    },
+    "lead": {
+     "gain": 0.41500000000000004,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 9.801204819277109,
+      "osc2.level": 0.3959638554216868,
+      "filter.cutoff": 3375.1954746467136,
+      "filter.resonance": 1.880722891566265,
+      "fenv.amount": 0.5472929603332182,
+      "vibrato.rate": 5.433529262933196,
+      "vibrato.depth": 14.638554216867469,
+      "portamento": 0.046385542168674694,
+      "aenv.attack": 0.023397590361445782,
+      "aenv.release": 0.36710843373493973,
+      "drive": 0.11765060240963854,
+      "delay.send": 0.3703012048192771,
+      "reverb.send": 0.4579518072289156
+     }
+    },
+    "pluck": {
+     "gain": 0.295,
+     "params": {
+      "model": "bell",
+      "brightness": 0.99,
+      "decay": 2.8,
+      "body.cutoff": 8269.999999999993,
+      "body.resonance": 0.5,
+      "click": 0.02,
+      "reverb.send": 0.64,
+      "delay.send": 0.26
+     }
+    },
+    "texture": {
+     "gain": 0.041,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 2,
+      "fm.index": 2.1,
+      "ratio2": 3,
+      "fm2.index": 0,
+      "lfo.rate": 0.22,
+      "lfo.depth": 0.56,
+      "filter.cutoff": 1552.9999999999998,
+      "filter.resonance": 1.5,
+      "aenv.attack": 0.38,
+      "aenv.release": 1.79,
+      "glide": 0,
+      "reverb.send": 0.58,
+      "delay.send": 0.05
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 3,
+    "reverb.time": 1.0954451150103321,
+    "echo.time": 3,
+    "echo.feedback": 0.6,
+    "part0.reverb": 0.18515625000000002,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.15326460481099655,
+    "part2.echo": 0.011726804123711344,
+    "part2.duck": 1,
+    "part3.reverb": 0.14310993975903613,
+    "part3.echo": 0.1388629518072289,
+    "part3.duck": 1,
+    "part4.reverb": 0.2,
+    "part4.echo": 0.0975,
+    "part4.duck": 1,
+    "part5.reverb": 0.18125,
+    "part5.echo": 0.018750000000000003,
+    "part5.duck": 1,
+    "part6.reverb": 0.125,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "mood": "Drift",
+      "energy": 0.19,
+      "tracks": {
+       "drums": {
+        "level": 0.065,
+        "params": {
+         "kick.tune": 40,
+         "kick.punch": 0.33,
+         "kick.decay": 0.76,
+         "snare.tone": 158,
+         "snare.snap": 0.17,
+         "snare.decay": 0.28,
+         "hat.tone": 5500,
+         "hat.decay": 0.135,
+         "clap.tone": 910,
+         "clap.decay": 0.35,
+         "master.drive": 0,
+         "reverb.send": 0.47,
+         "delay.send": 0.31
+        }
+       },
+       "bass": {
+        "level": 0.233,
+        "params": {
+         "osc.wave": "sine",
+         "osc.detune": 1.5,
+         "sub.wave": "sine",
+         "sub.level": 0.49,
+         "osc.octave": "16'",
+         "filter.cutoff": 1141,
+         "filter.emphasis": 0.3,
+         "fenv.amount": 410,
+         "fenv.decay": 0.49,
+         "aenv.attack": 0.018,
+         "aenv.release": 0.32,
+         "glide": 0,
+         "drive": 0,
+         "reverb.send": 0.14,
+         "delay.send": 0.04
+        }
+       },
+       "keys": {
+        "level": 0.322,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.octave": 1,
+         "osc.detune": 20.5,
+         "filter.cutoff": 1807,
+         "filter.resonance": 1,
+         "fenv.amount": 0,
+         "fenv.decay": 1.08,
+         "aenv.attack": 1.509,
+         "aenv.release": 2.04,
+         "glide": 0,
+         "chorus.mix": 0.63,
+         "reverb.send": 0.62,
+         "delay.send": 0,
+         "voicing": 4,
+         "octave": 4
+        }
+       },
+       "lead": {
+        "level": 0.365,
+        "params": {
+         "osc.wave": "triangle",
+         "osc2.wave": "sine",
+         "osc2.semis": 7,
+         "osc2.level": 0.48,
+         "filter.cutoff": 5623,
+         "filter.resonance": 0.2,
+         "fenv.amount": 0.4,
+         "vibrato.rate": 5,
+         "vibrato.depth": 18,
+         "portamento": 0.08,
+         "aenv.attack": 0.029,
+         "aenv.release": 0.58,
+         "drive": 0,
+         "delay.send": 0.6,
+         "reverb.send": 0.57
+        }
+       },
+       "pluck": {
+        "level": 0.59,
+        "params": {
+         "model": "bell",
+         "brightness": 0.99,
+         "decay": 2.8,
+         "body.cutoff": 8270,
+         "body.resonance": 0.5,
+         "click": 0.02,
+         "reverb.send": 0.64,
+         "delay.send": 0.26
+        }
+       },
+       "texture": {
+        "level": 0.082,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 2,
+         "fm.index": 2.1,
+         "ratio2": 3,
+         "fm2.index": 0,
+         "lfo.rate": 0.22,
+         "lfo.depth": 0.56,
+         "filter.cutoff": 1553,
+         "filter.resonance": 1.5,
+         "aenv.attack": 0.38,
+         "aenv.release": 1.79,
+         "glide": 0,
+         "reverb.send": 0.58,
+         "delay.send": 0.05
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.065,
+     "params": {
+      "kick.tune": 40,
+      "kick.punch": 0.33,
+      "kick.decay": 0.76,
+      "snare.tone": 158,
+      "snare.snap": 0.17,
+      "snare.decay": 0.28,
+      "hat.tone": 5499.999999999999,
+      "hat.decay": 0.135,
+      "clap.tone": 909.9999999999999,
+      "clap.decay": 0.35,
+      "master.drive": 0,
+      "reverb.send": 0.47,
+      "delay.send": 0.31
+     }
+    },
+    "bass": {
+     "gain": 0.233,
+     "params": {
+      "osc.wave": "sine",
+      "osc.detune": 1.5,
+      "sub.wave": "sine",
+      "sub.level": 0.49,
+      "osc.octave": "16'",
+      "filter.cutoff": 1141.0000000000002,
+      "filter.emphasis": 0.3,
+      "fenv.amount": 410.0000000000001,
+      "fenv.decay": 0.49,
+      "aenv.attack": 0.018,
+      "aenv.release": 0.32,
+      "glide": 0,
+      "drive": 0,
+      "reverb.send": 0.14,
+      "delay.send": 0.04
+     }
+    },
+    "keys": {
+     "gain": 0.322,
+     "params": {
+      "osc.wave": "triangle",
+      "osc2.wave": "sine",
+      "osc2.octave": 1,
+      "osc.detune": 20.5,
+      "filter.cutoff": 1807.0000000000002,
+      "filter.resonance": 1,
+      "fenv.amount": 0,
+      "fenv.decay": 1.08,
+      "aenv.attack": 1.509,
+      "aenv.release": 2.04,
+      "glide": 0,
+      "chorus.mix": 0.63,
+      "reverb.send": 0.62,
+      "delay.send": 0,
+      "voicing": 4,
+      "octave": 4
+     }
+    },
+    "lead": {
+     "gain": 0.365,
+     "params": {
+      "osc.wave": "triangle",
+      "osc2.wave": "sine",
+      "osc2.semis": 7,
+      "osc2.level": 0.48,
+      "filter.cutoff": 5623.000000000004,
+      "filter.resonance": 0.2,
+      "fenv.amount": 0.4,
+      "vibrato.rate": 5,
+      "vibrato.depth": 18,
+      "portamento": 0.08,
+      "aenv.attack": 0.029,
+      "aenv.release": 0.58,
+      "drive": 0,
+      "delay.send": 0.6,
+      "reverb.send": 0.57
+     }
+    },
+    "pluck": {
+     "gain": 0.59,
+     "params": {
+      "model": "bell",
+      "brightness": 0.99,
+      "decay": 2.8,
+      "body.cutoff": 8269.999999999993,
+      "body.resonance": 0.5,
+      "click": 0.02,
+      "reverb.send": 0.64,
+      "delay.send": 0.26
+     }
+    },
+    "texture": {
+     "gain": 0.082,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 2,
+      "fm.index": 2.1,
+      "ratio2": 3,
+      "fm2.index": 0,
+      "lfo.rate": 0.22,
+      "lfo.depth": 0.56,
+      "filter.cutoff": 1552.9999999999998,
+      "filter.resonance": 1.5,
+      "aenv.attack": 0.38,
+      "aenv.release": 1.79,
+      "glide": 0,
+      "reverb.send": 0.58,
+      "delay.send": 0.05
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0,
+    "reverb.time": 2,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0.16449999999999998,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.155,
+    "part2.echo": 0,
+    "part2.duck": 1,
+    "part3.reverb": 0.1425,
+    "part3.echo": 0.3,
+    "part3.duck": 1,
+    "part4.reverb": 0.16,
+    "part4.echo": 0.13,
+    "part4.duck": 1,
+    "part5.reverb": 0.145,
+    "part5.echo": 0.025,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [],
+   "mix": {
+    "drums": {
+     "gain": 0,
+     "params": {}
+    },
+    "bass": {
+     "gain": 0,
+     "params": {}
+    },
+    "keys": {
+     "gain": 0,
+     "params": {}
+    },
+    "lead": {
+     "gain": 0,
+     "params": {}
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {}
+    },
+    "texture": {
+     "gain": 0,
+     "params": {}
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0,
+    "reverb.time": 2,
+    "echo.time": 2,
+    "echo.feedback": 0,
+    "part0.reverb": 0,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0,
+    "part2.echo": 0,
+    "part2.duck": 1,
+    "part3.reverb": 0,
+    "part3.echo": 0,
+    "part3.duck": 1,
+    "part4.reverb": 0,
+    "part4.echo": 0,
+    "part4.duck": 1,
+    "part5.reverb": 0,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "tracks": {
+       "drums": {
+        "level": 0.01,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.01,
+     "params": {
+      "kick.tune": 55.000000000000014,
+      "kick.punch": 0.18,
+      "kick.decay": 0.42,
+      "snare.tone": 240.99999999999994,
+      "snare.snap": 0.9,
+      "snare.decay": 0.25,
+      "hat.tone": 8050.000000000004,
+      "hat.decay": 0.07,
+      "clap.tone": 2110.000000000001,
+      "clap.decay": 0.25,
+      "master.drive": 0,
+      "reverb.send": 0.4,
+      "delay.send": 0.06
+     }
+    },
+    "bass": {
+     "gain": 0.178,
+     "params": {
+      "osc.wave": "triangle",
+      "osc.detune": 18.999999999999996,
+      "sub.wave": "sine",
+      "sub.level": 0.5,
+      "osc.octave": "16'",
+      "filter.cutoff": 738.9999999999998,
+      "filter.emphasis": 2.4,
+      "fenv.amount": 1079.9999999999995,
+      "fenv.decay": 0.47,
+      "aenv.attack": 0.015,
+      "aenv.release": 0.22,
+      "glide": 0.1,
+      "drive": 0.04,
+      "reverb.send": 0.18,
+      "delay.send": 0.11
+     }
+    },
+    "keys": {
+     "gain": 0.26,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0,
+      "osc.detune": 20.5,
+      "filter.cutoff": 707.9999999999999,
+      "filter.resonance": 0.7,
+      "fenv.amount": 0.9,
+      "fenv.decay": 0.66,
+      "aenv.attack": 0.042,
+      "aenv.release": 0.55,
+      "glide": 0,
+      "chorus.mix": 0.86,
+      "reverb.send": 0.33,
+      "delay.send": 0.07,
+      "voicing": 3,
+      "octave": 3
+     }
+    },
+    "lead": {
+     "gain": 0.465,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 12,
+      "osc2.level": 0.33,
+      "filter.cutoff": 2261,
+      "filter.resonance": 3.2,
+      "fenv.amount": 0.7,
+      "vibrato.rate": 5.8,
+      "vibrato.depth": 12,
+      "portamento": 0.02,
+      "aenv.attack": 0.019,
+      "aenv.release": 0.2,
+      "drive": 0.21,
+      "delay.send": 0.19,
+      "reverb.send": 0.37
+     }
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {
+      "model": "glass",
+      "brightness": 0.86,
+      "decay": 0.9,
+      "body.cutoff": 8629.999999999993,
+      "body.resonance": 4.1,
+      "click": 0.24,
+      "reverb.send": 0.61,
+      "delay.send": 0.45
+     }
+    },
+    "texture": {
+     "gain": 0,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 1.5,
+      "fm.index": 6.2,
+      "ratio2": 4.5,
+      "fm2.index": 2.4,
+      "lfo.rate": 0.17,
+      "lfo.depth": 0.73,
+      "filter.cutoff": 1884.0000000000002,
+      "filter.resonance": 1.7,
+      "aenv.attack": 1.15,
+      "aenv.release": 2.71,
+      "glide": 0,
+      "reverb.send": 0.68,
+      "delay.send": 0
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0.75,
+    "reverb.time": 1,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0.13999999999999999,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.0825,
+    "part2.echo": 0.035,
+    "part2.duck": 1,
+    "part3.reverb": 0.0925,
+    "part3.echo": 0.095,
+    "part3.duck": 1,
+    "part4.reverb": 0.1525,
+    "part4.echo": 0.225,
+    "part4.duck": 1,
+    "part5.reverb": 0.17,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "tracks": {
+       "drums": {
+        "level": 0.131,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.131,
+     "params": {
+      "kick.tune": 55.000000000000014,
+      "kick.punch": 0.18,
+      "kick.decay": 0.42,
+      "snare.tone": 240.99999999999994,
+      "snare.snap": 0.9,
+      "snare.decay": 0.25,
+      "hat.tone": 8050.000000000004,
+      "hat.decay": 0.07,
+      "clap.tone": 2110.000000000001,
+      "clap.decay": 0.25,
+      "master.drive": 0,
+      "reverb.send": 0.4,
+      "delay.send": 0.06
+     }
+    },
+    "bass": {
+     "gain": 0.178,
+     "params": {
+      "osc.wave": "triangle",
+      "osc.detune": 18.999999999999996,
+      "sub.wave": "sine",
+      "sub.level": 0.5,
+      "osc.octave": "16'",
+      "filter.cutoff": 738.9999999999998,
+      "filter.emphasis": 2.4,
+      "fenv.amount": 1079.9999999999995,
+      "fenv.decay": 0.47,
+      "aenv.attack": 0.015,
+      "aenv.release": 0.22,
+      "glide": 0.1,
+      "drive": 0.04,
+      "reverb.send": 0.18,
+      "delay.send": 0.11
+     }
+    },
+    "keys": {
+     "gain": 0.26,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0,
+      "osc.detune": 20.5,
+      "filter.cutoff": 707.9999999999999,
+      "filter.resonance": 0.7,
+      "fenv.amount": 0.9,
+      "fenv.decay": 0.66,
+      "aenv.attack": 0.042,
+      "aenv.release": 0.55,
+      "glide": 0,
+      "chorus.mix": 0.86,
+      "reverb.send": 0.33,
+      "delay.send": 0.07,
+      "voicing": 3,
+      "octave": 3
+     }
+    },
+    "lead": {
+     "gain": 0.465,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 12,
+      "osc2.level": 0.33,
+      "filter.cutoff": 2261,
+      "filter.resonance": 3.2,
+      "fenv.amount": 0.7,
+      "vibrato.rate": 5.8,
+      "vibrato.depth": 12,
+      "portamento": 0.02,
+      "aenv.attack": 0.019,
+      "aenv.release": 0.2,
+      "drive": 0.21,
+      "delay.send": 0.19,
+      "reverb.send": 0.37
+     }
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {
+      "model": "glass",
+      "brightness": 0.86,
+      "decay": 0.9,
+      "body.cutoff": 8629.999999999993,
+      "body.resonance": 4.1,
+      "click": 0.24,
+      "reverb.send": 0.61,
+      "delay.send": 0.45
+     }
+    },
+    "texture": {
+     "gain": 0,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 1.5,
+      "fm.index": 6.2,
+      "ratio2": 4.5,
+      "fm2.index": 2.4,
+      "lfo.rate": 0.17,
+      "lfo.depth": 0.73,
+      "filter.cutoff": 1884.0000000000002,
+      "filter.resonance": 1.7,
+      "aenv.attack": 1.15,
+      "aenv.release": 2.71,
+      "glide": 0,
+      "reverb.send": 0.68,
+      "delay.send": 0
+     }
+    }
+   },
+   "sampled": {
+    "keys": true
+   },
+   "effects": false,
+   "pumping": true,
+   "quality": 0,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 0,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 0,
+    "duck.depth": 0,
+    "reverb.time": 1,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0,
+    "part2.echo": 0,
+    "part2.duck": 1,
+    "part3.reverb": 0,
+    "part3.echo": 0,
+    "part3.duck": 1,
+    "part4.reverb": 0,
+    "part4.echo": 0,
+    "part4.duck": 1,
+    "part5.reverb": 0,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  },
+  {
+   "active": [
+    {
+     "id": "s0",
+     "w": 1,
+     "song": {
+      "family": "groove",
+      "mood": "Tide",
+      "energy": 0.49,
+      "tracks": {
+       "drums": {
+        "level": 0.131,
+        "params": {
+         "kick.tune": 55,
+         "kick.punch": 0.18,
+         "kick.decay": 0.42,
+         "snare.tone": 241,
+         "snare.snap": 0.9,
+         "snare.decay": 0.25,
+         "hat.tone": 8050,
+         "hat.decay": 0.07,
+         "clap.tone": 2110,
+         "clap.decay": 0.25,
+         "master.drive": 0,
+         "reverb.send": 0.4,
+         "delay.send": 0.06
+        }
+       },
+       "bass": {
+        "level": 0.178,
+        "params": {
+         "osc.wave": "triangle",
+         "osc.detune": 19,
+         "sub.wave": "sine",
+         "sub.level": 0.5,
+         "osc.octave": "16'",
+         "filter.cutoff": 739,
+         "filter.emphasis": 2.4,
+         "fenv.amount": 1080,
+         "fenv.decay": 0.47,
+         "aenv.attack": 0.015,
+         "aenv.release": 0.22,
+         "glide": 0.1,
+         "drive": 0.04,
+         "reverb.send": 0.18,
+         "delay.send": 0.11
+        }
+       },
+       "keys": {
+        "level": 0.26,
+        "params": {
+         "osc.wave": "sawtooth",
+         "osc2.wave": "triangle",
+         "osc2.octave": 0,
+         "osc.detune": 20.5,
+         "filter.cutoff": 708,
+         "filter.resonance": 0.7,
+         "fenv.amount": 0.9,
+         "fenv.decay": 0.66,
+         "aenv.attack": 0.042,
+         "aenv.release": 0.55,
+         "glide": 0,
+         "chorus.mix": 0.86,
+         "reverb.send": 0.33,
+         "delay.send": 0.07,
+         "voicing": 3,
+         "octave": 3
+        }
+       },
+       "lead": {
+        "level": 0.465,
+        "params": {
+         "osc.wave": "square",
+         "osc2.wave": "triangle",
+         "osc2.semis": 12,
+         "osc2.level": 0.33,
+         "filter.cutoff": 2261,
+         "filter.resonance": 3.2,
+         "fenv.amount": 0.7,
+         "vibrato.rate": 5.8,
+         "vibrato.depth": 12,
+         "portamento": 0.02,
+         "aenv.attack": 0.019,
+         "aenv.release": 0.2,
+         "drive": 0.21,
+         "delay.send": 0.19,
+         "reverb.send": 0.37
+        }
+       },
+       "pluck": {
+        "level": 0,
+        "params": {
+         "model": "glass",
+         "brightness": 0.86,
+         "decay": 0.9,
+         "body.cutoff": 8630,
+         "body.resonance": 4.1,
+         "click": 0.24,
+         "reverb.send": 0.61,
+         "delay.send": 0.45
+        }
+       },
+       "texture": {
+        "level": 0,
+        "params": {
+         "car.wave": "sine",
+         "ratio": 1.5,
+         "fm.index": 6.2,
+         "ratio2": 4.5,
+         "fm2.index": 2.4,
+         "lfo.rate": 0.17,
+         "lfo.depth": 0.73,
+         "filter.cutoff": 1884,
+         "filter.resonance": 1.7,
+         "aenv.attack": 1.15,
+         "aenv.release": 2.71,
+         "glide": 0,
+         "reverb.send": 0.68,
+         "delay.send": 0
+        }
+       }
+      }
+     }
+    }
+   ],
+   "mix": {
+    "drums": {
+     "gain": 0.131,
+     "params": {
+      "kick.tune": 55.000000000000014,
+      "kick.punch": 0.18,
+      "kick.decay": 0.42,
+      "snare.tone": 240.99999999999994,
+      "snare.snap": 0.9,
+      "snare.decay": 0.25,
+      "hat.tone": 8050.000000000004,
+      "hat.decay": 0.07,
+      "clap.tone": 2110.000000000001,
+      "clap.decay": 0.25,
+      "master.drive": 0,
+      "reverb.send": 0.4,
+      "delay.send": 0.06
+     }
+    },
+    "bass": {
+     "gain": 0.178,
+     "params": {
+      "osc.wave": "triangle",
+      "osc.detune": 18.999999999999996,
+      "sub.wave": "sine",
+      "sub.level": 0.5,
+      "osc.octave": "16'",
+      "filter.cutoff": 738.9999999999998,
+      "filter.emphasis": 2.4,
+      "fenv.amount": 1079.9999999999995,
+      "fenv.decay": 0.47,
+      "aenv.attack": 0.015,
+      "aenv.release": 0.22,
+      "glide": 0.1,
+      "drive": 0.04,
+      "reverb.send": 0.18,
+      "delay.send": 0.11
+     }
+    },
+    "keys": {
+     "gain": 0.26,
+     "params": {
+      "osc.wave": "sawtooth",
+      "osc2.wave": "triangle",
+      "osc2.octave": 0,
+      "osc.detune": 20.5,
+      "filter.cutoff": 707.9999999999999,
+      "filter.resonance": 0.7,
+      "fenv.amount": 0.9,
+      "fenv.decay": 0.66,
+      "aenv.attack": 0.042,
+      "aenv.release": 0.55,
+      "glide": 0,
+      "chorus.mix": 0.86,
+      "reverb.send": 0.33,
+      "delay.send": 0.07,
+      "voicing": 3,
+      "octave": 3
+     }
+    },
+    "lead": {
+     "gain": 0.465,
+     "params": {
+      "osc.wave": "square",
+      "osc2.wave": "triangle",
+      "osc2.semis": 12,
+      "osc2.level": 0.33,
+      "filter.cutoff": 2261,
+      "filter.resonance": 3.2,
+      "fenv.amount": 0.7,
+      "vibrato.rate": 5.8,
+      "vibrato.depth": 12,
+      "portamento": 0.02,
+      "aenv.attack": 0.019,
+      "aenv.release": 0.2,
+      "drive": 0.21,
+      "delay.send": 0.19,
+      "reverb.send": 0.37
+     }
+    },
+    "pluck": {
+     "gain": 0,
+     "params": {
+      "model": "glass",
+      "brightness": 0.86,
+      "decay": 0.9,
+      "body.cutoff": 8629.999999999993,
+      "body.resonance": 4.1,
+      "click": 0.24,
+      "reverb.send": 0.61,
+      "delay.send": 0.45
+     }
+    },
+    "texture": {
+     "gain": 0,
+     "params": {
+      "car.wave": "sine",
+      "ratio": 1.5,
+      "fm.index": 6.2,
+      "ratio2": 4.5,
+      "fm2.index": 2.4,
+      "lfo.rate": 0.17,
+      "lfo.depth": 0.73,
+      "filter.cutoff": 1884.0000000000002,
+      "filter.resonance": 1.7,
+      "aenv.attack": 1.15,
+      "aenv.release": 2.71,
+      "glide": 0,
+      "reverb.send": 0.68,
+      "delay.send": 0
+     }
+    }
+   },
+   "sampled": {},
+   "effects": true,
+   "pumping": false,
+   "quality": 2,
+   "out": {
+    "mix.bypass": 0,
+    "out.gain": 8,
+    "limit.on": 1,
+    "limit.ceiling": -1.7,
+    "limit.release": 120,
+    "comp.on": 1,
+    "comp.threshold": -18,
+    "comp.ratio": 2,
+    "comp.attack": 30,
+    "comp.release": 250,
+    "comp.makeup": 0,
+    "mix.quality": 2,
+    "duck.depth": 0,
+    "reverb.time": 1,
+    "echo.time": 2,
+    "echo.feedback": 0.3,
+    "part0.reverb": 0.13999999999999999,
+    "part0.echo": 0,
+    "part0.duck": 0,
+    "part1.reverb": 0,
+    "part1.echo": 0,
+    "part1.duck": 0,
+    "part2.reverb": 0.0825,
+    "part2.echo": 0.035,
+    "part2.duck": 1,
+    "part3.reverb": 0.0925,
+    "part3.echo": 0.095,
+    "part3.duck": 1,
+    "part4.reverb": 0.1525,
+    "part4.echo": 0.225,
+    "part4.duck": 1,
+    "part5.reverb": 0.17,
+    "part5.echo": 0,
+    "part5.duck": 1,
+    "part6.reverb": 0.1,
+    "part6.echo": 0,
+    "part6.duck": 1
+   }
+  }
+ ]
+}

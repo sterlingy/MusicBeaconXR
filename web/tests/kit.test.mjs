@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { toSynth } from "../src/kit/parammap.js";
-import { changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
+import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
-import { chordNotes, generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_INSTRUMENT, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { generateSong, validateSong } from "../src/song.js";
+import { KIT_SOUNDS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -102,19 +102,20 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
     for (const role of PARTS) {
       if (role !== "pad" && mix.roles[role].gain <= 0.001) continue;
       const s = new SynthKitCore(module, SR, { log: () => {}, isolated: true });
-      s.setInstrument(INSTRUMENT[role]);
       // The SynthKit sound the part plays: the song's kit (as kitplayer.js), else the base preset and parammap.
       const kit = role === "pad" ? (song.pad?.kit ? { ...song.pad.kit, share: 1 } : null) : chooseKit(mix.roles[role].kits, "");
-      s.applyPreset(kit?.preset ? named(INSTRUMENT[role], kit.preset) : presets[role]);
-      if (INSTRUMENT[role] === "Prism") s.setParam("voice.quality", 0);
-      const target = kit?.preset ? kitParams(INSTRUMENT[role], (k) => s.getParam(k), kit.tune || {}, role === "pad" ? 1 : mix.roles[role].bright) : toSynth(role, role === "pad" ? {} : mix.roles[role].params);
+      const instrument = kitInstrument(role, kit?.preset);
+      s.setInstrument(instrument);
+      s.applyPreset(kit?.preset ? named(instrument, kit.preset) : presets[role]);
+      if (instrument === "Prism") s.setParam("voice.quality", 0);
+      const target = kit?.preset ? kitParams(instrument, (k) => s.getParam(k), kit.tune || {}, role === "pad" ? 1 : mix.roles[role].bright) : toSynth(role, role === "pad" ? {} : mix.roles[role].params);
       for (const [k, v] of Object.entries(target)) s.setParam(k, v);
       for (const k of ["send.space", "send.echo", "reverb.mix"]) s.setParam(k, 0); // the dry part
       const ons = []; // [frame, note, vel, offFrame]
-      for (let bar = 0; bar < 2; bar++) {
+      for (let bar = 0; bar < 4; bar++) {
         if (role === "pad") {
           const f = bar * 16 * stepFrames;
-          for (const n of chordNotes(song.key, harmony.chordDegree(bar), 3, 4)) ons.push([f, n, 0.7, f + 16 * stepFrames - 1]);
+          for (const n of harmony.chordVoices(bar, 3, 4)) ons.push([f, n, 0.7, f + 16 * stepFrames - 1]);
           continue;
         }
         for (let step = 0; step < 16; step++) {
@@ -126,7 +127,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
           }
         }
       }
-      const total = 32 * stepFrames;
+      const total = 64 * stepFrames;
       const L = new Float32Array(total), R = new Float32Array(total);
       const BLOCK = 512;
       for (let f = 0; f < total; f += BLOCK) {
@@ -141,7 +142,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
       }
       s.destroy();
       if (!ons.length) continue;
-      const db = hfDb(L, R);
+      const half = total / 2, db = Math.max(...[0, 1].filter((k) => ons.some(([f]) => f >= k * half && f < (k + 1) * half)).map((k) => hfDb(L.subarray(k * half, (k + 1) * half), R.subarray(k * half, (k + 1) * half)))); // two bars at a time
       if (!(role in worst) || db > worst[role][0]) worst[role] = [db, id];
       if (db > LIMIT[role]) over.push(`${id} ${role} ${db.toFixed(1)} dB (limit ${LIMIT[role]})`);
     }
@@ -166,7 +167,10 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
   for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.ok(seen[role].has(name), `${role} ${name} never chosen`);
   // Every beacon preset is listed, and every listed one exists.
   const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
-  for (const [instrument, list] of Object.entries(beacon)) for (const p of list) assert.ok(KIT_SOUNDS[p.part].some(([n]) => n === p.name), `${instrument} ${p.name} is not in the catalog`);
+  for (const [instrument, list] of Object.entries(beacon)) for (const p of list) {
+    assert.ok(KIT_SOUNDS[p.part].some(([n]) => n === p.name), `${instrument} ${p.name} is not in the catalog`);
+    assert.equal(kitInstrument(p.part, p.name), instrument, `${p.name} plays on its own synth`);
+  }
   assert.ok(checkKit("bass", { preset: "Growler" }), "unlisted presets are refused");
   assert.ok(checkKit("keys", { preset: "Glass EP", tune: { bright: 2 } }), "tunes stay -1..1");
 });
@@ -191,12 +195,41 @@ test("a part keeps its sound until another is clearly louder", () => {
   assert.deepEqual(k.map((e) => [e.preset, e.share]), [["", 0.6], [x.tracks.bass.kit.preset, 0.4]]);
 });
 
+test("a part changes synth when its preset plays on another one, one load at a time", async () => {
+  const log = [], wait = () => new Promise((r) => setTimeout(r, 5));
+  const synth = {
+    instrument: "Prism", context: { currentTime: 0 },
+    // As SynthKit's web Synth: the instrument is only known to have changed once the audio thread answers.
+    async applyPreset(p) { const from = this.instrument; await wait(); this.instrument = p.instrument; log.push(`${from}>${p.instrument} ${p.name}`); },
+    getParam: () => 1, setParam() {}, noteOn: (n) => log.push(`on ${n}`), noteOff() {}, allNotesOff() {},
+  };
+  const gain = { value: 1, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} };
+  const part = new KitPart("pad", synth, { input: { gain } }, null, { presetFor: async (instrument, name) => ({ instrument, name }) });
+  const [lumen] = Object.entries(OTHER_SYNTH).find(([n, s]) => s === "Lumen" && KIT_SOUNDS.pad.some(([x]) => x === n));
+  part.hold([57, 60], 0);
+  part.setKit([{ preset: lumen, share: 1 }]);
+  await part.loads;
+  assert.equal(part.kitName, lumen);
+  assert.equal(part.instrument, "Lumen");
+  assert.deepEqual(log.slice(-3), [`Prism>Lumen ${lumen}`, "on 57", "on 60"], "the held chord carries on in the new synth");
+  assert.ok(gain.value > 0, "and is heard again");
+  // Changing its mind mid-load ends on what was asked for last.
+  part.setKit([{ preset: "Aurora Pad", share: 1 }]);
+  part.setKit([{ preset: lumen, share: 1 }]);
+  await part.loads;
+  assert.equal(part.kitName, lumen);
+  assert.equal(synth.instrument, "Lumen");
+  assert.ok(gain.value > 0);
+});
+
 test("the tune can darken a part more than brighten it", () => {
   const base = (id) => ({ "f1.cutoff": 2000, "filter.cutoff": 800 })[id] ?? 2;
   assert.equal(kitParams("Prism", base, { bright: 1 })["f1.cutoff"], Math.round(2000 * Math.SQRT2 * 1e4) / 1e4);
   assert.equal(kitParams("Prism", (id) => (id === "f1.cutoff" ? 3600 : 2), { bright: 1 })["f1.cutoff"], 3600, "bright presets don't get brighter");
   assert.equal(kitParams("Prism", base, { bright: -1 })["f1.cutoff"], 1000);
   assert.equal(kitParams("Undertow", base, {}, 2)["filter.cutoff"], 1600);
+  assert.equal(kitParams("Lumen", (id) => (id === "filter.cutoff" ? 1000 : 2), { bright: 1 })["filter.cutoff"], Math.round(1000 * Math.SQRT2 * 1e4) / 1e4);
+  assert.equal(kitParams("Lumen", (id) => (id === "filter.cutoff" ? 3600 : 2), { bright: 1 })["filter.cutoff"], 3600);
   assert.deepEqual(kitParams("Tangle", base, { bright: 1 }), {});
   assert.equal(KIT_INSTRUMENT.pad, INSTRUMENT.pad);
 });

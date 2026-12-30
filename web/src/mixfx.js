@@ -1,0 +1,101 @@
+// Mix effects: what the blend tells SynthKit's mix effects (jam::MixFx) to do.
+// The whole mix goes through one chain: parts duck after each kick, one reverb
+// and one tempo-synced echo are shared by every part, then a gentle bus
+// compressor and a limiter. The app has the same rules (scripts/beacon/mix_fx.gd,
+// checked by tests/mix_fx_check against tests/fixtures/mix_fx.json).
+//
+// It's all song data. How much of a part goes to the reverb and the echo is its
+// own "reverb.send" and "delay.send" (track.params, so Remix's Space moves it
+// too). The rest comes from the song's family, unless the song says otherwise:
+//   song.fx = { duck: dB, reverb: {time: seconds, amount}, echo: {time: beats, feedback, amount} }
+// (every field optional; amount 1 = as usual, 0 = none).
+
+import { ROLES } from "./song.js";
+
+/** The mix effects' inputs, in order. */
+export const FX_PARTS = [...ROLES, "pad"];
+/** Input 7: instruments played live over the beacon music (the app only). */
+export const LIVE_INPUT = 7;
+
+/** Always on: lands the grid songs near -14 LUFS (median) and holds true peaks at or under -1 dB (bright, dense drums reach about 0.5 dB past the ceiling between samples). */
+export const MASTER = {
+  "mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1.7, "limit.release": 120,
+};
+/** Glue, about 2 dB at the loudest moments; off with the Effects switch. The EQ stays flat: parts are already near the never-shrill limit. */
+export const GLUE = { "comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "comp.attack": 30, "comp.release": 250, "comp.makeup": 0 };
+
+/** Each family's room, echo and pumping: reverb seconds, echo beats and feedback, duck dB. */
+export const FAMILY_FX = {
+  song: { reverb: 2, echo: 0.75, feedback: 0.3, duck: 0 },
+  groove: { reverb: 1, echo: 0.75, feedback: 0.3, duck: 3 },
+  journey: { reverb: 2.5, echo: 0.75, feedback: 0.35, duck: 2.5 },
+  ambient: { reverb: 5, echo: 1.5, feedback: 0.35, duck: 0 },
+};
+/**
+ * How much of a part's own send reaches the shared reverb and echo. The synths
+ * have a space of their own already, the recorded instruments don't, and the
+ * bass stays dry so the low end stays clear.
+ */
+export const REVERB_SEND = { synth: 0.25, sampled: 0.6, drums: 0.35, bass: 0 };
+export const ECHO_SEND = { synth: 0.5, sampled: 0.6, drums: 0, bass: 0 };
+/** The pad has no track of its own in a song, so its sends are here. */
+export const PAD_SEND = { "reverb.send": 0.4, "delay.send": 0 };
+/** Parts that dip after the kick: the synths, not the bass or the drums. */
+export const DUCKED = ["keys", "lead", "pluck", "texture", "pad"];
+/** Drums quieter than this in the mix duck less, down to nothing when they're silent. */
+const DUCK_DRUMS = 0.04;
+
+/** The echo times SynthKit offers, in beats (echo.time is the index). */
+export const ECHO_BEATS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+export const QUALITY = { full: 0, web: 1, phone: 2 };
+
+const num = (v, d, lo, hi) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+
+/** One song's effects: its family's, with the song's own settings over them. */
+export function songFx(song) {
+  const f = FAMILY_FX[song?.family] || FAMILY_FX.song, x = song?.fx || {}, r = x.reverb || {}, e = x.echo || {};
+  const beats = num(e.time, f.echo, 0.25, 2);
+  let time = 0;
+  ECHO_BEATS.forEach((b, i) => { if (Math.abs(b - beats) < Math.abs(ECHO_BEATS[time] - beats)) time = i; });
+  return {
+    duck: num(x.duck, f.duck, 0, 12),
+    reverbTime: num(r.time, f.reverb, 0.3, 10), reverbAmount: num(r.amount, 1, 0, 2),
+    echoTime: time, feedback: num(e.feedback, f.feedback, 0, 0.7), echoAmount: num(e.amount, 1, 0, 2),
+  };
+}
+
+/**
+ * SynthKit's mix settings for a blend. `active` and `mix` are the mixer's
+ * ([{w, song}], blend()); `sampled` says which parts play a recorded instrument
+ * now ({role: true}). Settings move by each song's weight, times on a log
+ * scale, so walking between beacons turns one room into the other. The echo's
+ * note value comes whole from the loudest song.
+ */
+export function mixFx(active, mix, { sampled = {}, effects = true, pumping = true, quality = QUALITY.full } = {}) {
+  const out = { ...MASTER, ...GLUE, "mix.quality": quality };
+  if (!effects) out["comp.on"] = 0;
+  let w = 0, duck = 0, time = 0, room = 0, echo = 0, fb = 0, top = null, best = -1;
+  for (const a of active) {
+    const f = songFx(a.song);
+    w += a.w;
+    duck += a.w * f.duck;
+    time += a.w * Math.log(f.reverbTime);
+    room += a.w * f.reverbAmount;
+    echo += a.w * f.echoAmount;
+    fb += a.w * f.feedback;
+    if (a.w > best) { best = a.w; top = f; }
+  }
+  if (!(w > 0)) { w = 1; time = Math.log(FAMILY_FX.song.reverb); top = songFx(null); }
+  out["duck.depth"] = effects && pumping ? (duck / w) * Math.min(1, (mix.roles.drums?.gain || 0) / DUCK_DRUMS) : 0;
+  out["reverb.time"] = Math.exp(time / w);
+  out["echo.time"] = top.echoTime;
+  out["echo.feedback"] = fb / w;
+  FX_PARTS.forEach((role, i) => {
+    const p = role === "pad" ? PAD_SEND : mix.roles[role]?.params || {};
+    const kind = role === "drums" || role === "bass" ? role : sampled[role] ? "sampled" : "synth";
+    out[`part${i}.reverb`] = effects ? Math.min(1, num(p["reverb.send"], 0, 0, 1) * REVERB_SEND[kind] * (room / w)) : 0;
+    out[`part${i}.echo`] = effects ? Math.min(1, num(p["delay.send"], 0, 0, 1) * ECHO_SEND[kind] * (echo / w)) : 0;
+    out[`part${i}.duck`] = DUCKED.includes(role) ? 1 : 0;
+  });
+  return out;
+}

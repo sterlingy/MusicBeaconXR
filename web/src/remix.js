@@ -8,7 +8,7 @@
 // file's answers in tests/fixtures/remix.json (web/tools/export_remix.mjs).
 
 import { hash01 } from "./song.js";
-import { KIT_FAMILIES } from "./kitsounds.js";
+import { KIT_FAMILIES, LATER_FAMILIES } from "./kitsounds.js";
 
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 /** The dials: [id, label, min, max, step]. All rest at 0 ("as written"). */
@@ -31,7 +31,7 @@ export const MOOD_LADDER = ["lydian", "major", "mixolydian", "dorian", "minor", 
  * part's synth (no sample).
  */
 // One SynthKit sound per family (its first), so Swap sound steps through kinds of sound.
-const kits = (role) => KIT_FAMILIES[role].map((f) => `kit:${f.sounds[0][0]}`);
+const kits = (role, later = false) => KIT_FAMILIES[role].filter((f) => LATER_FAMILIES[role].includes(f.family) === later).map((f) => `kit:${f.sounds[0][0]}`);
 export const SWAPS = {
   drums: ["own", "synth", ...kits("drums"), "sample:orch_kit"],
   bass: ["own", ...kits("bass"), "wave:sawtooth", "wave:square", "wave:triangle", "sample:contrabass_pizz", "sample:tuba", "sample:bassoon"],
@@ -41,6 +41,8 @@ export const SWAPS = {
   texture: ["own", ...kits("texture")],
   pad: ["own", "synth", ...kits("pad"), "sample:strings", "sample:horn", "sample:trombone"],
 };
+// Sounds added since go last: a saved choice is its place in the list.
+for (const [role, list] of Object.entries(SWAPS)) list.push(...kits(role, true));
 /** Each part's level multiplier runs 0..1.5 (levels themselves stop at 1). */
 export const LEVEL_MAX = 1.5;
 /** Safe ranges for the sound settings the dials move, per part (as params.js allows). */

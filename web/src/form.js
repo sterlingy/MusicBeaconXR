@@ -76,7 +76,7 @@ export function songPosition(song, t) {
   if (!hasForm(song)) {
     return {
       bar, length: L, seconds: bar * spb, totalSeconds: L * spb, index: 0, type: "loop", barInSection: bar, bars: L,
-      repeat: 0, count: 1, isLast: true, next: "loop", energy: base, layers: ALL, material: "A", feel: null, fill: false, progression: song.progression, shaped: false,
+      repeat: 0, count: 1, isLast: true, next: "loop", energy: base, layers: ALL, pad: 1, material: "A", feel: null, fill: false, progression: song.progression, shaped: false,
     };
   }
   let start = 0, index = 0;
@@ -107,7 +107,7 @@ export function songPosition(song, t) {
 
   return {
     bar, length: L, seconds: (exact % L + L) % L * spb, totalSeconds: L * spb, index, type, barInSection, bars: f.bars,
-    repeat, count, isLast, next: nextF.section, energy, layers, material: spec.material, feel: spec.feel || null,
+    repeat, count, isLast, next: nextF.section, energy, layers, pad: f.pad ?? 1, material: spec.material, feel: spec.feel || null,
     fill: barInSection === f.bars - 1 && nextSpec.energy > spec.energy,
     progression: spec.progression || song.progression, shaped: true,
   };

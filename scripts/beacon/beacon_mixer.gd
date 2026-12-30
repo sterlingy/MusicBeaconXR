@@ -5,8 +5,8 @@ extends RefCounted
 
 const ROLES := ["drums", "bass", "keys", "lead", "pluck", "texture"]
 const DRUM_VOICES := ["kick", "snare", "hat", "open", "clap"]
-## The songs' lead and pluck notes carry +1 octave (or more), so they start at octave 3.
-const ROLE_OCTAVE := {"bass": 2, "lead": 3, "pluck": 3, "texture": 3}
+## The octave each part's notes count from.
+const ROLE_OCTAVE := {"bass": 2, "lead": 4, "pluck": 4, "texture": 3}
 ## Lowest and highest MIDI note a part may play; notes outside fold in by
 ## octaves. A bass above G3 stops sounding like a bass, and a lead above D6
 ## turns piercing.
@@ -26,6 +26,11 @@ static func degree_to_midi(key: Dictionary, degree: int, octave := 4) -> int:
 	var oct := floori(float(degree) / n)
 	var idx := posmod(degree, n)
 	return 12 * (octave + 1 + oct) + int(key.root) + int(scale[idx])
+
+
+## A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high.
+static func part_octave(song: Dictionary, role: String) -> int:
+	return int(ROLE_OCTAVE[role]) - (1 if role in ["lead", "pluck"] and not song.get("realOctaves", false) else 0)
 
 
 ## Moves a note by octaves into the role's range (if it has one).
@@ -64,6 +69,37 @@ static func chord_notes(key: Dictionary, chord: Variant, octave := 4, size := 3)
 	return out
 
 
+## Chord `i` of a progression as `size` notes that move as little as possible
+## from the chord before it, instead of stacking up from the root (as
+## web/src/song.js voicedChord). The first chord sits in the middle of the
+## register whatever the key, and a light pull keeps the rest near it.
+static func voiced_chord(key: Dictionary, progression: Array, i: int, octave := 4, size := 3) -> Array:
+	var middle := 12 * (octave + 1) + 13 + 2 * (size - 3)
+	var held := []
+	for k in posmod(i, progression.size()) + 1:
+		var stack := chord_notes(key, progression[k], octave, size)
+		var best := []
+		var least := -1
+		for turn in size:
+			for shift in [0, -12, 12]:
+				var notes := []
+				var move := 0
+				var sum := 0
+				for j in size:
+					var from: int = turn + j
+					var x: int = stack[from % size] + (12 if from >= size else 0) + shift
+					if not held.is_empty():
+						move += absi(x - int(held[j]))
+					sum += x
+					notes.append(x)
+				var cost := 2 * size * move + absi(sum - size * middle)
+				if least < 0 or cost < least:
+					least = cost
+					best = notes
+		held = best
+	return held
+
+
 static func chord_name(key: Dictionary, degree: Variant) -> String:
 	var c := chord_notes(key, degree)
 	var third: int = c[1] - c[0]
@@ -90,6 +126,8 @@ static func validate(s) -> PackedStringArray:
 		errs.append("bad key")
 	if float(s.get("bpm", 0)) < 40 or float(s.get("bpm", 0)) > 220:
 		errs.append("bpm must be 40-220")
+	if float(s.get("swing", 0)) < 0 or float(s.get("swing", 0)) > 0.5:
+		errs.append("swing must be 0-0.5")
 	if typeof(s.get("progression")) != TYPE_ARRAY or s.progression.is_empty():
 		errs.append("progression missing")
 	else:
@@ -228,6 +266,17 @@ static func _blend_params(active: Array, role: String, sources: Array) -> Dictio
 	return out
 
 
+## How late the blend's off-beat 16ths come, in steps: the weighted average of
+## the songs' swing.
+static func swing_of(active: Array) -> float:
+	var s := 0.0
+	var w := 0.0
+	for a in active:
+		s += a.w * float(a.song.get("swing", 0.0))
+		w += a.w
+	return s / w if w > 0.0 else 0.0
+
+
 static func target_tempo(active: Array) -> float:
 	var s := 0.0
 	var w := 0.0
@@ -247,8 +296,19 @@ static func hash01(a: int, b: int, c: int) -> float:
 	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
 
 
-static func pick_source(sources: Array, bar: int, step: int, salt: int):
-	var r := hash01(bar % 4, step, salt)
+## How long a part stays with one song before another may take it over, in
+## bars: a whole phrase, so tunes arrive in one piece.
+const PHRASE_BARS := 4
+## Parts that belong together draw together, so they come from the same song
+## when its share allows: the bass with the kick it was written against, the
+## pluck with the lead it answers. The hats may come from another song.
+const PICK_SALT := {"drums": 1, "bass": 1, "keys": 2, "lead": 3, "pluck": 3, "texture": 5, "hat": 6, "open": 6}
+
+
+## Picks the song that plays a part for this phrase, weighted by share: over
+## many phrases each song gets its share of the turns.
+static func pick_source(sources: Array, bar: int, salt: int):
+	var r := hash01(floori(float(bar) / PHRASE_BARS), 0, salt)
 	var acc := 0.0
 	for s in sources:
 		acc += s.share
@@ -257,7 +317,10 @@ static func pick_source(sources: Array, bar: int, step: int, salt: int):
 	return null
 
 
-## Notes for one 16th step: [{role, id, voice?, notes, vel, gate}] (gate in steps).
+## Notes for one 16th step: [{role, id, voice?, notes, vel, gate, late?}]: gate in
+## steps from the step itself, late in steps after it (swing). Every part is
+## late by the same amount, so the parts stay together between a swung song and
+## a straight one.
 static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: int, step: int) -> Array:
 	var by_id := {}
 	for a in active:
@@ -265,22 +328,20 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 	var key: Dictionary = harmony.song.key
 	var chord_deg: Variant = harmony.chord_degree(bar)
 	var events := []
-	for ri in ROLES.size():
-		var role: String = ROLES[ri]
+	for role: String in ROLES:
 		var m: Dictionary = mix[role]
 		if m.gain <= 0.001:
 			continue
 		if role == "drums":
-			for vi in DRUM_VOICES.size():
-				var voice: String = DRUM_VOICES[vi]
-				var id = pick_source(m.sources, bar, step, 100 + vi)
+			for voice: String in DRUM_VOICES:
+				var id = pick_source(m.sources, bar, PICK_SALT.get(voice, PICK_SALT.drums))
 				if id == null:
 					continue
 				var pat = by_id[id].tracks.get("drums", {}).get("pattern", {}).get(voice)
 				if pat and float(pat[step]) > 0.0:
 					events.append({"role": role, "id": id, "voice": voice, "notes": [], "vel": float(pat[step]), "gate": 1})
 			continue
-		var sid = pick_source(m.sources, bar, step, ri)
+		var sid = pick_source(m.sources, bar, PICK_SALT[role])
 		if sid == null:
 			continue
 		var t: Dictionary = by_id[sid].tracks[role]
@@ -289,10 +350,14 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		if ev == null:
 			continue
 		if role == "keys":
-			events.append({"role": role, "id": sid, "notes": chord_notes(key, chord_deg, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
+			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
-			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), ROLE_OCTAVE[role] + int(ev.get("o", 0))))
+			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0))))
 			events.append({"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)})
+	var late := swing_of(active) if step % 2 else 0.0
+	if late > 0.0:
+		for e in events:
+			e.late = late
 	return events
 
 
@@ -335,3 +400,7 @@ class Harmony:
 		var p: Array = song.progression
 		var c = p[bar % p.size()]
 		return c if typeof(c) == TYPE_DICTIONARY else int(c)
+
+	## This bar's chord as notes, led smoothly from the chord before it. The keys and the pad play these.
+	func chord_voices(bar: int, octave: int, size: int) -> Array:
+		return BeaconMixer.voiced_chord(song.key, song.progression, bar, octave, size)

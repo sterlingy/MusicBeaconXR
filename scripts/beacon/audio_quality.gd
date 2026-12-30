@@ -13,11 +13,12 @@ extends RefCounted
 
 ## Quality levels, best first. Prism: voice.quality (0 light, 1 medium, 2 high)
 ## and its shared voice budget. Sampler: interpolation (0 linear, 1 cubic) and voices.
+## Mix effects: mix.quality (0 full, 1 web, 2 phone).
 const LEVELS := [
-	{"name": "High", "prism_quality": 2, "prism_budget": 24, "sampler_quality": 1, "sampler_voices": 32},
-	{"name": "Medium", "prism_quality": 1, "prism_budget": 16, "sampler_quality": 1, "sampler_voices": 24},
-	{"name": "Light", "prism_quality": 0, "prism_budget": 12, "sampler_quality": 0, "sampler_voices": 16},
-	{"name": "Minimum", "prism_quality": 0, "prism_budget": 8, "sampler_quality": 0, "sampler_voices": 10},
+	{"name": "High", "prism_quality": 2, "prism_budget": 24, "sampler_quality": 1, "sampler_voices": 32, "mix_quality": 0},
+	{"name": "Medium", "prism_quality": 1, "prism_budget": 16, "sampler_quality": 1, "sampler_voices": 24, "mix_quality": 1},
+	{"name": "Light", "prism_quality": 0, "prism_budget": 12, "sampler_quality": 0, "sampler_voices": 16, "mix_quality": 2},
+	{"name": "Minimum", "prism_quality": 0, "prism_budget": 8, "sampler_quality": 0, "sampler_voices": 10, "mix_quality": 2},
 ]
 const HIGH := 0
 const MEDIUM := 1

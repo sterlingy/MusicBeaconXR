@@ -43,14 +43,35 @@ func _ready() -> void:
 	check(String(p.kit_loaded.pad) == String(pad_kit.get("preset", "")), "the pad plays the harmony song's pad (%s)" % p.kit_loaded.pad)
 	check(p.rigs.keys.synth.get_param("voice.budget") == float(p.quality.settings().prism_budget), "a preset load keeps the device's Prism voices")
 
+	# A sound that plays on another synth: the part changes to it, and the pad's chord carries on.
+	var lumen := {}
+	for r in ["lead", "pad"]:
+		for s in KitSounds.KIT_SOUNDS[r]:
+			if not lumen.has(r) and KitSounds.kit_instrument(r, s[0]) == "Lumen":
+				lumen[r] = s[0]
+	for a in p.active:
+		var s: Dictionary = a.song.duplicate(true)
+		s.tracks.lead["kit"] = {"preset": lumen.lead, "tune": {"bright": -0.2}}
+		s["pad"] = {"kit": {"preset": lumen.pad, "tune": {}}}
+		p.set_song(String(a.id), s)
+	await _until(func(): return p.kit_loaded.pad == lumen.pad) # the pad follows the harmony, a bar at a time
+	await _settle()
+	for r in lumen:
+		check(p.rigs[r].synth.instrument == "Lumen" and p.kit_loaded[r] == lumen[r], "the %s changed to Lumen (%s)" % [r, p.kit_loaded[r]])
+	check(absf(p.rigs.lead.synth.get_param("filter.cutoff") - p._kit_base.lead["filter.cutoff"] * pow(2.0, -0.2)) < 0.5, "the tune is on Lumen's cutoff")
+	check(not p._swapping.get("lead", false) and not p._swapping.get("pad", false), "both are heard again after the change")
+
 	# A song without kits (planted before them) plays the base presets.
 	for a in p.active:
 		var s: Dictionary = a.song.duplicate(true)
 		for r in s.tracks:
 			s.tracks[r].erase("kit")
+		s.erase("pad")
 		p.set_song(String(a.id), s)
+	await _until(func(): return p.kit_loaded.pad == "")
 	await _settle()
 	check(String(p.kit_loaded[role]) == "", "no kit: the bass is back on its base preset")
+	check(p.rigs.lead.synth.instrument == "Prism" and p.rigs.pad.synth.instrument == "Prism", "and the lead and pad are back on Prism")
 
 	# Remix: swapping the lead to a SynthKit preset is heard.
 	var rx := Remix.defaults()
@@ -66,6 +87,13 @@ func _ready() -> void:
 	FieldPrefs.set_value("remix", was_remix)
 	print("kit_player_check: ", "OK" if failures == 0 else "FAILED", " (%d failure(s))" % failures)
 	get_tree().quit(1 if failures else 0)
+
+
+## Waits until `done` is true, at most 10 seconds.
+func _until(done: Callable) -> void:
+	var end := Time.get_ticks_msec() + 10000
+	while not done.call() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
 
 
 func _settle() -> void:

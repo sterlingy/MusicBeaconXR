@@ -52,6 +52,22 @@ export class Bus {
     this.noise = makeNoise(ctx, 2);
   }
 
+  /**
+   * SynthKit's mix effects (kit/kitplayer.js) take over from the browser's
+   * compressor: their output goes to the volume, then straight out. null puts
+   * the compressor back (for the old browser synths).
+   */
+  useMixFx(fx) {
+    this.mixFx?.disconnect();
+    this.mixFx = fx;
+    this.master.disconnect();
+    this.comp.disconnect();
+    if (fx) {
+      fx.connect(this.master);
+      this.master.connect(this.analyser);
+    } else this.master.connect(this.comp).connect(this.analyser);
+  }
+
   setTempo(bpm) {
     // Dotted eighth, the classic ping-pong-ish echo.
     this.delay.delayTime.setTargetAtTime(clamp(0.75 * 60 / bpm, 0.05, 1.9), this.ctx.currentTime, 0.3);

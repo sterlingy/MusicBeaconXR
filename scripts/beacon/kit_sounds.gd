@@ -18,7 +18,8 @@ const TUNES := ["bright", "space", "grit", "width"]
 const TUNE_MAX := 0.4
 const CATALOG_PATH := "res://data/kit_catalog.json"
 const PRESETS_PATH := "res://data/beacon_presets.json"
-## part -> [[name, family, energy, trim dB, "factory" | "beacon"]]
+## part -> [[name, family, energy, trim dB, "factory" | "beacon"]], and for sounds
+## added later the synth that plays it and the date it was added
 static var CATALOG: Dictionary = _load_json(CATALOG_PATH)
 ## part -> [[name, energy]]
 static var KIT_SOUNDS: Dictionary = _sounds()
@@ -26,6 +27,10 @@ static var KIT_SOUNDS: Dictionary = _sounds()
 static var KIT_FAMILIES: Dictionary = _families()
 ## preset name -> level trim (dB) to its part's base preset's loudness
 static var KIT_TRIM: Dictionary = _trims()
+## preset name -> its synth, for the presets that don't play on their part's usual one
+static var OTHER_SYNTH: Dictionary = _other_synths()
+## Families added after the first set, per part: Remix lists them last, so saved Swap choices keep their places.
+static var LATER_FAMILIES: Dictionary = _later_families()
 static var _beacon: Dictionary = {}
 
 
@@ -74,6 +79,30 @@ static func _trims() -> Dictionary:
 	return out
 
 
+static func _other_synths() -> Dictionary:
+	var out := {}
+	for part in KIT_PARTS:
+		for e in CATALOG.get(part, []):
+			if e.size() > 5 and e[5] != KIT_INSTRUMENT[part]:
+				out[e[0]] = e[5]
+	return out
+
+
+static func _later_families() -> Dictionary:
+	var out := {}
+	for part in KIT_PARTS:
+		out[part] = []
+		for e in CATALOG.get(part, []):
+			if e.size() > 6 and not out[part].has(e[1]):
+				out[part].append(e[1])
+	return out
+
+
+## The synth a part plays `preset` on ("" = its base preset).
+static func kit_instrument(role: String, preset: String) -> String:
+	return OTHER_SYNTH.get(preset, KIT_INSTRUMENT[role])
+
+
 ## The presets designed for beacon music for one instrument (data/beacon_presets.json), loaded once.
 static func beacon_presets(instrument: String) -> Array:
 	if _beacon.is_empty():
@@ -87,6 +116,7 @@ const KIT_READS := {
 	"Undertow": ["filter.cutoff", "filter.emphasis"],
 	"Pulsar": ["chat.tone", "ohat.tone", "master.drive"],
 	"Driftwood": ["model.brightness", "reverb.mix"],
+	"Lumen": ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
 	"Tangle": [],
 }
 
@@ -131,6 +161,11 @@ static func kit_params(instrument: String, base: Dictionary, tune: Dictionary, b
 		"Driftwood":
 			add.call("model.brightness", (b.call("model.brightness") + t.call("bright") * 1.5) * sqrt(bright), 0.0, 9.0)
 			add.call("reverb.mix", b.call("reverb.mix") + t.call("space") * 2.0, 0.0, 9.0)
+		"Lumen":
+			add.call("filter.cutoff", b.call("filter.cutoff") * pow(2.0, _oct(t.call("bright"))) * bright, 60.0, maxf(3000.0, b.call("filter.cutoff")))
+			add.call("filter.resonance", b.call("filter.resonance") + t.call("grit") * 1.5, 0.0, maxf(4.0, b.call("filter.resonance")))
+			add.call("reverb.mix", b.call("reverb.mix") + t.call("space") * 2.0, 0.0, 9.0)
+			add.call("chorus.mix", b.call("chorus.mix") + t.call("width") * 2.0, 0.0, 10.0)
 	return out
 
 

@@ -6,7 +6,8 @@ extends SceneTree
 ## A part with a SynthKit sound (KitSounds) plays that preset and its tune, as
 ## the player does; songs without one play the base preset through ParamMap.
 ##   godot --headless --path . -s res://tools/tone_check.gd -- [--role=lead] [--wav=<folder>] [--all] [--presets] [--json=<file>]
-## --all checks the globe pack too (slower). --wav writes the worst song per part.
+## --all checks the globe pack too (slower). --shard=2/6 checks every sixth song
+## starting with the second, so several processes can share the work. --wav writes the worst song per part.
 
 const SR := 48000.0
 const BLOCK := 512
@@ -25,6 +26,7 @@ func _init() -> void:
 	var json_path := ""
 	var dump := {}
 	var packs := ["res://songs/grid.json"]
+	var shard := PackedStringArray(["1", "1"])
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--role="):
 			roles = [a.trim_prefix("--role=")]
@@ -32,21 +34,35 @@ func _init() -> void:
 			wav_dir = a.trim_prefix("--wav=")
 		elif a.begins_with("--json="):
 			json_path = a.trim_prefix("--json=")
+		elif a.begins_with("--shard="):
+			shard = a.trim_prefix("--shard=").split("/")
 		elif a == "--all":
 			packs.append("res://songs/globe.json")
 	var songs := {}
 	for p in packs:
 		songs.merge(JSON.parse_string(FileAccess.get_file_as_string(p)).songs)
+	if int(shard[1]) > 1:
+		var ids := songs.keys()
+		for i in ids.size():
+			if i % int(shard[1]) != int(shard[0]) - 1:
+				songs.erase(ids[i])
 	var failed := 0
 	if "--presets" in OS.get_cmdline_user_args():
 		failed += check_presets()
 	for role in roles:
 		var results := []
 		for id in songs:
-			var buf := render(role, songs[id])
-			if buf.is_empty():
-				continue
-			results.append([hf_db(buf), id, buf])
+			# Two bars at a time through the verse, and the chorus for the parts that write one of their own: the worst counts.
+			var worst := []
+			for chorus in ([false, true] if role in ["bass", "lead", "pluck"] else [false]):
+				var buf := render(role, songs[id], chorus)
+				for half in 2:
+					var part := buf.slice(buf.size() / 2 * half, buf.size() / 2 * (half + 1))
+					var db := hf_db(part)
+					if db > -200.0 and (worst.is_empty() or db > worst[0]):
+						worst = [db, id, part]
+			if not worst.is_empty():
+				results.append(worst)
 		results.sort_custom(func(a, b): return a[0] > b[0])
 		dump[role] = {}
 		for r in results:
@@ -99,8 +115,8 @@ func check_presets() -> int:
 	return bad
 
 
-## Plays two bars of a song's part like BeaconPlayer: same notes, same settings.
-func render(role: String, song: Dictionary) -> PackedVector2Array:
+## Plays four bars of a song's part like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
+func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Array:
 	var t: Dictionary = song.tracks.get(role, {})
 	var kit = t.get("kit")
 	if role == "pad":
@@ -109,9 +125,9 @@ func render(role: String, song: Dictionary) -> PackedVector2Array:
 	if t.is_empty():
 		return PackedVector2Array()
 	var s := JamSynth.new()
-	s.instrument = SYNTH[role][0]
 	var preset_name: String = kit.preset if kit is Dictionary else SYNTH[role][1]
-	for p in PresetLibrary.list(SYNTH[role][0]) + KitSounds.beacon_presets(SYNTH[role][0]):
+	s.instrument = KitSounds.kit_instrument(role, preset_name)
+	for p in PresetLibrary.list(s.instrument) + KitSounds.beacon_presets(s.instrument):
 		if p.name == preset_name:
 			PresetLibrary.apply(s, p)
 	if s.instrument == "Prism":
@@ -136,14 +152,15 @@ func render(role: String, song: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var pending := {} # frame -> notes to release
 	var frame := 0
-	for bar in 2:
+	var progression: Array = song.sections.chorus.progression if chorus else song.progression
+	for bar in 4:
 		var bar_pat
 		if role == "drums":
-			bar_pat = t.pattern if bar == 0 or not t.has("patternB") else t.patternB
+			bar_pat = t.pattern if bar % 2 == 0 or not t.has("patternB") else t.patternB
 		else:
-			var pat: Array = t.pattern
+			var pat: Array = t.patternB if chorus else t.pattern
 			bar_pat = pat[bar % pat.size()]
-		var chord: Variant = song.progression[bar % song.progression.size()] # a degree or a borrowed chord {d, m}
+		var chord: Variant = progression[bar % progression.size()] # a degree or a borrowed chord {d, m}
 		if typeof(chord) != TYPE_DICTIONARY:
 			chord = int(chord)
 		for step in 16:
@@ -160,11 +177,11 @@ func render(role: String, song: Dictionary) -> PackedVector2Array:
 			if ev != null:
 				var notes := []
 				if role == "pad":
-					notes = BeaconMixer.chord_notes(song.key, chord, 3, 4)
+					notes = BeaconMixer.voiced_chord(song.key, progression, bar, 3, 4)
 				elif role == "keys":
-					notes = BeaconMixer.chord_notes(song.key, chord, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
+					notes = BeaconMixer.voiced_chord(song.key, progression, bar, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
 				else:
-					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.ROLE_OCTAVE[role] + int(ev.get("o", 0))))]
+					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0))))]
 				for n in notes:
 					s.note_on(n, float(ev.v))
 				var off := frame + int(step_frames * float(ev.g) * 0.95)
@@ -196,6 +213,8 @@ static func hf_db(buf: PackedVector2Array) -> float:
 			lp[i] = x + a * (lp[i] - x)
 			x -= lp[i]
 		e_hi += x * x
+	if e_all < 1e-6 * buf.size(): # silence, or a note's last breath
+		return -300.0
 	return 10.0 * log(maxf(e_hi, 1e-15) / maxf(e_all, 1e-12)) / log(10.0)
 
 

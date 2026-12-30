@@ -5,11 +5,12 @@
 // instruments (synthMode "web", kept for comparing until they're retired).
 
 import { weigh } from "./beacons.js";
-import { chordNotes, generateSong, ROLES } from "./song.js";
+import { generateSong, ROLES } from "./song.js";
 import { blend, Harmony, stepEvents, targetTempo } from "./mixer.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
 import { makeKitInstruments, padGain } from "./kit/kitplayer.js";
+import { mixFx } from "./mixfx.js";
 import * as Remix from "./remix.js";
 
 /** "kit": SynthKit's instruments, as in the app (default). "web": the old browser synths (synths.js). */
@@ -40,6 +41,8 @@ export class BeaconEngine {
     this.beatAt = (t) => this.anchor.beat + ((t - this.anchor.t) * this.anchor.bpm) / 60;
     this.synthMode = "kit";
     this.samplesOn = true; // orchestral samples, or every part on its own synth
+    this.effectsOn = true; // the mix's reverb, echo, pumping and glue (src/mixfx.js)
+    this.pumpingOn = true; // the synths dipping after each kick
     // Remix (src/remix.js): the listener's own settings over whatever plays. Off: untouched.
     this.remix = Remix.defaults();
     this._remixCache = new Map(); // song -> {sig, song}
@@ -259,7 +262,7 @@ export class BeaconEngine {
   musicNow() { return wallNow() + this.timeOffset; }
 
   /**
-   * Taps the final mix (after the compressor) for recording: `onChunk` gets
+   * Taps the final mix (after the mix effects) for recording: `onChunk` gets
    * [left, right] Float32Arrays as the audio plays. Returns a function that
    * stops the tap. Needs the audio started.
    */
@@ -290,6 +293,25 @@ export class BeaconEngine {
     if (this.mix && this.inst) this._applyMix();
   }
 
+  /** The mix effects (reverb, echo, pumping, glue) on or off; the limiter stays on. */
+  setEffects(on) {
+    this.effectsOn = !!on;
+    if (this.mix && this.inst) this._applyFx();
+  }
+
+  /** Only the pumping: synths dipping after each kick. */
+  setPumping(on) {
+    this.pumpingOn = !!on;
+    if (this.mix && this.inst) this._applyFx();
+  }
+
+  _applyFx() {
+    if (!this.inst.fx) return;
+    const sampled = {};
+    for (const role of this._parts()) sampled[role] = !!this.inst[role].useSampler;
+    this.inst.fx.setParams(mixFx(this.active, this.mix, { sampled, effects: this.effectsOn, pumping: this.pumpingOn, quality: this.inst.fxQuality }));
+  }
+
   setVolume(v) {
     this.volume = v;
     if (this.bus) this.bus.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
@@ -312,6 +334,7 @@ export class BeaconEngine {
       const padKit = this.harmony?.song?.pad?.kit;
       this.inst.pad.setKit?.([{ preset: padKit?.preset || "", tune: padKit?.tune || null, share: 1 }], 1);
     }
+    this._applyFx();
   }
 
   _tick() {
@@ -342,7 +365,7 @@ export class BeaconEngine {
       this._setTempo(this.bpm);
       // SynthKit's pad holds the harmony's chord (root, third, fifth, seventh).
       if (this.inst.pad && this.harmony.song && padGain(this.active) > 0.001) {
-        this.inst.pad.hold(chordNotes(this.harmony.song.key, this.harmony.chordDegree(bar), 3, 4), t);
+        this.inst.pad.hold(this.harmony.chordVoices(bar, 3, 4), t);
       }
     }
     const stepDur = 60 / this.bpm / 4;
@@ -354,11 +377,15 @@ export class BeaconEngine {
     }
     for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s) : []) {
       const inst = this.inst[ev.role];
-      const dur = ev.gate * stepDur * 0.95;
-      if (ev.role === "drums") inst.hit(ev.voice, t, ev.vel);
-      else if (ev.role === "keys") inst.chord(ev.notes, t, dur, ev.vel);
-      else inst.note(ev.notes[0], t, dur, ev.vel);
-      this.recent.push({ ...ev, time: t });
+      // A swung note starts late but ends where it's written, so it can't cut off the same note played next.
+      const late = ev.late || 0, at = t + late * stepDur, dur = (ev.gate * 0.95 - late) * stepDur;
+      if (ev.role === "drums") {
+        inst.hit(ev.voice, at, ev.vel);
+        if (ev.voice === "kick") this.inst.fx?.kick(ev.vel, at);
+      }
+      else if (ev.role === "keys") inst.chord(ev.notes, at, dur, ev.vel);
+      else inst.note(ev.notes[0], at, dur, ev.vel);
+      this.recent.push({ ...ev, time: at });
     }
     if (this.recent.length > 200) this.recent.splice(0, this.recent.length - 200);
     this.position = { bar, step: s };

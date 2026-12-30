@@ -2,12 +2,14 @@
 // parameters and notes for one step. The audio engine plays what this
 // returns, and the tests check it directly.
 
-import { ROLES, chordTone, chordNotes, chordName, romanName, keyName, hash01 } from "./song.js";
+import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
-// The songs' lead and pluck notes carry +1 octave (or more), so they start at octave 3.
-const ROLE_OCTAVE = { bass: 2, lead: 3, pluck: 3, texture: 3 };
+/** The octave each part's notes count from. */
+const ROLE_OCTAVE = { bass: 2, lead: 4, pluck: 4, texture: 3 };
+/** A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high. */
+export const partOctave = (song, role) => ROLE_OCTAVE[role] - (!song.realOctaves && (role === "lead" || role === "pluck") ? 1 : 0);
 // Lowest and highest MIDI note a part may play; notes outside fold in by
 // octaves. A bass above G3 stops sounding like a bass, and a lead above D6
 // turns piercing.
@@ -173,15 +175,29 @@ export class Harmony {
     return p[i % p.length];
   }
 
+  /** This bar's chord as notes, led smoothly from the chord before it (song.js voicedChord). The keys and the pad play these. */
+  chordVoices(bar, octave, size) {
+    return voicedChord(this.song.key, this.pos?.progression || this.song.progression, this.pos ? this.pos.barInSection : bar, octave, size);
+  }
+
   describe(bar) {
     const k = this.song.key, d = this.chordDegree(bar);
     return { key: keyName(k), chord: chordName(k, d), roman: romanName(k, d), id: this.id, title: this.song.title, section: this.pos ? sectionName(this.pos) : null };
   }
 }
 
-/** Picks the song that supplies role/voice at this step, weighted by share. Deterministic per bar-in-phrase and step. */
-export function pickSource(sources, bar, step, salt) {
-  const r = hash01(bar % 4, step, salt);
+/** How long a part stays with one song before another may take it over, in bars: a whole phrase, so tunes arrive in one piece. */
+const PHRASE_BARS = 4;
+/**
+ * Parts that belong together draw together, so they come from the same song
+ * when its share allows: the bass with the kick it was written against, the
+ * pluck with the lead it answers. The hats may come from another song.
+ */
+const PICK_SALT = { drums: 1, bass: 1, keys: 2, lead: 3, pluck: 3, texture: 5, hat: 6, open: 6 };
+
+/** Picks the song that plays a part for this phrase, weighted by share: over many phrases each song gets its share of the turns. */
+export function pickSource(sources, bar, salt) {
+  const r = hash01(Math.floor(bar / PHRASE_BARS), 0, salt);
   let acc = 0;
   for (const s of sources) {
     acc += s.share;
@@ -192,7 +208,10 @@ export function pickSource(sources, bar, step, salt) {
 
 /**
  * The notes for one 16th step.
- * Returns [{role, id, voice?, notes: [midi], vel, gate}] (gate in steps).
+ * Returns [{role, id, voice?, notes: [midi], vel, gate, late?}]: gate in steps
+ * from the step itself, late in steps after it (swing). Every part is late by
+ * the same amount, so the parts stay together between a swung song and a
+ * straight one.
  */
 export function stepEvents(active, mix, harmony, bar, step) {
   const byId = new Map(active.map((a) => [a.id, a.song]));
@@ -200,18 +219,18 @@ export function stepEvents(active, mix, harmony, bar, step) {
   const key = harmony.song.key;
   const chordDeg = harmony.chordDegree(bar);
   const events = [];
-  ROLES.forEach((role, ri) => {
+  ROLES.forEach((role) => {
     const m = mix.roles[role];
     if (m.gain <= 0.001) return;
     if (role === "drums") {
-      DRUM_VOICES.forEach((voice, vi) => {
-        const id = pickSource(m.sources, bar, step, 100 + vi);
+      DRUM_VOICES.forEach((voice) => {
+        const id = pickSource(m.sources, bar, PICK_SALT[voice] ?? PICK_SALT.drums);
         const v = id && drumHit(byId.get(id).tracks.drums, posOf.get(id), voice, step);
         if (v) events.push({ role, id, voice, notes: [], vel: v, gate: 1 });
       });
       return;
     }
-    const id = pickSource(m.sources, bar, step, ri);
+    const id = pickSource(m.sources, bar, PICK_SALT[role]);
     if (!id) return;
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];
@@ -219,15 +238,17 @@ export function stepEvents(active, mix, harmony, bar, step) {
     const barPat = pat[(pos ? pos.barInSection : bar) % pat.length];
     const ev = barPat && barPat[step];
     if (!ev) return;
-    const lift = role === "lead" && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
+    const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
     if (role === "keys") {
       const oct = Math.round(m.params.octave ?? 4);
-      events.push({ role, id, notes: chordNotes(key, chordDeg, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
+      events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
-      const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, ROLE_OCTAVE[role] + (ev.o || 0) + lift));
+      const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, partOctave(song, role) + (ev.o || 0) + lift));
       events.push({ role, id, notes: [midi], vel: ev.v, gate: ev.g });
     }
   });
+  const late = step % 2 ? swingOf(active) : 0;
+  if (late) for (const e of events) e.late = late;
   return events;
 }
 
@@ -262,6 +283,13 @@ export function drumHit(track, pos, voice, step) {
   if (voice === "clap" && e < 0.55) return 0;
   if (voice === "snare" && v < 0.5 && e < 0.5) return 0; // ghost notes only when busy
   return v;
+}
+
+/** How late the blend's off-beat 16ths come, in steps: the weighted average of the songs' swing. */
+export function swingOf(active) {
+  let s = 0, w = 0;
+  for (const a of active) { s += a.w * (a.song.swing || 0); w += a.w; }
+  return w > 0 ? s / w : 0;
 }
 
 /** Tempo the blend is heading for: the weighted average of the songs' tempos. */

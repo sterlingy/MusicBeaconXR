@@ -14,7 +14,7 @@ extends RefCounted
 
 const ROLES := ["drums", "bass", "keys", "lead", "pluck", "texture"]
 const ROLE_INSTRUMENT := {"drums": "Pulsar", "bass": "Undertow", "keys": "Lumen", "lead": "Comet", "pluck": "Driftwood", "texture": "Tangle"}
-const MIX := {"drums": 0.214, "bass": 0.602, "keys": 0.441, "lead": 0.716, "pluck": 1.0, "texture": 0.216}
+const MIX := {"drums": 0.18, "bass": 0.291, "keys": 0.441, "lead": 0.716, "pluck": 1.0, "texture": 0.216}
 const SHAPES := ["sine", "triangle", "saw", "ramp", "square", "random", "drift"]
 const PROGRESSIONS := {
 	"major": [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 3], [0, 3, 0, 4], [5, 3, 0, 4], [0, 1, 3, 4]],
@@ -65,6 +65,7 @@ const NAME_A := ["Amber", "Cobalt", "Salt", "Cedar", "Neon", "Paper", "Velvet", 
 const NAME_B := ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "Circuit", "Meadow", "Station", "Shore", "Ridge", "Hollow", "Bloom", "Current", "Atlas", "Field"]
 const PLAY_ODDS := {"verse": 0.7, "pre": 0.8, "chorus": 0.9, "bridge": 0.55, "break": 0.4}
 const TABLES := "res://songs/gen_tables.json"
+const Compose := preload("res://scripts/beacon/song_compose.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -226,6 +227,13 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var g := SongGen.new()
 	g._a = hash_string(seed)
 	var song := g._song(hint)
+	# The parts' notes (song_compose.gd), each from its own stream; then the levels, mixed for SynthKit.
+	Compose.compose(song, func(part: String) -> SongGen:
+		var c := SongGen.new()
+		c._a = hash_string("%s|%s" % [seed, part])
+		return c)
+	for role in ROLES:
+		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
 	assign_samples(song, seed)
 	# Each part's SynthKit sound (KitSounds), from the seed's own stream so the notes don't change.
 	var k := SongGen.new()
@@ -283,6 +291,7 @@ func _song(hint := {}) -> Dictionary:
 	song.bpm = int(js_round(rng_range(bpm[0], bpm[1])))
 	song.bars = 4
 	song.steps = 16
+	song.realOctaves = true
 	song.progression = _pick_progression(family, mode).duplicate()
 	song.tracks = {}
 	song.morph = {}
@@ -300,8 +309,6 @@ func _song(hint := {}) -> Dictionary:
 	for role in ROLES:
 		song.morph[role] = _morph(role)
 	_structure(song, e)
-	for role in ROLES:
-		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
 	return song
 
 
@@ -838,6 +845,8 @@ func _keys(e: float, fam := "song") -> Dictionary:
 	return {"instrument": "Lumen", "level": level, "params": params, "pattern": [bar, bar, bar, bar]}
 
 
+## Only a sketch: song_compose.gd writes the tune. It still draws the same
+## random numbers, so everything drawn after it stays put.
 func _lead(e: float, fam := "song") -> Dictionary:
 	var motif := _rests()
 	var d: int = pick([0, 2, 4, 7])
@@ -848,7 +857,7 @@ func _lead(e: float, fam := "song") -> Dictionary:
 		d += int(pick([-2, -1, -1, 1, 1, 2, 3, -3, 0]))
 		d = clampi(d, -2, 9)
 		var v := rnd(0.6 + 0.3 * r())
-		motif[s] = {"d": d, "o": 1, "v": v, "g": pick([4, 6, 8]) if fam == "ambient" else pick([1, 2, 2, 3])}
+		motif[s] = {"d": d, "o": 0, "v": v, "g": pick([4, 6, 8]) if fam == "ambient" else pick([1, 2, 2, 3])}
 	var answer := []
 	for i in 16:
 		var st = motif[i]
@@ -895,7 +904,7 @@ func _pluck(e: float, fam := "song") -> Dictionary:
 			d = tones[[0, 1, 2, 3, 2, 1][k % 6]]
 		else:
 			d = pick(tones)
-		var o := 1 + (1 if r() < 0.15 else 0)
+		var o := 1 if r() < 0.15 else 0
 		bar[i] = {"d": d, "o": o, "v": rnd(0.5 + 0.35 * r()), "g": 1}
 		k += 1
 		i += every

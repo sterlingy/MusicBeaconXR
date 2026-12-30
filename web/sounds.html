@@ -52,6 +52,7 @@ h1 span { color: var(--accent); }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .family { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .family h2 { font: 800 19px/1.1 var(--f-display); margin: 0 0 2px; }
+.new { font: 600 12px/1 var(--f-body); color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; vertical-align: 3px; }
 .family p { color: var(--muted); margin: 0 0 10px; font-size: 13px; }
 .sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .sound { background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
@@ -77,7 +78,7 @@ textarea { width: 100%; min-height: 120px; background: var(--raise); color: var(
     <span class="status" id="status">Press play on any sound.</span>
     <button class="btn" id="stop" type="button">Stop</button>
   </header>
-  <p class="blurb">Every SynthKit sound the beacon songs choose from, by part and by family (one kind of sound). The new ones were designed from the songs that shaped the beacon music; "SynthKit" are the factory presets the songs keep. Play one to hear it on a short phrase, then mark it Keep or Drop. Your marks stay in this browser; <b>Copy my marks</b> gives you a list to send back.</p>
+  <p class="blurb">Every SynthKit sound the beacon songs choose from, by part and by family (one kind of sound). Families marked <b>New</b> were added last and come first in the list; the others were designed from the songs that shaped the beacon music, and "SynthKit" are the factory presets the songs keep. Play one to hear it on a short phrase, then mark it Keep or Drop. Your marks stay in this browser; <b>Copy my marks</b> gives you a list to send back.</p>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Parts"></nav>
   <main id="list" class="list"></main>
   <section class="family">

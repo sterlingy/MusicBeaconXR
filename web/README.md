@@ -128,9 +128,33 @@ The **Walks** panel (every field):
 - **Sources:** `keyboardSource` (WASD / arrows, gamepad stick and d-pad; Space, T and 1–9 as actions; ignores typing in form fields), `pointerSource` (press to walk there, drag to steer, tap to select; or `mode: "explore"`: drag pans the view through `onOrbit`, tap selects, long press or right-click sends `point`), `ListenerInput.travelTo` (Move: an eased glide along the space's own path, great circles on the globe; `travelSeconds` picks the time), `geolocationSource` (follows the device; stops on a hand move), `poseSource` (a WebXR or other tracked pose).
 - Music Beacon XR (`app.js`) and the AR page (`ar.js`) both walk through it. Tests: `web/tests/input.test.mjs`.
 
+## How the songs are written
+
+`src/song.js` picks a song's family, key, chords, form and sounds from its seed; `src/compose.js` then writes the notes, each part from its own random stream, so a change to one part leaves everything else as it was. The app has the same rules in `scripts/beacon/song_compose.gd`. After changing either, change both and run `export_songs`, `export_kit`, `export_remix` and `export_drafts` in `web/tools/`; `tests/song_gen_check.gd` compares them song by song.
+
+- **Lead:** four-bar phrases. A short motif with a shape, the same motif moved up to the phrase's one highest note, and a closing bar that lands on a held chord note. Notes on beats 1 and 3 are chord notes. Verses leave a bar free; the chorus sings every bar, a little higher.
+- **Bass:** follows the song's own kick: with it in songs and grooves, between its beats in journeys, one held root a bar in ambient pieces. Roots take the octave nearest the last one, and the fourth bar steps into the next chord.
+- **Pluck:** where the song also has a lead, the pluck leaves out the notes that would start with the lead's and softens the rest, then plays in full where the lead rests. A journey's arpeggio keeps running, quieter.
+- **Swing:** groove songs play every second 16th a little late (`swing`, 8 to 16% of a 16th). Near two beacons the amount blends by weight and every part shares it.
+- **Between beacons:** each part plays one song at a time and may change song every four bars, by the songs' shares (`pickSource` in `src/mixer.js`), so a tune is never cut up. The bass draws with the kick and the pluck with the lead.
+- **Contrast:** a song opens with one part and a second joins; the first verse adds the others one at a time; choruses play nearly everything; and once per song it drops to one part over a quiet pad before building back. A form entry's `pad` (0 to 1) sets the pad's level in that section. Only the website plays the form: the app loops the verse.
+- **Keys and pad:** each chord takes the arrangement of its notes nearest the chord before (`voicedChord` in `src/song.js`), so shared notes stay and the others step. This is worked out while playing, so older stored songs get it too.
+
 ## Sound: SynthKit
 
 The songs play on SynthKit's own instruments through its web module (`addons/synthkit/web/`, the same C++ engine as the Godot app compiled to WebAssembly), with Prism on keys, lead and a pad, like the app. The songs' part levels are mixed for SynthKit (`MIX` in `src/song.js`; `KIT_GAIN_DB` and `PAD_MIX` in `src/kit/kitplayer.js` and `scripts/beacon/beacon_player.gd`). The **Sound** menu can still switch to the **Old browser synths** (`src/synths.js`) for comparing until they're retired; they no longer match the mix. `?synth=kit` or `?synth=web` in the address picks one too, and the choice is remembered. There's no fallback: if SynthKit can't load, Start says why. **Orchestral samples** (in the Instruments panel here, and in the app's song panel) turns the songs' sampled instruments off: every part then plays its own synth sound, and no samples are downloaded. The choice is remembered.
+
+### Mix effects
+
+The whole mix goes through SynthKit's mix effects, the same in the app and here (`src/mixfx.js` and `scripts/beacon/mix_fx.gd`, kept equal by `tests/fixtures/mix_fx.json`; `node web/tools/export_mix_fx.mjs` rewrites it). They replace the browser's compressor, which only the old browser synths still use.
+
+- **Master:** a gentle bus compressor (about 2 dB) and a limiter. The test grid's songs land near -14 LUFS with true peaks at or under -1 dB.
+- **Pumping:** the synths dip after each kick, 3 dB in groove songs and 2.5 dB in journey songs. The bass and drums don't.
+- **Reverb and echo:** one of each, shared by every part. A part's own `reverb.send` and `delay.send` say how much of it goes there, so Remix's Space moves them too. Reverb lasts 1 s in groove songs, 2 s in songs, 2.5 s in journeys and 5 s in ambient ones. The echo follows the tempo.
+
+A song can set its own, all optional: `"fx": {"duck": 3, "reverb": {"time": 2, "amount": 1}, "echo": {"time": 0.75, "feedback": 0.3, "amount": 1}}` (dB, seconds, beats; amount 0 is none, 2 is double). Settings blend as you walk. **Effects** and **Pumping** (beside Orchestral samples) turn them off; the limiter stays on.
+
+`node web/tools/render_song.mjs --balance` measures each part's loudness; other tools can import `mixWithFx()` from it to hear a song with its effects.
 
 - `src/kit/kitplayer.js` is the browser twin of `scripts/beacon/beacon_player.gd`: the same instrument per part, each loading the SynthKit preset its songs chose (`src/kitsounds.js` and `src/kitcatalog.js`; the beacon presets come from `beacon_presets.json`, with the song's tune on top; songs without one play the base preset through `parammap.js`), and the pad. Phones get Prism's light voices.
 - `src/kit/parammap.js` is a port of `scripts/beacon/param_map.gd`. `web/tests/kit.test.mjs` checks it against the app's own output (`tests/fixtures/param_map.json`; after changing `param_map.gd`, re-run `godot --headless --path . -s res://tests/dump_param_map.gd`), and plays every part of every grid song through the web engine under the same shrillness limits as `tools/tone_check.gd`.
@@ -139,12 +163,12 @@ The songs play on SynthKit's own instruments through its web module (`addons/syn
 
 ## Synths page
 
-`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each SynthKit instrument the beacon songs play: Pulsar (drums), Undertow (bass), Prism (keys, lead and pad), Driftwood (pluck) and Tangle (texture). It runs on SynthKit's web module, the same engine and preset files as the app and the beacon player. Every control comes from the synth itself, in groups; Tangle's knobs are its patch's modules.
+`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each SynthKit instrument the beacon songs play: Pulsar (drums), Undertow (bass), Prism (keys, lead and pad), Lumen (some leads, pads, basses and plucks), Driftwood (pluck) and Tangle (texture). It runs on SynthKit's web module, the same engine and preset files as the app and the beacon player. Every control comes from the synth itself, in groups; Tangle's knobs are its patch's modules.
 
-- **Presets:** the beacon presets by part and family, SynthKit's factory presets (the ones songs use first), and your own, saved in this browser. Prism has Keys, Lead and Pad buttons to show each part's presets.
+- **Presets:** the beacon presets by part and family, SynthKit's factory presets (the ones songs use first), and your own, saved in this browser. Prism and Lumen have buttons for their parts, to show each part's presets.
 - **Playing:** an on-screen keyboard (or eight drum pads for Pulsar), a computer-keyboard row (A W S E D F T G Y H U J K; Z and X change octave), a 4-bar demo loop with tempo, and a waveform scope.
 - **Tools:** Back to the preset, and Copy JSON and Paste JSON (SynthKit preset files).
-- **Links:** go straight to one with `synths.html#Undertow` or `synths.html#Prism-lead`; old `#Lumen` and `#Comet` links open Prism's keys and lead. Clicking an instrument under **Instruments** in Music Beacon XR opens it here with the exact sound that part is playing.
+- **Links:** go straight to one with `synths.html#Undertow` or `synths.html#Prism-lead`; `#Lumen` opens Lumen, and old `#Comet` links open Prism's lead. Clicking an instrument under **Instruments** in Music Beacon XR opens it here with the exact sound that part is playing.
 
 The old browser synths (Lumen and Comet among them) only play when the main page's Sound setting is "Old browser synths".
 
@@ -167,7 +191,7 @@ The old browser synths (Lumen and Comet among them) only play when the main page
 | Weights | `src/beacons.js` → `weigh()` | The 3 closest beacons, each weighted `(1/d − 1/d4)^sharpness`, normalized. A beacon fades to exactly 0 as it swaps with the 4th closest, so the music never jumps. Standing on a beacon gives it 100%. |
 | Songs | `src/song.js` | The song format (below), music theory helpers, and a seeded generator that gives every beacon its own song (mood, key, tempo, chords, six parts, and a 2 to 5 minute form). |
 | Song form | `src/form.js` | Sections (intro, verse, pre-chorus, chorus, bridge, breakdown, outro), where each song is on the shared clock, and how each section shapes the arrangement. |
-| Blending | `src/mixer.js` | Per instrument: level = sum of weight × the song's level. Numeric sound parameters are averaged by each song's share (log scale for frequencies), clamped to the song's morph range. Each 16th step, each part takes its notes from one song, picked with odds equal to its share. Patterns are written in scale degrees, so any song's part plays in the current key. |
+| Blending | `src/mixer.js` | Per instrument: level = sum of weight × the song's level. Numeric sound parameters are averaged by each song's share (log scale for frequencies), clamped to the song's morph range. Each part plays one song's notes for a four-bar phrase at a time, picked with odds equal to its share. Patterns are written in scale degrees, so any song's part plays in the current key. |
 | Harmony | `src/mixer.js` → `Harmony` | The strongest song sets key, chords (from its current section) and phrase position. It changes only on a bar line, and only when another song leads by the "key change margin" (default 8%). |
 | Tempo | `src/mixer.js` → `targetTempo()` | Heads for the weighted average of the songs' tempos, gliding a set fraction per bar. |
 | Audio | `src/engine.js`, `src/synths.js` | A look-ahead scheduler (25 ms tick, 120 ms ahead) plays the steps sample-accurately on Web Audio versions of the six SynthKit instruments. |
