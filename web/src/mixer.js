@@ -186,9 +186,18 @@ export class Harmony {
   }
 }
 
-/** Picks the song that supplies role/voice at this step, weighted by share. Deterministic per bar-in-phrase and step. */
-export function pickSource(sources, bar, step, salt) {
-  const r = hash01(bar % 4, step, salt);
+/** How long a part stays with one song before another may take it over, in bars: a whole phrase, so tunes arrive in one piece. */
+const PHRASE_BARS = 4;
+/**
+ * Parts that belong together draw together, so they come from the same song
+ * when its share allows: the bass with the kick it was written against, the
+ * pluck with the lead it answers. The hats may come from another song.
+ */
+const PICK_SALT = { drums: 1, bass: 1, keys: 2, lead: 3, pluck: 3, texture: 5, hat: 6, open: 6 };
+
+/** Picks the song that plays a part for this phrase, weighted by share: over many phrases each song gets its share of the turns. */
+export function pickSource(sources, bar, salt) {
+  const r = hash01(Math.floor(bar / PHRASE_BARS), 0, salt);
   let acc = 0;
   for (const s of sources) {
     acc += s.share;
@@ -207,18 +216,18 @@ export function stepEvents(active, mix, harmony, bar, step) {
   const key = harmony.song.key;
   const chordDeg = harmony.chordDegree(bar);
   const events = [];
-  ROLES.forEach((role, ri) => {
+  ROLES.forEach((role) => {
     const m = mix.roles[role];
     if (m.gain <= 0.001) return;
     if (role === "drums") {
-      DRUM_VOICES.forEach((voice, vi) => {
-        const id = pickSource(m.sources, bar, step, 100 + vi);
+      DRUM_VOICES.forEach((voice) => {
+        const id = pickSource(m.sources, bar, PICK_SALT[voice] ?? PICK_SALT.drums);
         const v = id && drumHit(byId.get(id).tracks.drums, posOf.get(id), voice, step);
         if (v) events.push({ role, id, voice, notes: [], vel: v, gate: 1 });
       });
       return;
     }
-    const id = pickSource(m.sources, bar, step, ri);
+    const id = pickSource(m.sources, bar, PICK_SALT[role]);
     if (!id) return;
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];

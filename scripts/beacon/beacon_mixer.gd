@@ -283,8 +283,19 @@ static func hash01(a: int, b: int, c: int) -> float:
 	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
 
 
-static func pick_source(sources: Array, bar: int, step: int, salt: int):
-	var r := hash01(bar % 4, step, salt)
+## How long a part stays with one song before another may take it over, in
+## bars: a whole phrase, so tunes arrive in one piece.
+const PHRASE_BARS := 4
+## Parts that belong together draw together, so they come from the same song
+## when its share allows: the bass with the kick it was written against, the
+## pluck with the lead it answers. The hats may come from another song.
+const PICK_SALT := {"drums": 1, "bass": 1, "keys": 2, "lead": 3, "pluck": 3, "texture": 5, "hat": 6, "open": 6}
+
+
+## Picks the song that plays a part for this phrase, weighted by share: over
+## many phrases each song gets its share of the turns.
+static func pick_source(sources: Array, bar: int, salt: int):
+	var r := hash01(floori(float(bar) / PHRASE_BARS), 0, salt)
 	var acc := 0.0
 	for s in sources:
 		acc += s.share
@@ -301,22 +312,20 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 	var key: Dictionary = harmony.song.key
 	var chord_deg: Variant = harmony.chord_degree(bar)
 	var events := []
-	for ri in ROLES.size():
-		var role: String = ROLES[ri]
+	for role: String in ROLES:
 		var m: Dictionary = mix[role]
 		if m.gain <= 0.001:
 			continue
 		if role == "drums":
-			for vi in DRUM_VOICES.size():
-				var voice: String = DRUM_VOICES[vi]
-				var id = pick_source(m.sources, bar, step, 100 + vi)
+			for voice: String in DRUM_VOICES:
+				var id = pick_source(m.sources, bar, PICK_SALT.get(voice, PICK_SALT.drums))
 				if id == null:
 					continue
 				var pat = by_id[id].tracks.get("drums", {}).get("pattern", {}).get(voice)
 				if pat and float(pat[step]) > 0.0:
 					events.append({"role": role, "id": id, "voice": voice, "notes": [], "vel": float(pat[step]), "gate": 1})
 			continue
-		var sid = pick_source(m.sources, bar, step, ri)
+		var sid = pick_source(m.sources, bar, PICK_SALT[role])
 		if sid == null:
 			continue
 		var t: Dictionary = by_id[sid].tracks[role]

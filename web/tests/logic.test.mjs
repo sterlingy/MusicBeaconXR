@@ -179,11 +179,11 @@ function degree(key, d) { return degreeToMidi(key, d, 4); }
 test("pickSource follows shares and is stable", () => {
   const src = [{ id: "a", share: 0.7 }, { id: "b", share: 0.3 }, { id: "c", share: 0 }];
   const counts = { a: 0, b: 0, c: 0 };
-  for (let bar = 0; bar < 4; bar++) for (let s = 0; s < 16; s++) for (let salt = 0; salt < 40; salt++) counts[pickSource(src, bar, s, salt)]++;
+  for (let phrase = 0; phrase < 200; phrase++) for (let salt = 0; salt < 10; salt++) counts[pickSource(src, phrase * 4, salt)]++;
   const total = counts.a + counts.b;
   assert.equal(counts.c, 0);
   assert.ok(Math.abs(counts.a / total - 0.7) < 0.05, JSON.stringify(counts));
-  assert.equal(pickSource(src, 1, 5, 2), pickSource(src, 5, 5, 2), "same bar-in-phrase gives the same pick");
+  for (let bar = 0; bar < 400; bar++) assert.equal(pickSource(src, bar, 2), pickSource(src, bar - (bar % 4), 2), "a part keeps its song for a whole phrase");
 });
 
 test("tempo target is the weighted average", () => {

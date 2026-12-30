@@ -127,3 +127,22 @@ test("octaves: new songs write lead and pluck where they sound, and older stored
     assert.deepEqual(play(old), play(now));
   }
 });
+
+test("between beacons a part plays one song's phrase at a time, and parts written together stay together", () => {
+  let same = 0, phrases = 0, most = 0;
+  for (let i = 0; i < 40; i++) {
+    const active = [0.6, 0.4].map((w, k) => ({ id: `s${k}`, w, song: generateSong(`blend:${i}:${k}`) })), mix = blend(active), h = new Harmony();
+    // The most two parts can agree is the overlap of their shares, which differ because each song has its own levels.
+    const share = (role, id) => mix.roles[role].sources.find((x) => x.id === id)?.share ?? 0, overlap = active.reduce((a, { id }) => a + Math.min(share("drums", id), share("bass", id)), 0);
+    for (let phrase = 0; phrase < 8; phrase++) {
+      const from = {};
+      for (let bar = phrase * 4; bar < phrase * 4 + 4; bar++) {
+        h.update(active, bar);
+        for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) (from[e.role === "drums" ? e.voice : e.role] ||= new Set()).add(e.id);
+      }
+      for (const [part, ids] of Object.entries(from)) assert.equal(ids.size, 1, `${part} mixes songs inside a phrase`);
+      if (from.kick && from.bass) { phrases++; most += overlap; if ([...from.kick][0] === [...from.bass][0]) same++; }
+    }
+  }
+  assert.ok(same > most - 0.05 * phrases, `bass and kick from one song in ${same} of ${phrases} phrases, shares allow ${most.toFixed(0)}`);
+});
