@@ -29,7 +29,7 @@ const FAMILY_FX := {
 	"ambient": {"reverb": 5.0, "echo": 1.5, "feedback": 0.35, "duck": 0.0},
 }
 const REVERB_SEND := {"synth": 0.25, "sampled": 0.6, "drums": 0.35, "bass": 0.0}
-const ECHO_SEND := {"synth": 0.0, "sampled": 0.0, "drums": 0.0, "bass": 0.0}
+const ECHO_SEND := {"synth": 0.5, "sampled": 0.6, "drums": 0.0, "bass": 0.0}
 const PAD_SEND := {"reverb.send": 0.4, "delay.send": 0.0}
 const DUCKED := ["keys", "lead", "pluck", "texture", "pad"]
 const DUCK_DRUMS := 0.04
