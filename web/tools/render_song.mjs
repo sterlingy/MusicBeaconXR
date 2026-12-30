@@ -16,8 +16,8 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 import { chordNotes } from "../src/song.js";
 import { blend, stepEvents, Harmony } from "../src/mixer.js";
 import { songPosition, totalBars } from "../src/form.js";
-import { kitParams, KIT_READS, kitTrim } from "../src/kitsounds.js";
-import { INSTRUMENT, BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
+import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
+import { BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
 import { toSynth } from "../src/kit/parammap.js";
 import { FX_PARTS, QUALITY, mixFx } from "../src/mixfx.js";
 
@@ -88,7 +88,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   for (const [role, q] of Object.entries(ev)) {
     const track = role === "pad" ? song.pad || {} : song.tracks[role];
     const smp = samples && track.sample ? sampler(track.sample) : null;
-    const inst = INSTRUMENT[role], kit = track.kit;
+    const kit = track.kit, inst = kitInstrument(role, kit?.preset);
     let s, level = 1, base = null;
     if (smp) {
       s = smp.s;

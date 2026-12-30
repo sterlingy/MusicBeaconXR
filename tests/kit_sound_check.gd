@@ -16,6 +16,8 @@ func _init() -> void:
 	_same("trims", KitSounds.KIT_TRIM, fx.trims)
 	_same("sounds", KitSounds.KIT_SOUNDS, fx.sounds)
 	_same("families", KitSounds.KIT_FAMILIES, fx.families)
+	_same("synths", KitSounds.OTHER_SYNTH, fx.synths)
+	_same("later families", KitSounds.LATER_FAMILIES, fx.later)
 	for c in fx.params:
 		var got := KitSounds.kit_params(c.instrument, c.base, c.tune)
 		_same("%s %s %s" % [c.instrument, c.base, c.tune], got, c.out)
@@ -29,14 +31,13 @@ func _init() -> void:
 			var pick = BeaconMixer.choose_kit(kits, k[0])
 			_same("%s keeps %s" % [b.role, k[0]], pick.preset if pick != null else null, k[1])
 	for role in KitSounds.KIT_SOUNDS:
-		var names := []
-		for p in PresetLibrary.list(KitSounds.KIT_INSTRUMENT[role]):
-			names.append(p.name)
-		for p in KitSounds.beacon_presets(KitSounds.KIT_INSTRUMENT[role]):
-			names.append(p.name)
+		var names := {}
 		for s in KitSounds.KIT_SOUNDS[role]:
-			if not names.has(s[0]):
-				_fail("%s preset %s / %s is not in SynthKit's library" % [role, KitSounds.KIT_INSTRUMENT[role], s[0]])
+			var instrument := KitSounds.kit_instrument(role, s[0])
+			if not names.has(instrument):
+				names[instrument] = (PresetLibrary.list(instrument) + KitSounds.beacon_presets(instrument)).map(func(p): return p.name)
+			if not names[instrument].has(s[0]):
+				_fail("%s preset %s / %s is not in SynthKit's library" % [role, instrument, s[0]])
 	# Songs choose from the list, with the notes the same as before kits.
 	var song := SongGen.generate("kit:1")
 	for role in song.tracks:

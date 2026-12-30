@@ -5,7 +5,7 @@
 // copied out as a list.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
-import { KIT_INSTRUMENT, KIT_PARTS } from "./kitsounds.js";
+import { kitInstrument, KIT_INSTRUMENT, KIT_PARTS } from "./kitsounds.js";
 import { DRUM_NOTE } from "./kit/kitplayer.js";
 
 const $ = (id) => document.getElementById(id);
@@ -77,7 +77,7 @@ async function play(entry, button) {
   try {
     const k = await engine();
     if (ctx.state !== "running") await ctx.resume();
-    const instrument = KIT_INSTRUMENT[part];
+    const instrument = kitInstrument(part, name);
     const synth = await k.createSynth(instrument);
     await synth.applyPreset(await presetJson(instrument, name, where));
     if (instrument === "Prism") { synth.setParam("voice.quality", /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 0 : 2); synth.setParam("out.gain", 1); }
@@ -115,7 +115,11 @@ function stop() {
 }
 
 function tabs() {
-  $("tabs").innerHTML = KIT_PARTS.map((p) => `<button role="tab" type="button" data-part="${p}" aria-selected="${p === part}">${LABEL[p]}<small>${KIT_INSTRUMENT[p]} · ${KIT_CATALOG[p].length}</small></button>`).join("");
+  $("tabs").innerHTML = KIT_PARTS.map((p) => {
+    const synths = [KIT_INSTRUMENT[p], ...new Set(KIT_CATALOG[p].map((e) => kitInstrument(p, e[0])).filter((s) => s !== KIT_INSTRUMENT[p]))];
+    const fresh = KIT_CATALOG[p].filter((e) => e[6]).length;
+    return `<button role="tab" type="button" data-part="${p}" aria-selected="${p === part}">${LABEL[p]}<small>${synths.join(", ")} · ${KIT_CATALOG[p].length}${fresh ? ` · ${fresh} new` : ""}</small></button>`;
+  }).join("");
   $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { stop(); part = b.dataset.part; history.replaceState(null, "", `#${part}`); tabs(); list(); }));
 }
 
@@ -128,13 +132,14 @@ async function list() {
     if (!f) fams.push((f = { family: e[1], entries: [] }));
     f.entries.push(e);
   }
+  fams.sort((a, b) => !!b.entries[0][6] - !!a.entries[0][6]); // the new families first
   if (!beacon) {
     try { beacon = await (await fetch(BEACON)).json(); } catch { beacon = { presets: {} }; }
     for (const list of Object.values(beacon.presets)) for (const p of list) descriptions[p.name] = p.description;
   }
   $("list").innerHTML = fams.map((f) => {
     const blurb = f.family === "SynthKit" ? "SynthKit's own factory presets that the songs keep." : esc((descriptions[f.entries[0][0]] || "").replace(/ Inspired by .*$/, ""));
-    return `<section class="family"><h2>${esc(f.family)}</h2><p>${blurb}</p><div class="sounds">${f.entries.map((e, i) => {
+    return `<section class="family"><h2>${esc(f.family)}${f.entries[0][6] ? ` <span class="new">New</span>` : ""}</h2><p>${blurb}${f.entries[0][6] ? ` Played on ${kitInstrument(part, f.entries[0][0])}, added ${f.entries[0][6]}.` : ""}</p><div class="sounds">${f.entries.map((e, i) => {
       const [name, , energy] = e, m = marks[name];
       const from = (descriptions[name] || "").match(/Inspired by (.*)\.$/)?.[1];
       return `<div class="sound ${m || ""}" data-name="${esc(name)}"><button class="play" type="button" data-i="${i}" data-f="${esc(f.family)}" aria-pressed="false" aria-label="Play ${esc(name)}">▶</button>

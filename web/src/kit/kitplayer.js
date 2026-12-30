@@ -11,7 +11,7 @@
 import { Channel } from "../synths.js";
 import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
-import { kitParams, kitTrim, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
+import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
 import { chooseKit } from "../mixer.js";
 import { FX_PARTS, QUALITY } from "../mixfx.js";
 
@@ -28,6 +28,8 @@ const PAD_MOODS = ["Drift", "Glow", "Tide"];
 export const KIT_GAIN_DB = 7.5;
 export const PAD_MIX = 0.379;
 const AWAKE = 0.0005;
+/** A part fades out for this long before its synth changes (a swap cuts ringing notes, which would click). */
+const SWAP_FADE_MS = 80;
 
 /** How much pad a song wants: calm, low-energy songs lean on it (BeaconPlayer.pad_level). */
 export function padLevel(song) {
@@ -73,6 +75,7 @@ class KitPart {
     this.kitTune = null;
     this.kitBright = 1;
     this.loading = null;
+    this.loads = Promise.resolve(); // preset loads run one at a time: a load can change the synth's instrument
     this.sampler = sampler; // PartSampler: a recorded instrument the blend can switch to
     this.useSampler = false;
     this.applied = {};
@@ -97,15 +100,27 @@ class KitPart {
     }
     if (this.loading === want.preset) return;
     this.loading = want.preset;
-    this._load(want).catch((e) => {
+    this.loads = this.loads.then(() => this._load(want)).catch((e) => {
       console.warn(`SynthKit ${this.instrument} / ${want.preset}:`, e);
       if (this.loading === want.preset) this.loading = null;
     });
   }
   async _load(want) {
-    const json = await this.presetFor(this.instrument, want.preset || BASE_PRESET[this.role]);
+    const instrument = kitInstrument(this.role, want.preset);
+    const json = await this.presetFor(instrument, want.preset || BASE_PRESET[this.role]);
     if (this.loading !== want.preset) return; // something else was asked for meanwhile
-    await this.synth.applyPreset(json);
+    const level = this.channel.input.gain, now = () => this.synth.context.currentTime;
+    if (instrument !== this.synth.instrument) {
+      level.setTargetAtTime(0, now(), SWAP_FADE_MS / 6000);
+      await new Promise((r) => setTimeout(r, SWAP_FADE_MS));
+      if (this.loading !== want.preset) return; // the next load, already waiting, sets the level again
+    }
+    this.kitName = ""; // nothing moves the old preset's settings while the new one loads
+    await this.synth.applyPreset(json); // switches the synth to the preset's instrument when it's another one
+    if (this.instrument !== this.synth.instrument) {
+      this.instrument = this.synth.instrument;
+      if (!this.useSampler) for (const n of this.held) this.synth.noteOn(n, 0.7); // the pad's chord carries on in the new synth
+    }
     if (this.loading !== want.preset) return;
     this.prepare(this.synth);
     this.kitBase = {};
@@ -113,7 +128,8 @@ class KitPart {
     this.kitName = want.preset;
     this.kitTune = want.tune;
     this.applied = {};
-    this.channel.input.gain.value = this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20);
+    level.cancelScheduledValues(now());
+    level.setTargetAtTime(this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20), now(), 0.005);
     this.loading = null;
   }
   /** The sampled instrument the blend wants for this part (null = the synth). */
@@ -203,11 +219,11 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
   await Promise.all(PARTS.map(async (role) => {
     const synth = await kit.createSynth(INSTRUMENT[role]);
     await synth.applyPreset(await presetFor(INSTRUMENT[role], BASE_PRESET[role]));
-    const prism = INSTRUMENT[role] === "Prism";
+    const prism = () => synth.instrument === "Prism"; // a part's preset can be another synth's
     const ch = new Channel(bus);
     // A preset load resets every setting: put the device's voices (and sleep) back.
     const prepare = (s) => {
-      if (!prism) return;
+      if (!prism()) return;
       s.setParam("voice.quality", phone ? 0 : 2);
       s.setParam("voice.budget", phone ? 12 : 24);
       s.setParam("out.gain", ch.awake ? 1 : 0); // asleep until the blend brings the part in
@@ -256,15 +272,14 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
  * and wakes the moment it's wanted again, as in the app.
  */
 function wakeOnLevel(ch, synth, prism) {
-  if (!prism) return ch;
   const set = ch.set.bind(ch);
   let timer = null;
   ch.awake = false;
   ch.set = (param, value, tc = 0.15, at = 0) => {
     if (param === "level") {
       clearTimeout(timer);
-      if (value > AWAKE && !ch.awake) { ch.awake = true; synth.setParam("out.gain", 1); }
-      else if (value <= AWAKE && ch.awake) timer = setTimeout(() => { ch.awake = false; synth.setParam("out.gain", 0); }, Math.max(500, tc * 8000));
+      if (value > AWAKE && !ch.awake) { ch.awake = true; if (prism()) synth.setParam("out.gain", 1); }
+      else if (value <= AWAKE && ch.awake) timer = setTimeout(() => { ch.awake = false; if (prism()) synth.setParam("out.gain", 0); }, Math.max(500, tc * 8000));
     }
     set(param, value, tc, at);
   };

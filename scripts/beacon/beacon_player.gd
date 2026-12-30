@@ -66,6 +66,7 @@ var _awake := {} # role -> Prism part awake (out.gain 1) or asleep (0)
 var kit_loaded := {}
 var _kit_base := {}
 var _kit_tune := {}
+var _swapping := {} # role -> true: silent for a tick before its synth changes (a swap cuts ringing notes, which would click)
 var _presets := {} # instrument -> {preset name: preset}
 ## Sampled instruments: the pack this device carries, and per part a Sampler rig
 ## (made when a song first asks for one) that plays instead of the synth once
@@ -117,19 +118,12 @@ func _ready() -> void:
 		rig.player.bus = mix_fx.bus(role)
 		if role == "drums" and mix_fx.fx:
 			mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
-		if not _presets.has(INSTRUMENT[role]):
-			var by := {}
-			for p in PresetLibrary.list(INSTRUMENT[role]):
-				by[p.name] = p
-			for p in KitSounds.beacon_presets(INSTRUMENT[role]):
-				by[p.name] = p
-			_presets[INSTRUMENT[role]] = by
-		if _presets[INSTRUMENT[role]].has(BASE_PRESET[role]):
-			rig.load_preset(_presets[INSTRUMENT[role]][BASE_PRESET[role]])
+		var base := _preset(INSTRUMENT[role], BASE_PRESET[role])
+		if not base.is_empty():
+			rig.load_preset(base)
 		kit_loaded[role] = ""
 		rig.set_volume_db(-80.0)
-		if INSTRUMENT[role] == "Prism":
-			_awake[role] = true
+		_awake[role] = true
 		rigs[role] = rig
 		_applied[role] = {}
 		_gain[role] = 0.0
@@ -326,15 +320,16 @@ func _process(delta: float) -> void:
 		var want := float(mix[role].gain) if Transport.running and audible(role) else 0.0
 		_gain[role] = lerpf(_gain[role], want, minf(1.0, delta * 6.0))
 		var db := linear_to_db(maxf(_gain[role], 0.0001)) + KIT_GAIN_DB
-		rigs[role].set_volume_db(db + KitSounds.trim(kit_loaded.get(role, "")))
+		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")))
 		if sample_rigs.has(role):
 			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)))
 		# A Prism part faded out of the blend (or played by its Sampler) sleeps: no voices, no CPU.
-		if _awake.has(role):
+		if _awake.has(role): # kept for every part: its next preset may be Prism's
 			var awake: bool = _gain[role] > 0.0005 and not _use_sampler.get(role, false)
 			if awake != _awake[role]:
 				_awake[role] = awake
-				rigs[role].synth.set_param("out.gain", 1.0 if awake else 0.0)
+				if rigs[role].instrument == "Prism":
+					rigs[role].synth.set_param("out.gain", 1.0 if awake else 0.0)
 	_update_meters(delta)
 	_param_t -= delta
 	if _param_t <= 0.0:
@@ -371,11 +366,15 @@ func _apply_params(role: String) -> void:
 	var want = BeaconMixer.choose_kit(kits, kit_loaded.get(role, ""))
 	if want != null:
 		if want.preset != kit_loaded.get(role, ""):
+			if KitSounds.kit_instrument(role, want.preset) != rigs[role].instrument and not _swapping.get(role, false):
+				_swapping[role] = true
+				return
 			_load_kit(role, want.preset)
+		_swapping[role] = false
 		_kit_tune[role] = want.tune if want.tune is Dictionary else {}
 	var target: Dictionary
 	if kit_loaded.get(role, "") != "":
-		target = KitSounds.kit_params(INSTRUMENT[role], _kit_base.get(role, {}), _kit_tune.get(role, {}))
+		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}))
 	else:
 		target = ParamMap.to_synth(role, mix[role].params)
 	var done: Dictionary = _applied[role]
@@ -386,28 +385,47 @@ func _apply_params(role: String) -> void:
 			done[id] = v
 
 
-## Loads a part's SynthKit sound ("" = its base preset) and puts the device's
+## A SynthKit preset by name: the beacon presets and the factory's ({} when there's none).
+func _preset(instrument: String, name: String) -> Dictionary:
+	if not _presets.has(instrument):
+		var by := {}
+		for p in PresetLibrary.list(instrument):
+			by[p.name] = p
+		for p in KitSounds.beacon_presets(instrument):
+			by[p.name] = p
+		_presets[instrument] = by
+	return _presets[instrument].get(name, {})
+
+
+## Loads a part's SynthKit sound ("" = its base preset), on its own synth, and puts the device's
 ## voice settings and sleep back (a preset load resets every setting).
 func _load_kit(role: String, preset: String) -> void:
 	var name := preset if preset != "" else String(BASE_PRESET[role])
-	var p: Dictionary = _presets.get(INSTRUMENT[role], {}).get(name, {})
+	var instrument := KitSounds.kit_instrument(role, preset)
+	var p := _preset(instrument, name)
 	if p.is_empty():
-		push_warning("SynthKit preset %s / %s not found" % [INSTRUMENT[role], name])
+		push_warning("SynthKit preset %s / %s not found" % [instrument, name])
 		kit_loaded[role] = preset # don't ask again every tick
 		return
 	var rig: InstrumentRig = rigs[role]
+	var swapped := rig.instrument != instrument
+	if swapped:
+		rig.instrument = instrument
 	rig.load_preset(p)
-	if INSTRUMENT[role] == "Prism":
+	if instrument == "Prism":
 		var q := quality.settings()
 		rig.set_param("voice.quality", q.prism_quality)
 		rig.set_param("voice.budget", q.prism_budget)
 		rig.synth.set_param("out.gain", 1.0 if _awake.get(role, true) else 0.0)
 	var base := {}
-	for id in KitSounds.KIT_READS.get(INSTRUMENT[role], []):
+	for id in KitSounds.KIT_READS.get(instrument, []):
 		base[id] = rig.synth.get_param(id)
 	_kit_base[role] = base
 	_applied[role] = {}
 	kit_loaded[role] = preset
+	if swapped and role == "pad" and not _use_sampler.get(role, false):
+		for n in _pad_notes: # the chord it's holding carries on in the new synth
+			rig.synth.note_on(n, 0.7)
 
 
 # ---- meters
@@ -448,7 +466,7 @@ func audio_load() -> float:
 func _apply_quality() -> void:
 	var q := quality.settings()
 	for role in rigs:
-		if INSTRUMENT[role] == "Prism":
+		if rigs[role].instrument == "Prism":
 			rigs[role].set_param("voice.quality", q.prism_quality)
 			rigs[role].set_param("voice.budget", q.prism_budget)
 	for role in sample_rigs:

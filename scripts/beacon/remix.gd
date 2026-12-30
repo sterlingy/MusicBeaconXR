@@ -33,15 +33,16 @@ static var SWAPS := _make_swaps()
 
 
 ## One SynthKit sound per family (its first), so Swap sound steps through kinds of sound.
-static func _kits(role: String) -> Array:
+static func _kits(role: String, later := false) -> Array:
 	var out := []
 	for f in KitSounds.KIT_FAMILIES[role]:
-		out.append("kit:" + String(f.sounds[0][0]))
+		if KitSounds.LATER_FAMILIES[role].has(f.family) == later:
+			out.append("kit:" + String(f.sounds[0][0]))
 	return out
 
 
 static func _make_swaps() -> Dictionary:
-	return {
+	var out := {
 		"drums": ["own", "synth"] + _kits("drums") + ["sample:orch_kit"],
 		"bass": ["own"] + _kits("bass") + ["wave:sawtooth", "wave:square", "wave:triangle", "sample:contrabass_pizz", "sample:tuba", "sample:bassoon"],
 		"keys": ["own"] + _kits("keys") + ["wave:sine", "wave:triangle", "wave:sawtooth", "sample:piano"],
@@ -50,6 +51,10 @@ static func _make_swaps() -> Dictionary:
 		"texture": ["own"] + _kits("texture"),
 		"pad": ["own", "synth"] + _kits("pad") + ["sample:strings", "sample:horn", "sample:trombone"],
 	}
+	# Sounds added since go last: a saved choice is its place in the list.
+	for role in out:
+		out[role] += _kits(role, true)
+	return out
 const LEVEL_MAX := 1.5
 ## Safe ranges for the sound settings the dials move (as web/src/params.js allows).
 const RANGES := {

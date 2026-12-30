@@ -13,7 +13,7 @@ import { drawPlane3D } from "./plane.js";
 import { gcPoint } from "./globe3d.js";
 import { initDrafts } from "./draftsui.js";
 import { initRemix } from "./remixui.js";
-import { KIT_INSTRUMENT } from "./kitsounds.js";
+import { kitInstrument } from "./kitsounds.js";
 import { Globe3D } from "./globe3d.js";
 import { initWalks, drawLines } from "./walkui.js";
 import { FlightTracker, supabaseFlightLookup, supabaseFlightRandom, randomFlight, describe as describeFlight } from "./flight.js";
@@ -1174,12 +1174,13 @@ function renderPanels() {
   // Instrument rows.
   const rows = ROLES.map((r) => {
     const m = st.mix.roles[r];
+    const synth = kitInstrument(r, engine.inst?.[r]?.kitName || "");
     const pk = engine.running && engine.inst ? Math.min(1, engine.inst.channels[r].peak() * 1.6) : 0;
     const src = m.sources.map((s) => {
       const a = st.active.find((x) => x.id === s.id);
       return `<i style="width:${(s.share * 100).toFixed(1)}%;background:${MOOD_COLOR[a?.song.mood] || "#888"}"></i>`;
     }).join("");
-    return `<div class="trow"><div class="inst" data-role="${r}" role="link" tabindex="0" title="Open ${KIT_INSTRUMENT[r]} on the Synths page with this sound">${ROLE_LABEL[r]}<small>${KIT_INSTRUMENT[r]} ↗</small></div>
+    return `<div class="trow"><div class="inst" data-role="${r}" role="link" tabindex="0" title="Open ${synth} on the Synths page with this sound">${ROLE_LABEL[r]}<small>${synth} ↗</small></div>
       <div class="meter" title="Level ${Math.round(m.gain * 100)}%; the strip under it shows which beacons this part comes from">
         <i class="lvl" style="width:${(m.gain * 100).toFixed(1)}%;background:${ROLE_COLOR[r]}"></i>
         <i class="pk" style="width:${(pk * 100).toFixed(1)}%;background:${ROLE_COLOR[r]}"></i>
@@ -1392,7 +1393,7 @@ function openSynth(role) {
   const st = engine.state();
   const lead = st.active[0];
   const part = engine.inst?.[role];
-  const instrument = KIT_INSTRUMENT[role];
+  const instrument = kitInstrument(role, part?.kitName || "");
   const hand = { instrument, part: role, at: Date.now(), from: lead ? `the blend nearest ${lead.beacon.label}` : "" };
   if (part?.synth?.getParamList) {
     const params = {};

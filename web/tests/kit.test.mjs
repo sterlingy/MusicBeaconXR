@@ -10,7 +10,7 @@ import { toSynth } from "../src/kit/parammap.js";
 import { changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { chordNotes, generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_INSTRUMENT, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_INSTRUMENT, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -102,12 +102,13 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
     for (const role of PARTS) {
       if (role !== "pad" && mix.roles[role].gain <= 0.001) continue;
       const s = new SynthKitCore(module, SR, { log: () => {}, isolated: true });
-      s.setInstrument(INSTRUMENT[role]);
       // The SynthKit sound the part plays: the song's kit (as kitplayer.js), else the base preset and parammap.
       const kit = role === "pad" ? (song.pad?.kit ? { ...song.pad.kit, share: 1 } : null) : chooseKit(mix.roles[role].kits, "");
-      s.applyPreset(kit?.preset ? named(INSTRUMENT[role], kit.preset) : presets[role]);
-      if (INSTRUMENT[role] === "Prism") s.setParam("voice.quality", 0);
-      const target = kit?.preset ? kitParams(INSTRUMENT[role], (k) => s.getParam(k), kit.tune || {}, role === "pad" ? 1 : mix.roles[role].bright) : toSynth(role, role === "pad" ? {} : mix.roles[role].params);
+      const instrument = kitInstrument(role, kit?.preset);
+      s.setInstrument(instrument);
+      s.applyPreset(kit?.preset ? named(instrument, kit.preset) : presets[role]);
+      if (instrument === "Prism") s.setParam("voice.quality", 0);
+      const target = kit?.preset ? kitParams(instrument, (k) => s.getParam(k), kit.tune || {}, role === "pad" ? 1 : mix.roles[role].bright) : toSynth(role, role === "pad" ? {} : mix.roles[role].params);
       for (const [k, v] of Object.entries(target)) s.setParam(k, v);
       for (const k of ["send.space", "send.echo", "reverb.mix"]) s.setParam(k, 0); // the dry part
       const ons = []; // [frame, note, vel, offFrame]
@@ -166,7 +167,10 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
   for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.ok(seen[role].has(name), `${role} ${name} never chosen`);
   // Every beacon preset is listed, and every listed one exists.
   const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
-  for (const [instrument, list] of Object.entries(beacon)) for (const p of list) assert.ok(KIT_SOUNDS[p.part].some(([n]) => n === p.name), `${instrument} ${p.name} is not in the catalog`);
+  for (const [instrument, list] of Object.entries(beacon)) for (const p of list) {
+    assert.ok(KIT_SOUNDS[p.part].some(([n]) => n === p.name), `${instrument} ${p.name} is not in the catalog`);
+    assert.equal(kitInstrument(p.part, p.name), instrument, `${p.name} plays on its own synth`);
+  }
   assert.ok(checkKit("bass", { preset: "Growler" }), "unlisted presets are refused");
   assert.ok(checkKit("keys", { preset: "Glass EP", tune: { bright: 2 } }), "tunes stay -1..1");
 });

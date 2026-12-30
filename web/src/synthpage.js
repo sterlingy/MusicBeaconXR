@@ -6,7 +6,6 @@
 // own (kept in this browser). Tangle's knobs are its patch's modules.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
-import { KIT_INSTRUMENT } from "./kitsounds.js";
 
 const $ = (id) => document.getElementById(id);
 const SYNTHKIT = new URL("../synthkit/", import.meta.url);
@@ -508,7 +507,7 @@ function takeHandoff() {
     localStorage.removeItem("beacon.synthHandoff");
     if (!h || Date.now() - (h.at || 0) > 60000 || !INSTRUMENTS.some(([n]) => n === h.instrument)) return null;
     current = h.instrument;
-    part = KIT_INSTRUMENT[h.part] === current ? h.part : INSTRUMENTS.find(([n]) => n === current)[2][0];
+    part = INSTRUMENTS.find(([n]) => n === current)[2].includes(h.part) ? h.part : INSTRUMENTS.find(([n]) => n === current)[2][0];
     // Tangle's sound is its patch, which the hand-over can't carry: open its preset by name instead.
     if (h.preset && current !== "Tangle") chosen[current] = { key: null, name: h.preset.name || "Playing now", edited: true, json: h.preset };
     else if (h.name) chosen[current] = { key: `?${h.name}`, name: h.name, edited: false };

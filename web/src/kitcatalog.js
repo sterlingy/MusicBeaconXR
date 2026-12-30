@@ -1,7 +1,9 @@
 // What songs choose their SynthKit sounds from, per part: [preset name, family,
 // energy it suits, level trim dB, where it lives ("factory": SynthKit's own
-// presets; "beacon": data/beacon_presets.json)]. Written by
-// web/tools/design_presets.mjs, with the app's copy in data/kit_catalog.json.
+// presets; "beacon": data/beacon_presets.json), and for sounds added later the
+// synth that plays it and the date it was added]. Written by
+// web/tools/design_presets.mjs and design_new_sounds.mjs, with the app's copy
+// in data/kit_catalog.json.
 export const KIT_CATALOG = {
  "drums": [
   [
@@ -761,6 +763,60 @@ export const KIT_CATALOG = {
    0.2,
    1.3,
    "beacon"
+  ],
+  [
+   "Harbour Engine",
+   "Engine",
+   0.4,
+   0.1,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
+  ],
+  [
+   "Night Engine",
+   "Engine",
+   0.52,
+   0.2,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
+  ],
+  [
+   "Tram Engine",
+   "Engine",
+   0.62,
+   -1.1,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
+  ],
+  [
+   "Diesel Engine",
+   "Engine",
+   0.72,
+   -0.2,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
+  ],
+  [
+   "Turbine Engine",
+   "Engine",
+   0.82,
+   0.8,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
+  ],
+  [
+   "Rail Engine",
+   "Engine",
+   0.9,
+   -0.4,
+   "beacon",
+   "Undertow",
+   "2026-12-30"
   ]
  ],
  "keys": [
@@ -1017,6 +1073,114 @@ export const KIT_CATALOG = {
    0.3,
    -4.4,
    "beacon"
+  ],
+  [
+   "Silk Ribbon",
+   "Ribbon Lead",
+   0.3,
+   -2.5,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Dune Ribbon",
+   "Ribbon Lead",
+   0.42,
+   -2.5,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Copper Ribbon",
+   "Ribbon Lead",
+   0.54,
+   -3.8,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Harbour Ribbon",
+   "Ribbon Lead",
+   0.66,
+   -3.4,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Signal Ribbon",
+   "Ribbon Lead",
+   0.78,
+   -3.3,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Meteor Ribbon",
+   "Ribbon Lead",
+   0.88,
+   -2.6,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Willow Reed Lead",
+   "Reed Lead",
+   0.25,
+   -4.9,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Marsh Reed Lead",
+   "Reed Lead",
+   0.37,
+   -5.5,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Cane Reed Lead",
+   "Reed Lead",
+   0.49,
+   -6.4,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "River Reed Lead",
+   "Reed Lead",
+   0.6,
+   -6.3,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Lantern Reed Lead",
+   "Reed Lead",
+   0.72,
+   -5.2,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Street Reed Lead",
+   "Reed Lead",
+   0.84,
+   -7.1,
+   "beacon",
+   "Prism",
+   "2026-12-30"
   ]
  ],
  "pluck": [
@@ -1828,6 +1992,60 @@ export const KIT_CATALOG = {
    0.25,
    -5.8,
    "beacon"
+  ],
+  [
+   "Morning Haze",
+   "Haze Pad",
+   0.2,
+   -5.3,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Valley Haze",
+   "Haze Pad",
+   0.33,
+   -5.2,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Coast Haze",
+   "Haze Pad",
+   0.46,
+   -6.4,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Amber Haze",
+   "Haze Pad",
+   0.58,
+   -6,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "City Haze",
+   "Haze Pad",
+   0.7,
+   -5.4,
+   "beacon",
+   "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Summer Haze",
+   "Haze Pad",
+   0.82,
+   -6,
+   "beacon",
+   "Prism",
+   "2026-12-30"
   ]
  ]
 };

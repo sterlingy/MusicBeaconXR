@@ -7,7 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KIT_READS, kitParams, KIT_SOUNDS, KIT_TRIM, KIT_FAMILIES } from "../src/kitsounds.js";
+import { KIT_READS, kitParams, KIT_SOUNDS, KIT_TRIM, KIT_FAMILIES, OTHER_SYNTH, LATER_FAMILIES } from "../src/kitsounds.js";
 import { kitShares, chooseKit } from "../src/mixer.js";
 import { generateSong } from "../src/song.js";
 
@@ -33,5 +33,5 @@ for (const role of ["drums", "bass", "keys", "lead", "pluck", "texture"]) {
   const kits = kitShares(active, role, sources);
   shares.push({ role, sources, kits, keep: KIT_SOUNDS[role].map(([n]) => [n, chooseKit(kits, n)?.preset ?? null]) });
 }
-writeFileSync(resolve(root, "tests/fixtures/kit_sounds.json"), JSON.stringify({ reads: KIT_READS, trims: KIT_TRIM, sounds: KIT_SOUNDS, families: KIT_FAMILIES, params, songs, shares }));
+writeFileSync(resolve(root, "tests/fixtures/kit_sounds.json"), JSON.stringify({ reads: KIT_READS, trims: KIT_TRIM, sounds: KIT_SOUNDS, families: KIT_FAMILIES, synths: OTHER_SYNTH, later: LATER_FAMILIES, params, songs, shares }));
 console.log(`wrote tests/fixtures/kit_sounds.json: ${params.length} tune cases, ${shares.length} blends`);

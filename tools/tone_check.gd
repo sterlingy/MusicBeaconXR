@@ -118,9 +118,9 @@ func render(role: String, song: Dictionary) -> PackedVector2Array:
 	if t.is_empty():
 		return PackedVector2Array()
 	var s := JamSynth.new()
-	s.instrument = SYNTH[role][0]
 	var preset_name: String = kit.preset if kit is Dictionary else SYNTH[role][1]
-	for p in PresetLibrary.list(SYNTH[role][0]) + KitSounds.beacon_presets(SYNTH[role][0]):
+	s.instrument = KitSounds.kit_instrument(role, preset_name)
+	for p in PresetLibrary.list(s.instrument) + KitSounds.beacon_presets(s.instrument):
 		if p.name == preset_name:
 			PresetLibrary.apply(s, p)
 	if s.instrument == "Prism":

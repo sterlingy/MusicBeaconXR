@@ -15,7 +15,7 @@
 
 import { KIT_CATALOG } from "./kitcatalog.js";
 
-/** The instrument each part plays (as kitplayer.js INSTRUMENT). */
+/** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const KIT_PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 /** [preset name, energy it suits] per part. */
@@ -30,6 +30,12 @@ export const KIT_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => {
   }
   return [p, fams];
 }));
+/** preset name -> its synth, for the presets that don't play on their part's usual one. */
+export const OTHER_SYNTH = Object.fromEntries(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[5] && e[5] !== KIT_INSTRUMENT[p]).map((e) => [e[0], e[5]])));
+/** The synth a part plays `preset` on ("" = its base preset). */
+export const kitInstrument = (role, preset) => OTHER_SYNTH[preset] ?? KIT_INSTRUMENT[role];
+/** Families added after the first set, per part: Remix lists them last, so saved Swap choices keep their places. */
+export const LATER_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => [p, [...new Set(KIT_CATALOG[p].filter((e) => e[6]).map((e) => e[1]))]]));
 /** Presets that live in data/beacon_presets.json (the rest are SynthKit's factory presets). */
 export const BEACON_PRESETS = new Set(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[4] === "beacon").map((e) => e[0])));
 export const TUNES = ["bright", "space", "grit", "width"];
