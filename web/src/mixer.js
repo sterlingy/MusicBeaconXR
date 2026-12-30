@@ -150,6 +150,7 @@ export class Harmony {
     this.song = null;
     this.changedAtBar = -1;
     this.bassAt = null; // where the bass line sits, {song, bar, sound, range, up, trim}: decided once a bar (stepEvents)
+    this.parts = {}; // which song each part is playing, {part: {id, phrase, from}}: kept until its phrase ends (partSource)
   }
 
   update(active, bar) {
@@ -183,8 +184,10 @@ export class Harmony {
   }
 }
 
-/** How long a part stays with one song before another may take it over, in bars: a whole phrase, so tunes arrive in one piece. */
+/** The shortest phrase, in bars: a part's next turn is drawn for each of these. */
 const PHRASE_BARS = 4;
+/** A part leaves a song early only when it has almost none of it left (you've walked away). */
+const LET_GO = 0.1;
 /**
  * Parts that belong together draw together, so they come from the same song
  * when its share allows: the bass with the kick it was written against, the
@@ -201,6 +204,26 @@ export function pickSource(sources, bar, salt) {
     if (r < acc) return s.id;
   }
   return null;
+}
+
+/** How long a song's phrases are, in bars: eight when any part is written longer than four. */
+export const phraseBars = (song) => (ROLES.some((role) => role !== "drums" && Math.max(song.tracks[role]?.pattern?.length || 0, song.tracks[role]?.patternB?.length || 0) > PHRASE_BARS) ? 2 * PHRASE_BARS : PHRASE_BARS);
+
+/**
+ * The song that plays a part now. A part stays with a song until that song's
+ * phrase or section ends, however the shares move meanwhile, so no tune is cut
+ * in half; then it draws again (pickSource).
+ */
+export function partSource(harmony, part, sources, active, bar, salt) {
+  const phraseOf = (a, n) => (a.pos ? a.pos.index * 100 + Math.floor(a.pos.barInSection / n) : Math.floor(bar / n));
+  const now = harmony.parts[part], i = now ? active.findIndex((a) => a.id === now.id) : -1;
+  if (i >= 0 && sources[i].share >= LET_GO) {
+    const n = phraseBars(active[i].song);
+    if (bar >= now.from && bar < now.from + n && phraseOf(active[i], n) === now.phrase) return now.id;
+  }
+  const id = pickSource(sources, bar, salt), a = active.find((x) => x.id === id);
+  harmony.parts[part] = a ? { id, phrase: phraseOf(a, phraseBars(a.song)), from: bar } : null;
+  return id;
 }
 
 /**
@@ -223,13 +246,13 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
     if (m.gain <= 0.001) return;
     if (role === "drums") {
       DRUM_VOICES.forEach((voice) => {
-        const id = pickSource(m.sources, bar, PICK_SALT[voice] ?? PICK_SALT.drums);
+        const id = partSource(harmony, voice, m.sources, active, bar, PICK_SALT[voice] ?? PICK_SALT.drums);
         const v = id && drumHit(byId.get(id).tracks.drums, posOf.get(id), voice, step);
         if (v) events.push({ role, id, voice, notes: [], vel: v, gate: 1 });
       });
       return;
     }
-    const id = pickSource(m.sources, bar, PICK_SALT[role]);
+    const id = partSource(harmony, role, m.sources, active, bar, PICK_SALT[role]);
     if (!id) return;
     const song = byId.get(id), pos = posOf.get(id);
     const t = song.tracks[role];

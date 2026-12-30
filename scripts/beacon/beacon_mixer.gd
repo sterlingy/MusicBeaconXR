@@ -296,9 +296,10 @@ static func hash01(a: int, b: int, c: int) -> float:
 	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
 
 
-## How long a part stays with one song before another may take it over, in
-## bars: a whole phrase, so tunes arrive in one piece.
+## The shortest phrase, in bars: a part's next turn is drawn for each of these.
 const PHRASE_BARS := 4
+## A part leaves a song early only when it has almost none of it left (you've walked away).
+const LET_GO := 0.1
 ## Parts that belong together draw together, so they come from the same song
 ## when its share allows: the bass with the kick it was written against, the
 ## pluck with the lead it answers. The hats may come from another song.
@@ -315,6 +316,34 @@ static func pick_source(sources: Array, bar: int, salt: int):
 		if r < acc:
 			return s.id
 	return null
+
+
+## How long a song's phrases are, in bars: eight when any part is written longer than four.
+static func phrase_bars(song: Dictionary) -> int:
+	for role in ROLES:
+		if role == "drums":
+			continue
+		var t = song.tracks.get(role)
+		if t and (t.pattern.size() > PHRASE_BARS or (t.get("patternB") is Array and t.patternB.size() > PHRASE_BARS)):
+			return 2 * PHRASE_BARS
+	return PHRASE_BARS
+
+
+## The song that plays a part now. A part stays with a song until that song's
+## phrase ends, however the shares move meanwhile, so no tune is cut in half;
+## then it draws again (pick_source). As web/src/mixer.js partSource, without a
+## song form.
+static func part_source(harmony: Harmony, part: String, sources: Array, by_id: Dictionary, bar: int, salt: int):
+	var now: Dictionary = harmony.parts.get(part, {})
+	if not now.is_empty():
+		for s in sources:
+			if s.id == now.id and s.share >= LET_GO:
+				var n := phrase_bars(by_id[s.id])
+				if bar >= now.from and bar < now.from + n and floori(float(bar) / n) == now.phrase:
+					return now.id
+	var id = pick_source(sources, bar, salt)
+	harmony.parts[part] = {} if id == null else {"id": id, "phrase": floori(float(bar) / phrase_bars(by_id[id])), "from": bar}
+	return id
 
 
 ## step_events' `bass`: the sound the mix asks for.
@@ -349,14 +378,14 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 			continue
 		if role == "drums":
 			for voice: String in DRUM_VOICES:
-				var id = pick_source(m.sources, bar, PICK_SALT.get(voice, PICK_SALT.drums))
+				var id = part_source(harmony, voice, m.sources, by_id, bar, PICK_SALT.get(voice, PICK_SALT.drums))
 				if id == null:
 					continue
 				var pat = by_id[id].tracks.get("drums", {}).get("pattern", {}).get(voice)
 				if pat and float(pat[step]) > 0.0:
 					events.append({"role": role, "id": id, "voice": voice, "notes": [], "vel": float(pat[step]), "gate": 1})
 			continue
-		var sid = pick_source(m.sources, bar, PICK_SALT[role])
+		var sid = part_source(harmony, role, m.sources, by_id, bar, PICK_SALT[role])
 		if sid == null:
 			continue
 		var t: Dictionary = by_id[sid].tracks[role]
@@ -402,6 +431,7 @@ class Harmony:
 	var song: Dictionary = {}
 	var bass_turn := [] # [song id, bar, sound] the bass line's place was decided for, once a bar (step_events)
 	var bass_at := {} # {range, up, trim}
+	var parts := {} # which song each part is playing, {part: {id, phrase, from}}: kept until its phrase ends (part_source)
 
 	func update(active: Array, bar: int) -> bool:
 		if active.is_empty():

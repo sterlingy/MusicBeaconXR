@@ -1,8 +1,9 @@
 // How the songs are written (src/compose.js): node --test web/tests
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { generateSong, validateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
-import { blend, foldIntoRange, Harmony, partOctave, stepEvents } from "../src/mixer.js";
+import { blend, foldIntoRange, Harmony, partOctave, phraseBars, pickSource, stepEvents } from "../src/mixer.js";
 import { KIT_FAMILIES } from "../src/kitsounds.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
 
@@ -57,7 +58,7 @@ test("bass: with the kick in songs and grooves, between its beats in journeys, o
   for (let i = 0; i < 400; i++) {
     const s = generateSong(`bass:${i}`), t = s.tracks.bass;
     for (const [pattern, kick] of [[t.pattern, s.tracks.drums.pattern.kick], [t.patternB, s.tracks.drums.patternB.kick]]) {
-      assert.equal(pattern.length, 4);
+      assert.ok(pattern.length === 8 || (s.family === "ambient" && pattern.length === 4));
       for (const bar of pattern) {
         let until = 0;
         bar.forEach((e, step) => {
@@ -184,23 +185,137 @@ test("octaves: new songs write lead and pluck where they sound, and older stored
   }
 });
 
-test("between beacons a part plays one song's phrase at a time, and parts written together stay together", () => {
-  let same = 0, phrases = 0, most = 0;
-  for (let i = 0; i < 40; i++) {
-    const active = [0.6, 0.4].map((w, k) => ({ id: `s${k}`, w, song: generateSong(`blend:${i}:${k}`) })), mix = blend(active), h = new Harmony();
-    // The most two parts can agree is the overlap of their shares, which differ because each song has its own levels.
-    const share = (role, id) => mix.roles[role].sources.find((x) => x.id === id)?.share ?? 0, overlap = active.reduce((a, { id }) => a + Math.min(share("drums", id), share("bass", id)), 0);
-    for (let phrase = 0; phrase < 8; phrase++) {
-      const from = {};
-      for (let bar = phrase * 4; bar < phrase * 4 + 4; bar++) {
-        h.update(active, bar);
-        for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) (from[e.role === "drums" ? e.voice : e.role] ||= new Set()).add(e.id);
+test("tunes are eight bars: a question and its answer, or a build", () => {
+  const layouts = {}, sames = [];
+  for (let i = 0; i < 600; i++) {
+    const s = generateSong(`eight:${i}`), t = s.tracks.lead;
+    if (s.family === "ambient") continue;
+    for (const [k, prog] of [["pattern", s.progression], ["patternB", s.sections.chorus.progression]]) {
+      const bars = t[k];
+      assert.equal(bars.length, 8);
+      const has = (b) => bars[b].some(Boolean), same = (a, b) => JSON.stringify(bars[a]) === JSON.stringify(bars[b]);
+      const answers = [0, 1].every((b) => same(b, b + 4)) && [0, 1].some(has);
+      layouts[`${s.family} ${answers ? "answer" : "build"}`] = (layouts[`${s.family} ${answers ? "answer" : "build"}`] || 0) + 1;
+      // The home note when the chord has it, otherwise the chord's root.
+      const chord = prog[7 % prog.length], deg = typeof chord === "object" ? chord.d : chord, last = bars[7].findLast(Boolean), home = [0, 2, 4].includes(mod7(-deg));
+      assert.equal(mod7(deg + last.d), home ? 0 : mod7(deg), `${s.title}: a firm ending`);
+      if (answers) {
+        const open = bars[3].findLast(Boolean);
+        assert.notEqual(mod7(open.d), 0, "the question ends open");
       }
-      for (const [part, ids] of Object.entries(from)) assert.equal(ids.size, 1, `${part} mixes songs inside a phrase`);
-      if (from.kick && from.bass) { phrases++; most += overlap; if ([...from.kick][0] === [...from.bass][0]) same++; }
+      const sung = [0, 1, 2, 3, 4, 5, 6, 7].filter(has);
+      sames.push(sung.filter((b) => [...Array(b).keys()].some((a) => same(a, b))).length / sung.length);
+      const { lead, pluck, bass } = s.tracks;
+      if (lead.level > 0) assert.equal(bass[k].length, 8, "the bass follows the whole tune");
+      if (lead.level > 0 && pluck.level > 0) assert.equal(pluck[k].length, 8, "and so does the pluck");
     }
   }
-  assert.ok(same > most - 0.05 * phrases, `bass and kick from one song in ${same} of ${phrases} phrases, shares allow ${most.toFixed(0)}`);
+  assert.ok(layouts["song answer"] > 50 && layouts["song build"] > 50 && layouts["groove answer"] > 50 && layouts["groove build"] > 50 && !layouts["journey build"], JSON.stringify(layouts));
+  const mean = sames.reduce((a, b) => a + b, 0) / sames.length;
+  assert.ok(mean > 0.1 && mean < 0.5, `${mean.toFixed(2)} of a tune's bars repeat an earlier one exactly`);
+});
+
+test("the bass answers a longer tune: it moves where the tune rests, and changes in the second half", () => {
+  let fills = 0, rests = 0, busy = 0, sings = 0, changed = 0, n = 0;
+  for (let i = 0; i < 600; i++) {
+    const s = generateSong(`reply:${i}`), { lead, bass } = s.tracks;
+    if (!(lead.level > 0) || !["song", "groove"].includes(s.family)) continue;
+    n++;
+    const shape = (b) => bass.pattern[b].map((e) => (e ? `${e.d}` : "-")).join();
+    if ([0, 1, 2, 3].some((b) => shape(b) !== shape(b + 4))) changed++;
+    bass.pattern.forEach((bar, b) => {
+      const late = bar.slice(12).filter(Boolean).length;
+      if (lead.pattern[b].slice(8).some(Boolean)) { sings++; busy += late; } else { rests++; fills += late; }
+    });
+  }
+  assert.ok(fills / rests > 1.3 * (busy / sings), `${(fills / rests).toFixed(2)} late notes where the tune rests, ${(busy / sings).toFixed(2)} where it sings`);
+  assert.ok(changed > 0.9 * n, `${changed} of ${n} lines change`);
+});
+
+test("songs stored before tunes grew longer play exactly the notes they did", () => {
+  const { songs } = JSON.parse(readFileSync(new URL("../../tests/fixtures/stored_songs.json", import.meta.url)));
+  assert.ok(songs.length >= 5);
+  for (const { id, song, form, loop } of songs) {
+    assert.deepEqual(validateSong(song), []);
+    const spb = secondsPerBar(song), h = new Harmony(), notes = [];
+    let t0 = 0, hash = 0x811c9dc5, count = 0;
+    while (songPosition(song, t0 * spb + spb / 2).bar) t0++;
+    for (let bar = 0; bar < totalBars(song); bar++) {
+      const pos = songPosition(song, (t0 + bar) * spb + spb / 2), a = [{ id, w: 1, song, pos }], m = blend(a);
+      h.update(a, bar);
+      h.pos = pos;
+      for (let s = 0; s < 16; s++) for (const e of stepEvents(a, m, h, bar, s)) {
+        count++;
+        for (const c of JSON.stringify([bar, s, e.role, e.voice || "", e.notes, e.vel, e.gate])) hash = Math.imul(hash ^ c.charCodeAt(0), 0x01000193) >>> 0;
+      }
+    }
+    assert.deepEqual({ count, hash }, form, `${song.title}: the whole song`);
+    const a = [{ id, w: 1, song }], m = blend(a), g = new Harmony();
+    for (let bar = 0; bar < 8; bar++) { g.update(a, bar); for (let s = 0; s < 16; s++) for (const e of stepEvents(a, m, g, bar, s)) notes.push([bar, s, e.role, e.voice || "", e.notes, e.vel, e.gate]); }
+    assert.deepEqual(notes, loop, `${song.title}: the app's loop`);
+  }
+});
+
+/** Which song each part plays, bar by bar, for two songs as the shares move; `web` puts each song on its own clock. */
+function turns(songs, bars, web, shares = () => [0.6, 0.4]) {
+  const h = new Harmony(), out = [], bpm = songs[0].bpm;
+  for (let bar = 0; bar < bars; bar++) {
+    const w = shares(bar), t = (bar + 0.5) * (240 / bpm);
+    const active = songs.map((song, k) => ({ id: `s${k}`, w: w[k], song, ...(web ? { pos: songPosition(song, t) } : {}) })), mix = blend(active);
+    h.update(active, bar);
+    if (web) h.pos = active.find((a) => a.id === h.id).pos;
+    const from = {};
+    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) (from[e.role === "drums" ? e.voice : e.role] ||= new Set()).add(e.id);
+    out.push({ from, active, mix, parts: structuredClone(h.parts) });
+  }
+  return out;
+}
+
+test("between beacons a tune is never cut in half: a part changes song only when its phrase or section ends", () => {
+  let changes = 0, same = 0, both = 0, most = 0;
+  for (let i = 0; i < 40; i++) {
+    const songs = [0, 1].map((k) => ({ ...generateSong(`blend:${i}:${k}`), bpm: 120 }));
+    for (const web of [false, true]) {
+      // Standing still, then walking from one to the other and back.
+      for (const shares of [undefined, (bar) => { const x = 0.5 + 0.3 * Math.sin(bar / 7); return [x, 1 - x]; }]) {
+        const bars = turns(songs, 64, web, shares);
+        const was = {};
+        bars.forEach(({ from, active, mix, parts }, bar) => {
+          for (const [part, ids] of Object.entries(from)) assert.deepEqual([...ids], [parts[part].id], `${part} plays one song in a bar`);
+          for (const [part, turn] of Object.entries(parts)) {
+            const id = turn?.id, role = part in active[0].song.tracks ? part : "drums";
+            if (!id || !(mix.roles[role].gain > 0.001)) { delete was[part]; continue; }
+            if (was[part] && was[part] !== id) {
+              changes++;
+              const k = active.findIndex((a) => a.id === was[part]), share = mix.roles[role].sources[k].share, n = phraseBars(active[k].song);
+              const at = web ? active[k].pos.barInSection : bar;
+              assert.ok(share < 0.1 || at % n === 0, `${part} left ${active[k].song.title} at bar ${at} of its section, share ${share.toFixed(2)}`);
+            }
+            was[part] = id;
+          }
+          if (!web && !shares && from.kick && from.bass && bar % 8 === 0) {
+            both++;
+            const share = (role, id) => mix.roles[role].sources.find((x) => x.id === id).share;
+            most += active.reduce((a, { id }) => a + Math.min(share("drums", id), share("bass", id)), 0); // the most the two can agree
+            if ([...from.kick][0] === [...from.bass][0]) same++;
+          }
+        });
+      }
+    }
+  }
+  assert.ok(changes > 300, `${changes} changes`);
+  assert.ok(same > most - 0.08 * both, `bass and kick from one song in ${same} of ${both} phrases, shares allow ${most.toFixed(0)}`);
+});
+
+test("songs with four-bar phrases still take turns every four bars", () => {
+  const { songs } = JSON.parse(readFileSync(new URL("../../tests/fixtures/stored_songs.json", import.meta.url)));
+  assert.ok(songs.every(({ song }) => phraseBars(song) === 4));
+  const pair = [songs[0].song, songs[1].song], h = new Harmony();
+  for (let bar = 0; bar < 64; bar++) {
+    const active = pair.map((song, k) => ({ id: `s${k}`, w: [0.6, 0.4][k], song })), mix = blend(active);
+    h.update(active, bar);
+    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) if (e.role === "bass") assert.equal(e.id, pickSource(mix.roles.bass.sources, bar, 1));
+  }
 });
 
 test("only grooves swing: every part's off-beat 16ths are late together, and never past their own end", () => {

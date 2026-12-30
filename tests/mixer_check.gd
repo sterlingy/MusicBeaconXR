@@ -34,6 +34,20 @@ func _init() -> void:
 				failures += 1
 				printerr("FAIL: blend %d note %d: %s, website %s" % [k, i, got[i], c.notes[i]])
 				break
+	# Songs stored before tunes grew longer play the notes they did.
+	for c in JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/stored_songs.json")).songs:
+		var active := [{"id": c.id, "w": 1.0, "song": c.song}]
+		var mix := BeaconMixer.blend(active)
+		var harmony := BeaconMixer.Harmony.new()
+		var got := []
+		for bar in 8:
+			harmony.update(active, bar)
+			for step in 16:
+				for e in BeaconMixer.step_events(active, mix, harmony, bar, step):
+					got.append([bar, step, e.role, e.get("voice", ""), e.notes, e.vel, e.gate])
+		if not _same(got, c.loop):
+			failures += 1
+			printerr("FAIL: stored song %s plays other notes than it did" % c.song.title)
 	print("mixer_check: %s (%d blends, %d notes, %d failure(s))" % ["OK" if failures == 0 and count > 0 else "FAILED", fx.cases.size(), count, failures])
 	quit(0 if failures == 0 and count > 0 else 1)
 

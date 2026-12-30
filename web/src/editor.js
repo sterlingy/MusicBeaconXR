@@ -63,6 +63,9 @@ export class SongEditor {
   }
   _setPat(t, v) { if (this.material === "B") t.patternB = v; else t.pattern = v; }
 
+  /** How many bars the grid shows: the part's own, four at least. */
+  _bars(t) { return this.role === "drums" ? 1 : Math.max(4, this._pat(t).length); }
+
   /** The chords being edited: the song's own (verse) or a section's. */
   _prog() {
     const s = this.song, k = this.chordSection;
@@ -96,7 +99,9 @@ export class SongEditor {
     }).join("");
     const tabs = ROLES.map((r) => `<button class="etab" data-role="${r}" aria-pressed="${r === this.role}">${ROLE_LABEL[r]}${s.tracks[r]?.level > 0 ? "" : " ·off"}</button>`).join("");
     const mat = s.form ? `<div class="etabs" role="group" aria-label="Material"><button class="etab" data-mat="A" aria-pressed="${this.material === "A"}">Verse material</button><button class="etab" data-mat="B" aria-pressed="${this.material === "B"}">Chorus material</button></div>` : "";
-    const bars = this.role === "drums" ? "" : `<div class="ebars">${[0, 1, 2, 3].map((b) => `<button class="etab" data-bar="${b}" aria-pressed="${b === this.bar}">Bar ${b + 1}</button>`).join("")}
+    const count = this._bars(t);
+    this.bar = Math.min(this.bar, this.role === "drums" ? 7 : count - 1);
+    const bars = this.role === "drums" ? "" : `<div class="ebars">${Array.from({ length: count }, (_, b) => `<button class="etab" data-bar="${b}" aria-pressed="${b === this.bar}">Bar ${b + 1}</button>`).join("")}
       <button class="btn small" data-act="copybar">Copy bar ${this.bar + 1} to all</button><button class="btn small" data-act="clearbar">Clear bar</button></div>`;
     const sound = (SOUND[this.role] || []).map(([id, name, lo, hi, stepv]) => {
       const v = t.params[id] ?? lo;
@@ -229,7 +234,7 @@ export class SongEditor {
     R.querySelector('[data-act="copybar"]')?.addEventListener("click", () => {
       const t = s.tracks[this.role];
       const src = structuredClone(this._pat(t)[this.bar] || Array(16).fill(null));
-      this._setPat(t, [0, 1, 2, 3].map(() => structuredClone(src)));
+      this._setPat(t, Array.from({ length: this._bars(t) }, () => structuredClone(src)));
       this._commit();
     });
     R.querySelector('[data-act="clearbar"]')?.addEventListener("click", () => {
@@ -249,7 +254,7 @@ export class SongEditor {
       pat[a][i] = pat[a][i] > 0 ? 0 : (i % 4 === 0 ? 0.9 : 0.7);
     } else {
       const old = this._pat(t);
-      this._setPat(t, [0, 1, 2, 3].map((n) => old[n] ? old[n].slice() : Array(16).fill(null))); // bars stop sharing one array
+      this._setPat(t, Array.from({ length: this._bars(t) }, (_, n) => old[n] ? old[n].slice() : Array(16).fill(null))); // bars stop sharing one array
       const bar = this._pat(t)[this.bar];
       if (role === "keys") bar[i] = bar[i] ? null : { v: 0.7, g: 2 };
       else {

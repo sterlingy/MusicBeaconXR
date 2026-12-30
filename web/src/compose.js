@@ -39,13 +39,30 @@ const LEAD_RHYTHMS = {
 /** Longest note, in steps. */
 const LEAD_HOLD = { song: 5, groove: 3, journey: 8, ambient: 14 };
 /**
- * Four-bar plans: "a" the motif, "s" the motif moved up to the phrase's high
- * point, "c" a closing bar, "" a rest. A verse leaves gaps for the other
- * parts; a chorus sings every bar.
+ * What each bar of a tune does: "a" the idea, "m" the idea changed in one way
+ * (changedIdea), "^" the idea moved up to the tune's high point, "h" and "H"
+ * its first half, the second time higher, "2" that half twice in one bar, up to
+ * the high point, "o" an open ending, "c" a firm one, a number that bar again,
+ * note for note, "" a rest. A verse leaves a bar free for the other parts; a
+ * chorus sings every bar.
+ *
+ * An answer is four bars that end open, then the same start with a firm ending.
+ * A build is a short idea, the idea again changed, then its first half alone,
+ * faster and faster up to an ending.
  */
-const VERSE_PLANS = [["a", "", "s", "c"], ["a", "s", "", "c"], ["", "a", "s", "c"]];
-const CHORUS_PLANS = [["a", "s", "a", "c"], ["a", "a", "s", "c"]];
-const AMBIENT_PLANS = [["a", "", "s", "c"], ["a", "s", "c", ""], ["s", "", "c", ""]];
+const TUNES = {
+  answer: {
+    verse: [["a", "", "m", "o", 0, 1, "^", "c"], ["a", "m", "", "o", 0, 1, "^", "c"], ["", "a", "m", "o", 0, 1, "^", "c"], ["a", "", "^", "o", 0, 1, "m", "c"]],
+    chorus: [["a", "m", "a", "o", 0, 1, "^", "c"], ["a", "a", "m", "o", 0, 1, "^", "c"], ["a", "m", "^", "o", 0, 1, "m", "c"]],
+  },
+  build: {
+    verse: [["a", "", "m", "", "h", "H", "2", "c"]],
+    chorus: [["a", "o", "m", "o", "h", "H", "2", "c"]],
+  },
+};
+/** How often a family's songs build; the others answer. Journeys sing long, slow notes. */
+const BUILD_ODDS = { song: 0.4, groove: 0.4, journey: 0 };
+const AMBIENT_PLANS = [["a", "", "^", "o"], ["a", "^", "o", ""], ["^", "", "o", ""]];
 const CLOSINGS = [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]];
 
 function composeLead(r, song) {
@@ -57,8 +74,9 @@ function composeLead(r, song) {
   const short = fam !== "ambient" && r() < 0.25; // ...and some tunes are played short
   const hold = short ? 2 : LEAD_HOLD[fam];
   const verseTop = 76 + Math.floor(r() * 4), chorusTop = verseTop + 2 + Math.floor(r() * 3);
-  t.pattern = leadPhrase(r, song.key, song.progression, pick(r, fam === "ambient" ? AMBIENT_PLANS : VERSE_PLANS), verse, verseTop, hold, false);
-  t.patternB = leadPhrase(r, song.key, song.sections.chorus.progression, pick(r, CHORUS_PLANS), chorus, chorusTop, hold, true);
+  const plans = TUNES[fam !== "ambient" && r() < BUILD_ODDS[fam] ? "build" : "answer"];
+  t.pattern = leadTune(r, song.key, song.progression, pick(r, fam === "ambient" ? AMBIENT_PLANS : plans.verse), verse, verseTop, hold);
+  t.patternB = leadTune(r, song.key, song.sections.chorus.progression, pick(r, plans.chorus), chorus, chorusTop, hold);
   t.lift = 0; // the chorus already sits as high as stays mellow; an octave more would fold its top notes back down
 }
 
@@ -95,46 +113,85 @@ function chordToneAbove(x, c) {
   return x;
 }
 
+/** The idea's first half: its notes before the middle of the bar, two at least. */
+function firstHalf({ at, steps }) {
+  const n = at.filter((s) => s < 8).length;
+  return n > 1 ? { at: at.slice(0, n), steps: steps.slice(0, n) } : { at: [at[0], at[0] + 2], steps: steps.slice(0, 2) };
+}
+
+/** An idea coming back with one thing changed, its rhythm still recognizable: {at, steps, up: scale steps to move it}. */
+function changedIdea(r, motif) {
+  const { at, steps } = motif, n = at.length, half = firstHalf(motif);
+  switch (pick(r, ["move", "move", "end", "end", "half", "stretch", "shift"])) {
+    case "end": { // a new ending: its last note, or last two, go the other way
+      const from = n > 3 ? n - 2 : n - 1, way = steps[n - 1] > steps[from - 1] ? -1 : 1;
+      return { at, steps: steps.map((s, i) => (i < from ? s : steps[from - 1] + way * (i - from + 1))), up: 0 };
+    }
+    case "half": return { ...half, up: 0 };
+    case "stretch": return { at: half.at.map((s) => 2 * s), steps: half.steps, up: 0 };
+    case "shift": { // half a beat late
+      const on = at.filter((s) => s < 14);
+      return { at: on.map((s) => s + 2), steps: steps.slice(0, on.length), up: 0 };
+    }
+    default: return { at, steps, up: r() < 0.6 ? 1 : -1 };
+  }
+}
+
 /**
- * One four-bar phrase. Notes on the beat, and long ones, are chord notes; the
- * ones between step from one to the next. One note is the highest, in the "s"
- * bar, and the closing bar comes down from there to a long chord note: the
- * tonic or the root in a chorus (`closed`), a third or fifth in a verse.
+ * A tune, one bar for each entry of its plan. Notes on the beat, and long ones,
+ * are chord notes; the ones between step from one to the next. One note is the
+ * highest. An ending comes down to a long chord note: a third or fifth when it's
+ * open, the tonic (or the chord's root) when it's firm.
  */
-function leadPhrase(r, key, progression, plan, motif, topMidi, hold, closed) {
+function leadTune(r, key, progression, plan, motif, topMidi, hold) {
   const chord = plan.map((_, b) => chordDeg(progression[b % progression.length]));
-  const peakBar = plan.indexOf("s"), steps = motif.steps, high = Math.max(...steps);
+  const peakBar = plan.findIndex((w) => w === "^" || w === "2"), high = Math.max(...motif.steps), half = firstHalf(motif);
   let peak = 14;
   while (degreeToMidi(key, peak, 4) > topMidi || !isChordTone(peak, chord[peakBar])) peak--;
-  const under = pick(r, [2, 3]);
+  const under = pick(r, [2, 3]), low = peak - high - under, ends = { o: pick(r, CLOSINGS), c: pick(r, CLOSINGS) };
   const bars = [];
   let last = peak - under - 1;
   plan.forEach((what, b) => {
-    if (!what) return bars.push(Array(16).fill(null));
     const c = chord[b];
+    if (typeof what === "number") {
+      const same = bars[what];
+      if (same.at.length) last = same.notes.at(-1);
+      return bars.push(same);
+    }
+    if (!what) return bars.push({ at: [], notes: [], gate: [] });
+    const ending = what === "o" || what === "c";
     let at, notes, top = -1;
-    if (what === "c") {
-      at = pick(r, CLOSINGS);
+    if (ending) {
+      at = ends[what];
       let end = nearestChordTone(last - 2, c);
-      if (closed) end = nearestDegree(last - 1, isChordTone(0, c) ? 0 : c);
+      if (what === "c") end = nearestDegree(last - 1, isChordTone(0, c) ? 0 : c);
       else if (mod7(end - c) === 0) end = end + 2 < peak ? end + 2 : end - 3;
+      end += end >= peak ? -7 : end < peak - 8 ? 7 : 0;
       notes = at.map((_, i) => (i === at.length - 1 ? end : last + Math.trunc(((end - last) * (i + 1)) / at.length)));
-    } else {
+    } else if (what === "2") {
+      const h = Math.max(...half.steps), to = half.steps.map((s) => peak - h + s);
+      at = [...half.at, ...half.at.map((s) => s + 8)];
+      notes = [...to.map((x) => x - 2), ...to];
+      top = to.length + half.steps.indexOf(h);
+    } else if (what === "^") {
       at = motif.at;
-      const base = peak - high - (what === "s" ? 0 : under);
-      notes = steps.map((s) => base + s);
-      if (what === "s") top = steps.indexOf(high);
+      notes = motif.steps.map((s) => peak - high + s);
+      top = motif.steps.indexOf(high);
+    } else {
+      const idea = what === "m" ? changedIdea(r, motif) : what === "a" ? { ...motif, up: 0 } : { ...half, up: what === "H" ? 1 : 0 };
+      at = idea.at;
+      notes = idea.steps.map((s) => low + s + idea.up);
     }
     const n = at.length;
-    const gate = at.map((s, i) => Math.min(i === n - 1 && what === "c" ? Math.max(8, hold) : hold, (i === n - 1 ? 16 : at[i + 1]) - s));
-    const firm = at.map((s, i) => s % 8 === 0 || i === n - 1 || (what !== "c" && (s % 4 === 0 || gate[i] >= 4)));
+    const gate = at.map((s, i) => Math.min(i === n - 1 && ending ? Math.max(8, hold) : hold, (i === n - 1 ? 16 : at[i + 1]) - s));
+    const firm = at.map((s, i) => s % 8 === 0 || i === n - 1 || (!ending && (s % 4 === 0 || gate[i] >= 4)));
     const drawn = notes.slice();
     for (let i = 0; i < n; i++) {
       if (i === top) { notes[i] = peak; continue; }
-      if (!firm[i]) continue;
+      if (!firm[i] || (ending && i === n - 1)) continue; // (an ending is already where it belongs)
       notes[i] = nearestChordTone(notes[i], c);
       // A move the chord would flatten into a repeated note goes on to the next chord note instead.
-      if (i && what !== "c" && notes[i] === notes[i - 1] && drawn[i] !== drawn[i - 1]) notes[i] = drawn[i] > drawn[i - 1] ? chordToneAbove(notes[i], c) : chordToneBelow(notes[i], c);
+      if (i && !ending && notes[i] === notes[i - 1] && drawn[i] !== drawn[i - 1]) notes[i] = drawn[i] > drawn[i - 1] ? chordToneAbove(notes[i], c) : chordToneBelow(notes[i], c);
       if (notes[i] >= peak) notes[i] = chordToneBelow(peak, c);
       const from = i ? notes[i - 1] : last;
       while (from - notes[i] > 5) notes[i] = chordToneAbove(notes[i], c); // no leap over a sixth
@@ -148,15 +205,17 @@ function leadPhrase(r, key, progression, plan, motif, topMidi, hold, closed) {
       if (Math.abs(notes[i] - from) > 2 || Math.abs(notes[i] - to) > 2 || (notes[i] === from && from === to)) notes[i] = to === from ? from - 1 : from + Math.sign(to - from);
       notes[i] = Math.max(peak - 8, Math.min(peak - 1, notes[i]));
     }
+    last = notes[n - 1];
+    bars.push({ at, notes, gate });
+  });
+  return bars.map(({ at, notes, gate }, b) => {
     const bar = Array(16).fill(null);
     at.forEach((s, i) => {
       const height = Math.max(0, Math.min(1, 1 - (peak - notes[i]) / 8));
-      bar[s] = { d: notes[i] - c, o: 0, v: round2(0.6 + (s % 8 === 0 ? 0.1 : s % 4 === 0 ? 0.05 : 0) + 0.2 * height), g: gate[i] };
+      bar[s] = { d: notes[i] - chord[b], o: 0, v: round2(0.6 + (s % 8 === 0 ? 0.1 : s % 4 === 0 ? 0.05 : 0) + 0.2 * height), g: gate[i] };
     });
-    last = notes[n - 1];
-    bars.push(bar);
+    return bar;
   });
-  return bars;
 }
 
 /** The note on scale degree `d` (in any octave) nearest to `x`. */
@@ -217,18 +276,20 @@ function bassRiff(r, fam, e) {
 }
 
 /**
- * Four bars of bass: the riff's two bars, then the same again with a small
- * change, and a last step into the next chord. It works with the song's kick,
+ * The bass line, as many bars as the tune: the riff's two bars, then the same
+ * again with a small change and a last step into the next chord, and all of it
+ * once more with another change. It works with the song's kick,
  * lands on each chord's root, fills in where the tune rests and keeps out of
  * its way where it's busy. Ambient pieces hold long notes instead.
  */
 function bassLine(r, song, progression, kick, tune, e, riff) {
   const fam = song.family, key = song.key, chord = (b) => progression[b % progression.length];
   const kicks = kick.flatMap((v, i) => (v >= 0.5 ? [i] : []));
+  const long = tune ? tune.length : 8;
   const bars = fam === "ambient" ? heldBass(r) : fam === "journey" ? rolledBass(r, riff) : riffBass(r, fam, kicks, e, riff);
   // Each root goes in the octave nearest the last one, away from where the tune goes when there's a choice.
   const middle = riff.colour.includes(7) ? 40 : 43, octave = [], roots = [], sung = [];
-  for (let b = 0; b < 4; b++) {
+  for (let b = 0; b < long; b++) {
     const c = chord(b), first = tune ? tune[b].find(Boolean) : null, last = b ? roots[b - 1] : middle;
     sung.push(first ? chordTone(key, c, first.d, 4 + first.o) : null);
     let best = 0, least = Infinity;
@@ -244,16 +305,17 @@ function bassLine(r, song, progression, kick, tune, e, riff) {
     octave.push(best);
     roots.push(chordTone(key, c, 0, 2 + best));
   }
-  return bars.map((line, b) => {
-    const c = chord(b), o = octave[b], b2 = (b + 1) % 4;
+  return octave.map((o, b) => {
+    const c = chord(b), b2 = (b + 1) % long, half = b % 4;
+    let line = bars[b % bars.length].map((h) => h.slice());
     if (fam === "song" || fam === "groove") {
       const starts = tune ? tune[b].flatMap((n, i) => (n ? [i] : [])) : [];
       // A busy tune: the bass drops the notes in its second half that the kick doesn't share.
       if (starts.length > 3) line = line.filter(([s]) => s < 9 || kicks.includes(s) || r() < 0.5);
       const free = tune ? !starts.some((s) => s >= 8) : b % 2 === 1;
       const runs = free && r() < (tune ? 0.8 : 0.45);
-      if (b === 3 || runs || (b === 1 && r() < 0.35)) line = stepInto(line, bassWay(chordDeg(chord(b2)) - chordDeg(c) + 7 * (octave[b2] - o)), runs);
-    } else if (fam === "journey" && b === 3) {
+      if (half === 3 || runs || (half === 1 && r() < 0.35)) line = stepInto(line, bassWay(chordDeg(chord(b2)) - chordDeg(c) + 7 * (octave[b2] - o)), runs);
+    } else if (fam === "journey" && half === 3) {
       line.at(-1)[1] = bassWay(chordDeg(chord(b2)) - chordDeg(c) + 7 * (octave[b2] - o))[1];
     }
     const bar = Array(16).fill(null);
@@ -264,7 +326,7 @@ function bassLine(r, song, progression, kick, tune, e, riff) {
 
 const bassHit = (s, d, g) => [s, d, s === 0 ? 0.9 : s % 4 === 0 ? 0.85 : s % 2 === 0 ? 0.78 : 0.72, g];
 
-/** Songs and grooves: the rhythm, with the riff's notes on it. Returns four bars of [step, scale steps from the root, velocity, longest gate]. */
+/** Songs and grooves: the rhythm, with the riff's notes on it. Returns eight bars of [step, scale steps from the root, velocity, longest gate]. */
 function riffBass(r, fam, kicks, e, riff) {
   const choices = BASS_RHYTHMS[fam === "groove" ? "groove" : "song"][fam === "groove" ? (riff.moves ? 1 : 0) : e < 0.4 ? 0 : e < 0.65 ? 1 : 2];
   let pair = choices[0], best = -1;
@@ -278,13 +340,17 @@ function riffBass(r, fam, kicks, e, riff) {
     const n = riff.notes[s < 8 ? s : from + s]; // the answer starts like the first bar and ends its own way
     return bassHit(s, s === 0 ? 0 : n.d, n.g);
   });
-  const one = bar(pair[0], 0), two = bar(pair[1], 16), three = one.map((h) => h.slice()), four = two.map((h) => h.slice());
-  if (fam === "groove" && !riff.moves) for (const b of [one, two, three, four]) b[0][3] = 8;
-  const change = Math.floor(r() * 4), end = three.at(-1);
-  if (change === 0 && three.length > 2) three.splice(1 + Math.floor(r() * (three.length - 1)), 1);
-  else if (change === 1) end[1] = end[1] === 0 ? pick(r, riff.colour) : 0;
-  else if (change === 2 && end[0] < 13) three.push(bassHit(14, pick(r, riff.colour), 2));
-  return [one, two, three, four];
+  const one = bar(pair[0], 0), two = bar(pair[1], 16);
+  if (fam === "groove" && !riff.moves) for (const b of [one, two]) b[0][3] = 8;
+  const changed = (change) => {
+    const out = one.map((h) => h.slice()), end = out.at(-1);
+    if (change === 0 && out.length > 2) out.splice(1 + Math.floor(r() * (out.length - 1)), 1);
+    else if (change === 1) end[1] = end[1] === 0 ? pick(r, riff.colour) : 0;
+    else if (change === 2 && end[0] < 13) out.push(bassHit(14, pick(r, riff.colour), 2));
+    return out;
+  };
+  const change = Math.floor(r() * 4), three = changed(change), seven = changed((change + 1 + Math.floor(r() * 2)) % 3);
+  return [one, two, three, two, one, two, seven, two];
 }
 
 /** Journeys: a running sequence between the kick's beats. One or two of its notes move, and the second bar moves them differently. */

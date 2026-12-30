@@ -14,11 +14,23 @@ const LEAD_RHYTHMS := {
 }
 ## Longest note, in steps.
 const LEAD_HOLD := {"song": 5, "groove": 3, "journey": 8, "ambient": 14}
-## Four-bar plans: "a" the motif, "s" the motif moved up to the phrase's high
-## point, "c" a closing bar, "" a rest.
-const VERSE_PLANS := [["a", "", "s", "c"], ["a", "s", "", "c"], ["", "a", "s", "c"]]
-const CHORUS_PLANS := [["a", "s", "a", "c"], ["a", "a", "s", "c"]]
-const AMBIENT_PLANS := [["a", "", "s", "c"], ["a", "s", "c", ""], ["s", "", "c", ""]]
+## What each bar of a tune does (see compose.js TUNES): "a" the idea, "m" the idea
+## changed in one way, "^" the idea moved up to the high point, "h" and "H" its
+## first half, the second time higher, "2" that half twice in one bar, "o" an
+## open ending, "c" a firm one, a number that bar again, "" a rest.
+const TUNES := {
+	"answer": {
+		"verse": [["a", "", "m", "o", 0, 1, "^", "c"], ["a", "m", "", "o", 0, 1, "^", "c"], ["", "a", "m", "o", 0, 1, "^", "c"], ["a", "", "^", "o", 0, 1, "m", "c"]],
+		"chorus": [["a", "m", "a", "o", 0, 1, "^", "c"], ["a", "a", "m", "o", 0, 1, "^", "c"], ["a", "m", "^", "o", 0, 1, "m", "c"]],
+	},
+	"build": {
+		"verse": [["a", "", "m", "", "h", "H", "2", "c"]],
+		"chorus": [["a", "o", "m", "o", "h", "H", "2", "c"]],
+	},
+}
+## How often a family's songs build; the others answer.
+const BUILD_ODDS := {"song": 0.4, "groove": 0.4, "journey": 0.0}
+const AMBIENT_PLANS := [["a", "", "^", "o"], ["a", "^", "o", ""], ["^", "", "o", ""]]
 const CLOSINGS := [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]]
 
 
@@ -60,8 +72,9 @@ static func _compose_lead(g: SongGen, song: Dictionary) -> void:
 	var hold: int = 2 if short else LEAD_HOLD[fam]
 	var verse_top := 76 + int(floorf(g.r() * 4))
 	var chorus_top := verse_top + 2 + int(floorf(g.r() * 3))
-	t.pattern = _lead_phrase(g, song.key, song.progression, g.pick(AMBIENT_PLANS if fam == "ambient" else VERSE_PLANS), verse, verse_top, hold, false)
-	t.patternB = _lead_phrase(g, song.key, song.sections.chorus.progression, g.pick(CHORUS_PLANS), chorus, chorus_top, hold, true)
+	var plans: Dictionary = TUNES["build" if fam != "ambient" and g.r() < BUILD_ODDS[fam] else "answer"]
+	t.pattern = _lead_tune(g, song.key, song.progression, g.pick(AMBIENT_PLANS if fam == "ambient" else plans.verse), verse, verse_top, hold)
+	t.patternB = _lead_tune(g, song.key, song.sections.chorus.progression, g.pick(plans.chorus), chorus, chorus_top, hold)
 	t.lift = 0
 
 
@@ -115,60 +128,119 @@ static func _nearest_degree(x: int, d: int) -> int:
 	return x + up if up <= 3 else x + up - 7
 
 
-static func _lead_phrase(g: SongGen, key: Dictionary, progression: Array, plan: Array, motif: Dictionary, top_midi: int, hold: int, closed: bool) -> Array:
+## The idea's first half: its notes before the middle of the bar, two at least.
+static func _first_half(motif: Dictionary) -> Dictionary:
+	var n: int = motif.at.filter(func(s): return s < 8).size()
+	if n > 1:
+		return {"at": motif.at.slice(0, n), "steps": motif.steps.slice(0, n)}
+	return {"at": [motif.at[0], motif.at[0] + 2], "steps": motif.steps.slice(0, 2)}
+
+
+## An idea coming back with one thing changed: {at, steps, up: scale steps to move it}.
+static func _changed_idea(g: SongGen, motif: Dictionary) -> Dictionary:
+	var at: Array = motif.at
+	var steps: Array = motif.steps
+	var n := at.size()
+	var half := _first_half(motif)
+	match g.pick(["move", "move", "end", "end", "half", "stretch", "shift"]):
+		"end": # a new ending: its last note, or last two, go the other way
+			var from := n - 2 if n > 3 else n - 1
+			var way := -1 if steps[n - 1] > steps[from - 1] else 1
+			var out := []
+			for i in n:
+				out.append(steps[i] if i < from else steps[from - 1] + way * (i - from + 1))
+			return {"at": at, "steps": out, "up": 0}
+		"half":
+			return {"at": half.at, "steps": half.steps, "up": 0}
+		"stretch":
+			return {"at": half.at.map(func(s): return 2 * s), "steps": half.steps, "up": 0}
+		"shift": # half a beat late
+			var on := at.filter(func(s): return s < 14)
+			return {"at": on.map(func(s): return s + 2), "steps": steps.slice(0, on.size()), "up": 0}
+	return {"at": at, "steps": steps, "up": 1 if g.r() < 0.6 else -1}
+
+
+## A tune, one bar for each entry of its plan (see compose.js leadTune).
+static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Array, motif: Dictionary, top_midi: int, hold: int) -> Array:
 	var chord := []
+	var peak_bar := -1
 	for b in plan.size():
 		chord.append(_chord_deg(progression[b % progression.size()]))
-	var peak_bar := plan.find("s")
-	var steps: Array = motif.steps
-	var high: int = steps.max()
+		if peak_bar < 0 and plan[b] is String and plan[b] in ["^", "2"]:
+			peak_bar = b
+	var high: int = motif.steps.max()
+	var half := _first_half(motif)
 	var peak := 14
 	while BeaconMixer.degree_to_midi(key, peak, 4) > top_midi or not _is_chord_tone(peak, chord[peak_bar]):
 		peak -= 1
 	var under: int = g.pick([2, 3])
+	var low := peak - high - under
+	var ends := {"o": g.pick(CLOSINGS)}
+	ends.c = g.pick(CLOSINGS)
 	var bars := []
 	var last := peak - under - 1
 	for b in plan.size():
+		var c: int = chord[b]
+		if not plan[b] is String:
+			var same: Dictionary = bars[int(plan[b])]
+			if not same.at.is_empty():
+				last = same.notes[-1]
+			bars.append(same)
+			continue
 		var what: String = plan[b]
 		if what == "":
-			bars.append(_bar())
+			bars.append({"at": [], "notes": [], "gate": []})
 			continue
-		var c: int = chord[b]
+		var ending := what == "o" or what == "c"
 		var at: Array
 		var notes := []
 		var top := -1
-		if what == "c":
-			at = g.pick(CLOSINGS)
+		if ending:
+			at = ends[what]
 			var end := nearest_chord_tone(last - 2, c)
-			if closed:
+			if what == "c":
 				end = _nearest_degree(last - 1, 0 if _is_chord_tone(0, c) else c)
 			elif posmod(end - c, 7) == 0:
 				end = end + 2 if end + 2 < peak else end - 3
+			end += -7 if end >= peak else (7 if end < peak - 8 else 0)
 			for i in at.size():
 				notes.append(end if i == at.size() - 1 else last + int(float((end - last) * (i + 1)) / at.size()))
-		else:
+		elif what == "2":
+			var h: int = half.steps.max()
+			var to: Array = half.steps.map(func(s): return peak - h + int(s))
+			at = half.at + half.at.map(func(s): return s + 8)
+			notes = to.map(func(x): return x - 2) + to
+			top = to.size() + half.steps.find(h)
+		elif what == "^":
 			at = motif.at
-			var base := peak - high - (0 if what == "s" else under)
-			for s in steps:
-				notes.append(base + int(s))
-			if what == "s":
-				top = steps.find(high)
+			notes = motif.steps.map(func(s): return peak - high + int(s))
+			top = motif.steps.find(high)
+		else:
+			var idea: Dictionary
+			if what == "m":
+				idea = _changed_idea(g, motif)
+			elif what == "a":
+				idea = {"at": motif.at, "steps": motif.steps, "up": 0}
+			else:
+				idea = {"at": half.at, "steps": half.steps, "up": 1 if what == "H" else 0}
+			at = idea.at
+			notes = idea.steps.map(func(s): return low + int(s) + int(idea.up))
 		var n := at.size()
 		var gate := []
 		var firm := []
 		for i in n:
-			var longest := maxi(8, hold) if i == n - 1 and what == "c" else hold
+			var longest := maxi(8, hold) if i == n - 1 and ending else hold
 			gate.append(mini(longest, (16 if i == n - 1 else int(at[i + 1])) - int(at[i])))
-			firm.append(at[i] % 8 == 0 or i == n - 1 or (what != "c" and (at[i] % 4 == 0 or gate[i] >= 4)))
+			firm.append(at[i] % 8 == 0 or i == n - 1 or (not ending and (at[i] % 4 == 0 or gate[i] >= 4)))
 		var drawn := notes.duplicate()
 		for i in n:
 			if i == top:
 				notes[i] = peak
 				continue
-			if not firm[i]:
+			if not firm[i] or (ending and i == n - 1): # (an ending is already where it belongs)
 				continue
 			notes[i] = nearest_chord_tone(notes[i], c)
-			if i > 0 and what != "c" and notes[i] == notes[i - 1] and drawn[i] != drawn[i - 1]:
+			if i > 0 and not ending and notes[i] == notes[i - 1] and drawn[i] != drawn[i - 1]:
 				notes[i] = _chord_tone_above(notes[i], c) if drawn[i] > drawn[i - 1] else _chord_tone_below(notes[i], c)
 			if notes[i] >= peak:
 				notes[i] = _chord_tone_below(peak, c)
@@ -189,14 +261,17 @@ static func _lead_phrase(g: SongGen, key: Dictionary, progression: Array, plan: 
 			if absi(notes[i] - from) > 2 or absi(notes[i] - to) > 2 or (notes[i] == from and from == to):
 				notes[i] = from - 1 if to == from else from + signi(to - from)
 			notes[i] = clampi(notes[i], peak - 8, peak - 1)
-		var bar := _bar()
-		for i in n:
-			var s: int = at[i]
-			var height := clampf(1.0 - (peak - notes[i]) / 8.0, 0.0, 1.0)
-			bar[s] = {"d": notes[i] - c, "o": 0, "v": SongGen.rnd(0.6 + (0.1 if s % 8 == 0 else (0.05 if s % 4 == 0 else 0.0)) + 0.2 * height), "g": gate[i]}
 		last = notes[n - 1]
-		bars.append(bar)
-	return bars
+		bars.append({"at": at, "notes": notes, "gate": gate})
+	var out := []
+	for b in bars.size():
+		var bar := _bar()
+		for i in bars[b].at.size():
+			var s: int = bars[b].at[i]
+			var height := clampf(1.0 - (peak - bars[b].notes[i]) / 8.0, 0.0, 1.0)
+			bar[s] = {"d": bars[b].notes[i] - chord[b], "o": 0, "v": SongGen.rnd(0.6 + (0.1 if s % 8 == 0 else (0.05 if s % 4 == 0 else 0.0)) + 0.2 * height), "g": bars[b].gate[i]}
+		out.append(bar)
+	return out
 
 
 # ---------------------------------------------------------------- the bass
@@ -256,11 +331,12 @@ static func _bass_riff(g: SongGen, fam: String, e: float) -> Dictionary:
 	return {"colour": colour, "notes": notes, "moves": moves, "roll": roll}
 
 
-## Four bars of bass (see compose.js bassLine). `tune` is the lead's pattern, empty when the song has no lead.
+## The bass line, as many bars as the tune (see compose.js bassLine). `tune` is the lead's pattern, empty when the song has no lead.
 static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: Array, tune: Array, e: float, riff: Dictionary) -> Array:
 	var fam: String = song.family
 	var key: Dictionary = song.key
 	var kicks := range(16).filter(func(i): return float(kick[i]) >= 0.5)
+	var long := 8 if tune.is_empty() else tune.size()
 	var bars: Array
 	if fam == "ambient":
 		bars = _held_bass(g)
@@ -273,7 +349,7 @@ static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: A
 	var octave := []
 	var roots := []
 	var sung := []
-	for b in 4:
+	for b in long:
 		var c = progression[b % progression.size()]
 		var first = null
 		if not tune.is_empty():
@@ -299,11 +375,12 @@ static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: A
 		octave.append(best)
 		roots.append(BeaconMixer.chord_tone(key, c, 0, 2 + best))
 	var out := []
-	for b in 4:
+	for b in long:
 		var c = progression[b % progression.size()]
-		var line: Array = bars[b]
+		var half := b % 4
+		var line: Array = bars[b % bars.size()].duplicate(true)
 		var o: int = octave[b]
-		var b2 := (b + 1) % 4
+		var b2 := (b + 1) % long
 		var away: int = _chord_deg(progression[b2 % progression.size()]) - _chord_deg(c) + 7 * (int(octave[b2]) - o)
 		if fam == "song" or fam == "groove":
 			var starts := []
@@ -314,9 +391,9 @@ static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: A
 				line = line.filter(func(h): return h[0] < 9 or kicks.has(h[0]) or g.r() < 0.5)
 			var free: bool = b % 2 == 1 if tune.is_empty() else not starts.any(func(s): return s >= 8)
 			var runs: bool = free and g.r() < (0.45 if tune.is_empty() else 0.8)
-			if b == 3 or runs or (b == 1 and g.r() < 0.35):
+			if half == 3 or runs or (half == 1 and g.r() < 0.35):
 				line = _step_into(line, _bass_way(away), runs)
-		elif fam == "journey" and b == 3:
+		elif fam == "journey" and half == 3:
 			line[-1][1] = _bass_way(away)[1]
 		var bar := _bar()
 		for i in line.size():
@@ -349,19 +426,25 @@ static func _riff_bass(g: SongGen, fam: String, kicks: Array, e: float, riff: Di
 			pair = p
 	var one := _bass_bar(pair[0], 0, kicks, riff)
 	var two := _bass_bar(pair[1], 16, kicks, riff)
-	var three := one.duplicate(true)
-	var four := two.duplicate(true)
 	if fam == "groove" and not riff.moves:
-		for b in [one, two, three, four]:
-			b[0][3] = 8
+		one[0][3] = 8
+		two[0][3] = 8
 	var change := int(floorf(g.r() * 4))
-	if change == 0 and three.size() > 2:
-		three.remove_at(1 + int(floorf(g.r() * (three.size() - 1))))
+	var three := _changed_bar(g, one, change, riff)
+	var seven := _changed_bar(g, one, (change + 1 + int(floorf(g.r() * 2))) % 3, riff)
+	return [one, two, three, two, one, two, seven, two]
+
+
+## A riff's bar with one small change: a note left out, its last note moved, or one more at the end.
+static func _changed_bar(g: SongGen, one: Array, change: int, riff: Dictionary) -> Array:
+	var out := one.duplicate(true)
+	if change == 0 and out.size() > 2:
+		out.remove_at(1 + int(floorf(g.r() * (out.size() - 1))))
 	elif change == 1:
-		three[-1][1] = g.pick(riff.colour) if three[-1][1] == 0 else 0
-	elif change == 2 and three[-1][0] < 13:
-		three.append(_bass_hit(14, g.pick(riff.colour), 2))
-	return [one, two, three, four]
+		out[-1][1] = g.pick(riff.colour) if out[-1][1] == 0 else 0
+	elif change == 2 and out[-1][0] < 13:
+		out.append(_bass_hit(14, g.pick(riff.colour), 2))
+	return out
 
 
 ## One bar of a riff. A note right beside an off-beat kick joins it; the answer
