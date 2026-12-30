@@ -389,10 +389,13 @@ func _process(delta: float) -> void:
 		_plane_mat.albedo_color = _plane_mat.albedo_color.lerp(want, minf(1.0, delta * 4.0))
 		_plane_mat.emission = _plane_mat.albedo_color
 		# Up in the air: riding just above its route's arc when the route is known,
-		# else well clear of the ground; nose tilted with the arc's climb and descent.
-		var air := _plane_air(p)
-		var xf := _surface_xform(p.y, p.x, air.x)
-		xf.basis = xf.basis * Basis(Vector3.UP, -deg_to_rad(float(mine.flight.fix.get("track", 0.0)))) * Basis(Vector3.RIGHT, air.y)
+		# else well clear of the ground.
+		var xf := _surface_xform(p.y, p.x, _plane_height(p))
+		var nose := _along_route(p)
+		if nose != Vector3.ZERO: # along the green arc, climb and descent included
+			xf.basis = Basis.looking_at(nose, up)
+		else: # no route: level, on the reported track
+			xf.basis = xf.basis * Basis(Vector3.UP, -deg_to_rad(float(mine.flight.fix.get("track", 0.0))))
 		plane.transform = xf.scaled_local(Vector3.ONE * 2.6 * k)
 	_draw_route(flying)
 	camera.near = clampf(altitude * 0.01, 0.0005, 0.05)
@@ -631,23 +634,40 @@ func _arc_height(o: Vector3, d: Vector3) -> float:
 	return minf(0.17 * R * o.angle_to(d), altitude * 0.35)
 
 
-## Where the followed plane flies: x = its height above the ground (scene
-## units), y = its pitch (radians, nose up while the arc climbs).
-func _plane_air(p: Vector2) -> Vector2:
+## How far along its route the plane is, 0..1 (`o`, `d`, `here`: unit vectors).
+static func _route_t(o: Vector3, d: Vector3, here: Vector3) -> float:
+	var a := o.angle_to(here)
+	return clampf(a / maxf(1e-6, a + here.angle_to(d)), 0.0, 1.0)
+
+
+## How high above the ground the followed plane flies (scene units): just above
+## its route's arc, or clear of the ground when no route is known.
+func _plane_height(p: Vector2) -> float:
 	var k := _k()
-	var clear := 3.5 * k # just above the line
 	var r: Dictionary = mine.flight.route
 	if r.is_empty():
-		return Vector2(maxf(7.0 * k, altitude * 0.05), 0.0)
+		return maxf(7.0 * k, altitude * 0.05)
+	var o := to_world(r.o.y, r.o.x, 1.0)
+	var d := to_world(r.d.y, r.d.x, 1.0)
+	return _arc_height(o, d) * sin(PI * _route_t(o, d, to_world(p.y, p.x, 1.0))) + 3.5 * k
+
+
+## The way the green arc runs beside the plane, toward the destination: up while
+## it climbs, down while it descends. Zero when no route is known.
+func _along_route(p: Vector2) -> Vector3:
+	var r: Dictionary = mine.flight.route
+	if r.is_empty():
+		return Vector3.ZERO
 	var o := to_world(r.o.y, r.o.x, 1.0)
 	var d := to_world(r.d.y, r.d.x, 1.0)
 	var here := to_world(p.y, p.x, 1.0)
-	var a := o.angle_to(here)
-	var b := here.angle_to(d)
-	var t := clampf(a / maxf(1e-6, a + b), 0.0, 1.0)
+	var flat := o.cross(d).cross(here).normalized() # parallel to the great circle, also a little off it
+	if flat == Vector3.ZERO:
+		return Vector3.ZERO
+	var t := _route_t(o, d, here)
 	var h := _arc_height(o, d)
-	var span := R * o.angle_to(d)
-	return Vector2(h * sin(PI * t) + clear, atan2(h * PI * cos(PI * t), maxf(1e-6, span)))
+	# The slope of the arc _draw_route draws: height h * sin(PI * t) over the angle o to d.
+	return (flat * o.angle_to(d) * (R + h * sin(PI * t)) + here * h * PI * cos(PI * t)).normalized()
 
 
 ## The green arc from the flight's origin to its destination, and a faint line
