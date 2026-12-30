@@ -171,7 +171,7 @@ export function remixSong(song, s) {
   // The pad: its level follows the song (energy, mood), so only its instrument swaps.
   const padSwap = SWAPS.pad[s.parts?.pad?.swap || 0];
   if (padSwap && padSwap !== "own") {
-    if (padSwap === "synth") delete out.pad;
+    if (padSwap === "synth") { if (out.pad?.loop != null) out.pad = { loop: out.pad.loop }; else delete out.pad; }
     else if (padSwap.startsWith("sample:")) out.pad = { ...(out.pad || {}), sample: padSwap.slice(7) };
     else if (padSwap.startsWith("kit:")) {
       out.pad = { ...(out.pad || {}), kit: { preset: padSwap.slice(4), tune: { ...(out.pad?.kit?.tune || {}) } } };

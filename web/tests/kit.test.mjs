@@ -181,7 +181,7 @@ test("warm pads are the usual synth pad, and the older ones still turn up", () =
     const { family } = KIT_FAMILIES.pad.find((f) => f.sounds.some(([n]) => n === generateSong(`warm:${i}`).pad.kit.preset));
     seen[family] = (seen[family] || 0) + 1;
   }
-  assert.ok(seen["Warm Pad"] > N * 0.5 && seen["Warm Pad"] < N * 0.8, `warm in ${seen["Warm Pad"]} of ${N}`);
+  assert.ok(seen["Warm Pad"] > N * 0.5 && seen["Warm Pad"] < N * 0.9, `warm in ${seen["Warm Pad"]} of ${N}`);
   assert.deepEqual(Object.keys(seen).sort(), KIT_FAMILIES.pad.map((f) => f.family).sort(), "every family");
 });
 

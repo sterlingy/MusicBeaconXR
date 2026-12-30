@@ -30,6 +30,24 @@ func _init() -> void:
 			if diff != "":
 				failures += 1
 				printerr("FAIL: %s:%s: %s" % [kind, id, diff])
+	# The app loops the verse with every part, so at most one that sounds like a pad may be left in (SoundSets.place_pads).
+	for i in 60:
+		var s := SongGen.generate("loop:%d" % i)
+		var mix := BeaconMixer.blend([{"id": "a", "w": 1.0, "song": s}])
+		var on := ["keys", "pluck", "texture"].filter(func(r): return mix[r].gain > 0.0 and SoundSets.holds(r, s.tracks[r].kit.preset))
+		if float(s.pad.get("loop", 1.0)) > 0.0:
+			on.append("pad")
+		if on.size() > 1:
+			failures += 1
+			printerr("FAIL: loop:%d (%s) loops %s together" % [i, s.set, on])
+		# Songs stored without `loop` keep every part.
+		var old: Dictionary = s.duplicate(true)
+		for r in old.tracks:
+			old.tracks[r].erase("loop")
+		var was := BeaconMixer.blend([{"id": "a", "w": 1.0, "song": old}])
+		if old.tracks.keys().any(func(r): return absf(was[r].gain - float(old.tracks[r].level)) > 1e-9):
+			failures += 1
+			printerr("FAIL: loop:%d: a song without loop levels plays differently" % i)
 	print("song_gen_check: %s (%d failure(s))" % ["OK" if failures == 0 else "FAILED", failures])
 	quit(0 if failures == 0 else 1)
 

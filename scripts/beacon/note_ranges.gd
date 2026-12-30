@@ -22,6 +22,11 @@ const PAD_VOICING := [3, 4]
 const MOVES := {"keys": [0, 1], "lead": [0, 1], "pad": [0, 1], "pluck": [0, 1, -1], "texture": [0, 1, -1]}
 
 
+## A sound's tail: [seconds to rise, dB still there at the end of a two-second note, seconds to fade], or [] (ranges.js SOUND_TAILS).
+static func sound_tail(role: String, sound: String) -> Array:
+	return KitSounds.CATALOG.get("tails", {}).get(role, {}).get(sound, [])
+
+
 ## How a recorded instrument is named among a part's sounds.
 static func sampled(id: String) -> String:
 	return "sample:" + id

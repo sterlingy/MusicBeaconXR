@@ -641,7 +641,10 @@ static func pad_level(song: Dictionary) -> float:
 	var energy := float(song.get("energy", 0.5))
 	var mood_k := 1.0 if song.get("mood", "") in PAD_MOODS else 0.6
 	# A remixed song may carry its own pad level (Remix's pad slider).
-	return clampf(0.75 - energy * 0.6, 0.12, 0.7) * mood_k * PAD_MIX * float(song.get("padLevel", 1.0))
+	# `loop` turns it down where the song's verses have none: only the verse plays here.
+	var pad = song.get("pad")
+	var loops := float(pad.get("loop", 1.0)) if pad is Dictionary else 1.0
+	return clampf(0.75 - energy * 0.6, 0.12, 0.7) * mood_k * PAD_MIX * float(song.get("padLevel", 1.0)) * loops
 
 
 ## The pad holds the harmony's chord (root, third, fifth, seventh), tied across

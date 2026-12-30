@@ -234,17 +234,23 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 		return c)
 	for role in ROLES:
 		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
-	assign_samples(song, seed)
-	# Each part's SynthKit sound (KitSounds), from the seed's own stream so the notes don't change.
+	# Sounds that go together (SoundSets), from the seed's own streams so the notes don't change.
+	var st := SongGen.new()
+	st._a = hash_string(seed + "|set")
+	var chosen := SoundSets.choose_set(st, song)
+	song["set"] = chosen.set.name
+	assign_samples(song, seed, chosen.set)
+	# Each part's SynthKit sound (KitSounds).
 	var k := SongGen.new()
 	k._a = hash_string(seed + "|kit")
-	KitSounds.choose_kits(k, song)
+	KitSounds.choose_kits(k, song, chosen.set)
+	SoundSets.place_pads(song, chosen.plan)
 	return song
 
 
 ## Sampled instruments (SynthKit's Sampler; packs built by tools/build_samples.py):
 ## which recorded instrument a part may play instead of its synth, in the order
-## the parts are rolled. Same as web/src/song.js SAMPLE_CHOICES and SAMPLE_ODDS.
+## the parts are rolled. Same as web/src/song.js SAMPLE_CHOICES.
 const SAMPLE_CHOICES := {
 	"drums": ["orch_kit"],
 	"bass": ["contrabass_pizz", "contrabass", "tuba", "bassoon"],
@@ -253,28 +259,23 @@ const SAMPLE_CHOICES := {
 	"pluck": ["harp", "strings_pizz", "marimba", "glock", "xylo"],
 	"pad": ["strings", "strings", "trombone", "horn"],
 }
-const SAMPLE_ODDS := {
-	"ambient": {"drums": 0.1, "bass": 0.3, "keys": 0.5, "lead": 0.45, "pluck": 0.5, "pad": 0.6},
-	"journey": {"drums": 0.25, "bass": 0.35, "keys": 0.45, "lead": 0.55, "pluck": 0.45, "pad": 0.6},
-	"song": {"drums": 0.15, "bass": 0.3, "keys": 0.45, "lead": 0.35, "pluck": 0.35, "pad": 0.4},
-	"groove": {"drums": 0.08, "bass": 0.2, "keys": 0.3, "lead": 0.2, "pluck": 0.3, "pad": 0.25},
-}
 
 
 ## Picks the song's sampled parts from its own seed (seed + "|samples"), so the
-## notes and synth sounds stay the same. The bass leans towards the recorded
+## notes and synth sounds stay the same: those its sound set records, as often as
+## the set says. The bass leans towards the recorded
 ## basses that suit its line, and a part whose lines don't fit the instrument it
 ## drew takes one they do fit, or keeps its synth. A player without the sample plays the synth.
-static func assign_samples(song: Dictionary, seed: String) -> void:
+static func assign_samples(song: Dictionary, seed: String, sounds: Dictionary) -> void:
 	var g := SongGen.new()
 	g._a = hash_string(seed + "|samples")
-	var odds: Dictionary = SAMPLE_ODDS.get(song.get("family", "song"), SAMPLE_ODDS.song)
+	var recorded: Dictionary = sounds.get("recorded", {})
 	for role in SAMPLE_CHOICES:
 		var roll := g.r()
 		var which := g.r()
-		if roll >= float(odds[role]):
+		if not recorded.has(role) or roll >= float(recorded.odds):
 			continue
-		var id: String = KitSounds.pick_sampled(role, which, song, SAMPLE_CHOICES[role])
+		var id: String = KitSounds.pick_sampled(role, which, song, recorded[role])
 		if id == "":
 			continue
 		if role == "pad":

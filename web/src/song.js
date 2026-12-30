@@ -20,6 +20,7 @@
 //       params: { <param id>: value },   // the instrument's sound (see params.js)
 //       automation?: { <param id>: { shape, bars, depth, phase } },  // params that move over time
 //       preset?: "name",                  // the factory preset the sound started from
+//       loop?: 0..1,                      // its level in a player that only loops the verse with every part (the app), default 1
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
 //       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
 //       pattern: [...], patternB?: [...], // see below
@@ -32,7 +33,8 @@
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
-//   pad?: { sample: "id" },          // the harmony pad on a sampled instrument (strings, brass)
+//   pad?: { sample: "id", loop?: 0 }, // the harmony pad on a sampled instrument (strings, brass)
+//   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
 //            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
@@ -56,6 +58,7 @@ import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
 import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
 import { compose } from "./compose.js";
+import { chooseSet, placePads } from "./soundsets.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -352,9 +355,13 @@ export function generateSong(seedString, hint = {}) {
   compose(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // Part levels are mixed for SynthKit, the instruments every platform plays.
   for (const role of ROLES) song.tracks[role].level = round(song.tracks[role].level * MIX[role], 3);
-  assignSamples(song, seedString);
-  // Each part's SynthKit sound (src/kitsounds.js), from the seed's own stream so the notes don't change.
-  chooseKits(rng(hashString(`${seedString}|kit`)), song, pick, range);
+  // Sounds that go together (src/soundsets.js), from the seed's own streams so the notes don't change.
+  const { set, plan } = chooseSet(rng(hashString(`${seedString}|set`)), song);
+  song.set = set.name;
+  assignSamples(song, seedString, set);
+  // Each part's SynthKit sound (src/kitsounds.js).
+  chooseKits(rng(hashString(`${seedString}|kit`)), song, pick, range, set);
+  placePads(song, plan);
   return song;
 }
 
@@ -371,27 +378,20 @@ export const SAMPLE_CHOICES = {
   pluck: ["harp", "strings_pizz", "marimba", "glock", "xylo"],
   pad: ["strings", "strings", "trombone", "horn"],
 };
-/** How often each family's parts go acoustic: ambient and journey songs lean orchestral, grooves stay electronic. */
-export const SAMPLE_ODDS = {
-  ambient: { drums: 0.1, bass: 0.3, keys: 0.5, lead: 0.45, pluck: 0.5, pad: 0.6 },
-  journey: { drums: 0.25, bass: 0.35, keys: 0.45, lead: 0.55, pluck: 0.45, pad: 0.6 },
-  song: { drums: 0.15, bass: 0.3, keys: 0.45, lead: 0.35, pluck: 0.35, pad: 0.4 },
-  groove: { drums: 0.08, bass: 0.2, keys: 0.3, lead: 0.2, pluck: 0.3, pad: 0.25 },
-};
 
 /**
  * Picks the song's sampled parts from its own seed (seed + "|samples"), so the
- * notes and synth sounds are the same as without them. The bass leans towards
+ * notes and synth sounds are the same as without them: those its sound set
+ * records, as often as the set says. The bass leans towards
  * the recorded basses that suit its line, and a part whose lines don't fit the
  * instrument it drew takes one they do fit, or keeps its synth. A player that doesn't
  * have a sample (still loading, or not in its pack) plays the part's synth.
  */
-function assignSamples(song, seedString) {
+function assignSamples(song, seedString, set) {
   const r = rng(hashString(`${seedString}|samples`));
-  const odds = SAMPLE_ODDS[song.family] || SAMPLE_ODDS.song;
   for (const role of Object.keys(SAMPLE_CHOICES)) {
     const roll = r();
-    const which = r(), id = roll < odds[role] && pickSampled(role, which, song, SAMPLE_CHOICES[role]);
+    const which = r(), ids = set.recorded?.[role], id = ids && roll < set.recorded.odds && pickSampled(role, which, song, ids);
     if (!id) continue;
     if (role === "pad") song.pad = { sample: id };
     else if (song.tracks[role]) song.tracks[role].sample = id;
@@ -866,12 +866,15 @@ export function validateSong(s) {
     else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
     else if (t.free != null && (t.free !== true || ["drums", "keys", "bass"].includes(role))) errs.push(`${role}.free can only be true, on a lead, pluck or texture`);
     else if (t.evolve != null && !okEvolve(role, t.evolve)) errs.push(`${role}.evolve has the wrong shape`);
+    else if (t.loop != null && !(t.loop >= 0 && t.loop <= 1)) errs.push(`${role}.loop must be 0-1`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);
     else for (const e of checkAutomation(ROLE_INSTRUMENT[role], t.automation)) errs.push(`${role}: ${e}`);
   }
   if (s.pad != null && (typeof s.pad !== "object" || (s.pad.sample != null && typeof s.pad.sample !== "string"))) errs.push("pad.sample must be a sample id");
   else if (s.pad?.kit != null && checkKit("pad", s.pad.kit)) errs.push(`pad: ${checkKit("pad", s.pad.kit)}`);
+  if (s.pad?.loop != null && !(s.pad.loop >= 0 && s.pad.loop <= 1)) errs.push("pad.loop must be 0-1");
+  if (s.set != null && (typeof s.set !== "string" || s.set.length > 40)) errs.push("set must be a short name");
   if (s.form != null) {
     if (!Array.isArray(s.form) || !s.form.length) errs.push("form must be a non-empty array");
     else s.form.forEach((f, i) => {

@@ -6,6 +6,7 @@ import { generateSong, validateSong, chordTone, chordNotes, voicedChord } from "
 import { blend, foldIntoRange, Harmony, partOctave, phraseBars, pickSource, stepEvents } from "../src/mixer.js";
 import { KIT_FAMILIES } from "../src/kitsounds.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
+import { holds } from "../src/soundsets.js";
 
 const mod7 = (x) => ((x % 7) + 7) % 7;
 /** A lead pattern's notes in order: {bar, step, midi, d, g}. */
@@ -158,13 +159,19 @@ test("contrast: full choruses and one real drop in every song, grooves and journ
       assert.ok(bars[0].n >= 3 && bars[0].n === opening.length, "everything in a fuller opening starts at once");
       assert.ok(added.length >= opening.length - 2, "a fuller opening leads into the next section");
       if (s.form[1].section === "verse") for (const r of added) assert.equal(s.form[1].enter?.[r], undefined, `${r} plays on into the verse`);
-    } else assert.equal(opening.length, 2, "one part opens and a second joins");
+    } else {
+      // Where neither has any harmony and no pad plays, a part that does joins too.
+      const bare = opening.length === 3 && opening.filter((r) => ["lead", "drums"].includes(r)).length === 2 && !s.form[0].pad;
+      assert.ok(opening.length === 2 || bare, "one part opens and a second joins");
+    }
     const inside = bars.slice(s.form[0].bars, bars.length - s.form.at(-1).bars);
     const thin = inside.filter((b) => ["break", "bridge"].includes(b.type) && b.n === 1).length;
     assert.ok(thin >= 2 && thin <= 16, `${s.title}: ${thin} bars alone in the middle`);
     assert.ok(inside.every((b) => b.n >= 1), "never silent");
     const last = inside.filter((b) => b.type === "chorus").at(-1);
-    if (last) assert.equal(last.n, palette.length, "everything in the last chorus");
+    // A texture that sounds like a pad rests while the pad plays.
+    const resting = holds("texture", s.tracks.texture.kit.preset) && last?.pos.pad > 0 && palette.includes("texture") ? 1 : 0;
+    if (last) assert.equal(last.n, palette.length - resting, "everything in the last chorus");
     for (const b of inside) if (b.type === "break") assert.ok(b.pos.pad < 0.5, "a quiet pad under the drop");
   }
   assert.ok(fuller / able > 0.25 && fuller / able < 0.45, `${fuller} of ${able} open fuller`);

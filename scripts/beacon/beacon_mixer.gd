@@ -164,7 +164,8 @@ static func blend(active: Array) -> Dictionary:
 		var sources := []
 		for a in active:
 			var t = a.song.tracks.get(role)
-			var lvl: float = t.level if t else 0.0
+			# Only the verse loops here, with every part: `loop` turns down one that rests in it (SoundSets.place_pads).
+			var lvl: float = float(t.level) * float(t.get("loop", 1.0)) if t else 0.0
 			gain += a.w * lvl
 			sources.append({"id": a.id, "share": a.w * lvl})
 		var total := 0.0

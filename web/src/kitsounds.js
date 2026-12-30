@@ -15,6 +15,7 @@
 
 import { KIT_CATALOG } from "./kitcatalog.js";
 import { partLines, linesFit, sampled } from "./ranges.js";
+import { inSet, holds } from "./soundsets.js";
 
 /** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -158,15 +159,17 @@ function weighted(roll, weights) {
 
 /**
  * Chooses a SynthKit sound for each part with its own random stream (`r`), so
- * a song's notes are the same with or without kits: first a family of sounds
+ * a song's notes are the same with or without kits, from the song's sound set
+ * (src/soundsets.js) if it has one: first a family of sounds
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
  * presets that suits it. The pad leans towards the warm family (FAMILY_LEAN), the
  * bass towards sounds that suit its line, and a sound whose range the part's
- * lines don't fit (src/ranges.js) gives way to one they do.
+ * lines don't fit (src/ranges.js) gives way to one they do: from the set at that
+ * energy, else at any, else from outside the set (never one that holds like a pad).
  * Ambient songs keep their hats dark, as the generator always has.
  */
-export function chooseKits(r, song, pick, range) {
+export function chooseKits(r, song, pick, range, set = null) {
   const e = Number(song.energy ?? 0.5);
   const tune = () => {
     const out = {};
@@ -174,21 +177,25 @@ export function chooseKits(r, song, pick, range) {
     return out;
   };
   for (const role of KIT_PARTS) {
-    const offered = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([n]) => !RETIRED[role]?.includes(n)) }));
-    let fams = offered.map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
-    if (!fams.length) fams = offered.filter((f) => f.sounds.length);
-    const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : FAMILY_LEAN[role]?.[f.family] ?? 1)));
+    const offered = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([n]) => !RETIRED[role]?.includes(n) && (!set || inSet(set, role, f.family, n))) }));
+    const near = (list) => list.map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
+    const any = offered.filter((f) => f.sounds.length), close = near(offered), fams = close.length ? close : any;
+    const suit = (list) => list.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : FAMILY_LEAN[role]?.[f.family] ?? 1)));
     const rolls = [r(), r()];
-    const draw = (by) => {
+    const draw = (fams, by) => {
       const fi = weighted(rolls[0], fams.map((f, i) => Math.sqrt(f.sounds.length) * by[i].reduce((a, b) => a + b, 0) / f.sounds.length));
       return fams[fi].sounds[weighted(rolls[1], by[fi])][0];
     };
-    let preset = draw(suits);
+    let preset = draw(fams, suit(fams));
     if (role !== "drums") {
       const lines = partLines(song, role);
       if (!linesFit(role, lines, preset)) {
-        const fit = fams.map((f, i) => f.sounds.map(([n], j) => (linesFit(role, lines, n) ? suits[i][j] : 0)));
-        if (fit.some((f) => f.some(Boolean))) preset = draw(fit);
+        for (const list of [fams, any, ...(set ? [near(KIT_FAMILIES[role])] : [])]) {
+          const suits = suit(list), fit = list.map((f, i) => f.sounds.map(([n], j) => (linesFit(role, lines, n) && !RETIRED[role]?.includes(n) && !(list !== fams && list !== any && holds(role, n)) ? suits[i][j] : 0)));
+          if (!fit.some((f) => f.some(Boolean))) continue;
+          preset = draw(list, fit);
+          break;
+        }
       }
     }
     const kit = { preset, tune: tune() };

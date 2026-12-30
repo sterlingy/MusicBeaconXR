@@ -231,7 +231,10 @@ static func remix_song(song: Dictionary, s: Dictionary) -> Dictionary:
 	var pad: Dictionary = parts.get("pad", {})
 	var pad_swap: String = SWAPS.pad[clampi(int(pad.get("swap", 0)), 0, SWAPS.pad.size() - 1)]
 	if pad_swap == "synth":
-		out.erase("pad")
+		if typeof(out.get("pad")) == TYPE_DICTIONARY and out.pad.has("loop"):
+			out["pad"] = {"loop": out.pad.loop}
+		else:
+			out.erase("pad")
 	elif pad_swap.begins_with("sample:"):
 		var pd: Dictionary = out.get("pad", {}) if typeof(out.get("pad")) == TYPE_DICTIONARY else {}
 		pd["sample"] = pad_swap.substr(7)

@@ -17,8 +17,8 @@ const DRUM_VOICES = ["kick", "snare", "hat", "open", "clap"];
 /** Params that follow a section's energy: brighter in a chorus, darker in a breakdown. */
 const BRIGHT = { bass: "filter.cutoff", keys: "filter.cutoff", lead: "filter.cutoff", texture: "filter.cutoff" };
 
-/** How much this song plays `role` in its current section (1 without a form). */
-const layer = (a, role) => a.pos?.shaped ? a.pos.layers[role] ?? 1 : 1;
+/** How much this song plays `role` in its current section; without a position in the form only the verse loops, so a part that rests in it is turned down (`loop`). */
+const layer = (a, role) => a.pos?.shaped ? a.pos.layers[role] ?? 1 : a.song.tracks[role]?.loop ?? 1;
 /** Filter brightness for a song's current energy, relative to its own average. */
 const brightness = (a) => a.pos?.shaped ? Math.pow(2, Math.max(-1.2, Math.min(0.6, (a.pos.energy - (a.song.energy ?? 0.5)) * 1.6))) : 1;
 

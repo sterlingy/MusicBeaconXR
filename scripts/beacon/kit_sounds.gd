@@ -230,42 +230,45 @@ static func _weighted(roll: float, weights: Array) -> int:
 
 
 ## Chooses a SynthKit sound for each part (as kitsounds.js chooseKits), from
-## the generator `g` seeded with seed + "|kit", so the notes don't change:
-## first a family that suits the song's energy (weighted by the square root of
-## its size), then one of its presets that suits it. The bass leans towards
-## sounds that suit its line, and a sound whose range the part's lines don't fit
-## (note_ranges.gd) gives way to one they do.
-static func choose_kits(g: SongGen, song: Dictionary) -> void:
+## the generator `g` seeded with seed + "|kit", so the notes don't change, and
+## from the song's sound set (SoundSets) if it has one: first a family that suits
+## the song's energy (weighted by the square root of its size), then one of its
+## presets that suits it. The bass leans towards sounds that suit its line, and a
+## sound whose range the part's lines don't fit (note_ranges.gd) gives way to one
+## they do: from the set at that energy, else at any, else from outside the set
+## (never one that holds like a pad).
+static func choose_kits(g: SongGen, song: Dictionary, chosen := {}) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
-		var fams := []
-		var any_energy := []
+		var retired: Array = RETIRED.get(role, [])
+		var any := []
 		for f in KIT_FAMILIES[role]:
-			var offered: Array = f.sounds.filter(func(s): return not RETIRED.get(role, []).has(s[0]))
-			var fits: Array = offered.filter(func(s): return absf(float(s[1]) - e) <= 0.3)
-			if not offered.is_empty():
-				any_energy.append({"family": f.family, "sounds": offered})
-			if not fits.is_empty():
-				fams.append({"family": f.family, "sounds": fits})
+			var whole: bool = chosen.is_empty() or chosen[role].has(f.family)
+			var sounds: Array = f.sounds.filter(func(s): return (whole or chosen[role].has(s[0])) and not retired.has(s[0]))
+			if not sounds.is_empty():
+				any.append({"family": f.family, "sounds": sounds})
+		var fams := _near(any, e)
 		if fams.is_empty():
-			fams = any_energy
-		var suits := []
-		for f in fams:
-			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else float(FAMILY_LEAN.get(role, {}).get(f.family, 1.0))))
+			fams = any
 		var rolls := [g.r(), g.r()]
-		var preset := _draw(fams, suits, rolls)
+		var preset := _draw(fams, _suit(song, role, fams), rolls)
 		if role != "drums":
 			var lines := NoteRanges.part_lines(song, role)
 			if not NoteRanges.lines_fit(role, lines, preset):
-				var any := false
-				for i in fams.size():
-					for j in fams[i].sounds.size():
-						if NoteRanges.lines_fit(role, lines, fams[i].sounds[j][0]):
-							any = true
-						else:
-							suits[i][j] = 0.0
-				if any:
-					preset = _draw(fams, suits, rolls)
+				for turn in (2 if chosen.is_empty() else 3):
+					var list: Array = [fams, any][turn] if turn < 2 else _near(KIT_FAMILIES[role], e)
+					var suits := _suit(song, role, list)
+					var found := false
+					for i in list.size():
+						for j in list[i].sounds.size():
+							var n: String = list[i].sounds[j][0]
+							if NoteRanges.lines_fit(role, lines, n) and not retired.has(n) and not (turn == 2 and SoundSets.holds(role, n)):
+								found = true
+							else:
+								suits[i][j] = 0.0
+					if found:
+						preset = _draw(list, suits, rolls)
+						break
 		var tune := {}
 		for k in TUNES:
 			tune[k] = SongGen.rnd(g.rng_range(-TUNE_MAX, TUNE_MAX), 2)
@@ -278,6 +281,21 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 			song["pad"] = pad
 		elif song.tracks.has(role):
 			song.tracks[role]["kit"] = kit
+
+
+## The families with sounds that suit an energy, and only those sounds.
+static func _near(list: Array, e: float) -> Array:
+	var out := []
+	for f in list:
+		var sounds: Array = f.sounds.filter(func(s): return absf(float(s[1]) - e) <= 0.3)
+		if not sounds.is_empty():
+			out.append({"family": f.family, "sounds": sounds})
+	return out
+
+
+## How much a part leans towards each sound of each family.
+static func _suit(song: Dictionary, role: String, list: Array) -> Array:
+	return list.map(func(f): return f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else float(FAMILY_LEAN.get(role, {}).get(f.family, 1.0))))
 
 
 ## The sound two rolls of 0..1 land on: a family, then one of its sounds, by `suits` (a weight per sound).
