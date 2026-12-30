@@ -132,6 +132,18 @@ The **Walks** panel (every field):
 
 The songs play on SynthKit's own instruments through its web module (`addons/synthkit/web/`, the same C++ engine as the Godot app compiled to WebAssembly), with Prism on keys, lead and a pad, like the app. The songs' part levels are mixed for SynthKit (`MIX` in `src/song.js`; `KIT_GAIN_DB` and `PAD_MIX` in `src/kit/kitplayer.js` and `scripts/beacon/beacon_player.gd`). The **Sound** menu can still switch to the **Old browser synths** (`src/synths.js`) for comparing until they're retired; they no longer match the mix. `?synth=kit` or `?synth=web` in the address picks one too, and the choice is remembered. There's no fallback: if SynthKit can't load, Start says why. **Orchestral samples** (in the Instruments panel here, and in the app's song panel) turns the songs' sampled instruments off: every part then plays its own synth sound, and no samples are downloaded. The choice is remembered.
 
+### Mix effects
+
+The whole mix goes through SynthKit's mix effects, the same in the app and here (`src/mixfx.js` and `scripts/beacon/mix_fx.gd`, kept equal by `tests/fixtures/mix_fx.json`; `node web/tools/export_mix_fx.mjs` rewrites it). They replace the browser's compressor, which only the old browser synths still use.
+
+- **Master:** a gentle bus compressor (about 2 dB) and a limiter. The test grid's songs land near -14 LUFS with true peaks at or under -1 dB.
+- **Pumping:** the synths dip after each kick, 3 dB in groove songs and 2.5 dB in journey songs. The bass and drums don't.
+- **Reverb and echo:** one of each, shared by every part. A part's own `reverb.send` and `delay.send` say how much of it goes there, so Remix's Space moves them too. Reverb lasts 1 s in groove songs, 2 s in songs, 2.5 s in journeys and 5 s in ambient ones. The echo follows the tempo.
+
+A song can set its own, all optional: `"fx": {"duck": 3, "reverb": {"time": 2, "amount": 1}, "echo": {"time": 0.75, "feedback": 0.3, "amount": 1}}` (dB, seconds, beats; amount 0 is none, 2 is double). Settings blend as you walk. **Effects** and **Pumping** (beside Orchestral samples) turn them off; the limiter stays on.
+
+`node web/tools/render_song.mjs --balance` measures each part's loudness; other tools can import `mixWithFx()` from it to hear a song with its effects.
+
 - `src/kit/kitplayer.js` is the browser twin of `scripts/beacon/beacon_player.gd`: the same instrument per part, each loading the SynthKit preset its songs chose (`src/kitsounds.js` and `src/kitcatalog.js`; the beacon presets come from `beacon_presets.json`, with the song's tune on top; songs without one play the base preset through `parammap.js`), and the pad. Phones get Prism's light voices.
 - `src/kit/parammap.js` is a port of `scripts/beacon/param_map.gd`. `web/tests/kit.test.mjs` checks it against the app's own output (`tests/fixtures/param_map.json`; after changing `param_map.gd`, re-run `godot --headless --path . -s res://tests/dump_param_map.gd`), and plays every part of every grid song through the web engine under the same shrillness limits as `tools/tone_check.gd`.
 - Not yet in SynthKit mode, as in the app: song automation, and the browser's drive and chorus channels. The Synths page and the Instrument Table still use the browser synths.

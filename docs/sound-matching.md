@@ -58,7 +58,7 @@ estimates only the echo, reverb, pumping and dynamics.
 1. The clip's pitch, start and release are measured. What the recording holds just before the note (hiss, bleed) sets a floor, and nothing under it is judged.
 2. The sound is measured over time: tone at three window sizes, loudness every 3 ms, brightness, harmonics 1 to 16, pitch, stereo width, and the speed and depth of any wobble.
 3. SynthKit's own engine (the WebAssembly build, in Node) plays candidate patches, each compared with the clip moment by moment. The search starts from every preset and many random patches, follows several branches at once, and tries every option of every wave, filter and effect setting on the leaders.
-4. Echo, reverb, pumping and dynamics are estimated from the wider stretch around the note. A found echo or reverb becomes part of the patch where the synth has one. SynthKit has no compressor, limiter or sidechain, so those numbers are targets for a future mix effect.
+4. Echo, reverb, pumping and dynamics are estimated from the wider stretch around the note. A found echo or reverb becomes part of the patch where the synth has one. The compressor, limiter and pumping belong to the whole mix (SynthKit's mix effects, `web/src/mixfx.js`), so those numbers are targets for them, not part of the patch.
 
 **Distance** is the average gap over all the measures: 0 is identical. It is a measurement, not a judgement by ear. For scale, measured on 40 SynthKit presets (medians):
 
