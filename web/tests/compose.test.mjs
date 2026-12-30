@@ -1,7 +1,8 @@
 // How the songs are written (src/compose.js): node --test web/tests
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
+import { generateSong, validateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
+import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
 
 const mod7 = (x) => ((x % 7) + 7) % 7;
 const LEAD_OCTAVE = 3;
@@ -88,4 +89,26 @@ test("lead and pluck leave each other room", () => {
     if (sung.flat().some(Boolean) && free.flat().some(Boolean)) assert.ok(loud(sung) < loud(free), "the pluck answers in the gaps");
   }
   assert.ok(both > 100);
+});
+
+test("contrast: a thin opening, full choruses, and one real drop in every song", () => {
+  for (let i = 0; i < 400; i++) {
+    const s = generateSong(`contrast:${i}`);
+    assert.deepEqual(validateSong(s), []);
+    const palette = Object.keys(s.tracks).filter((r) => s.tracks[r].level > 0);
+    // Parts playing in each bar, from the form as the player reads it.
+    const bars = [];
+    for (let b = 0, t = 0; b < totalBars(s) * 2 && bars.length < totalBars(s); b++, t += secondsPerBar(s)) {
+      const pos = songPosition(s, t + secondsPerBar(s) / 2);
+      if (bars.length || pos.bar === 0) bars.push({ n: palette.filter((r) => pos.layers[r] > 0).length, type: pos.type, pos });
+    }
+    assert.equal(bars[0].n, 1, "one part opens");
+    const inside = bars.slice(s.form[0].bars, bars.length - s.form.at(-1).bars);
+    const thin = inside.filter((b) => ["break", "bridge"].includes(b.type) && b.n === 1).length;
+    assert.ok(thin >= 2 && thin <= 16, `${s.title}: ${thin} bars alone in the middle`);
+    assert.ok(inside.every((b) => b.n >= 1), "never silent");
+    const last = inside.filter((b) => b.type === "chorus").at(-1);
+    if (last) assert.equal(last.n, palette.length, "everything in the last chorus");
+    for (const b of inside) if (b.type === "break") assert.ok(b.pos.pad < 0.5, "a quiet pad under the drop");
+  }
 });

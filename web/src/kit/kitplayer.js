@@ -39,9 +39,9 @@ export function padLevel(song) {
   return Math.max(0.12, Math.min(0.7, 0.75 - energy * 0.6)) * moodK * PAD_MIX * Number(song.padLevel ?? 1);
 }
 
-/** The pad's share of a blend: each active song's pad level by its weight. */
+/** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants. */
 export function padGain(active) {
-  return active.reduce((s, a) => s + a.w * padLevel(a.song), 0);
+  return active.reduce((s, a) => s + a.w * padLevel(a.song) * (a.pos?.shaped ? a.pos.pad ?? 1 : 1), 0);
 }
 
 /** Phones get Prism's light voices and a smaller voice budget, like the app on Android. */

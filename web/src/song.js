@@ -24,7 +24,8 @@
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
 //   pad?: { sample: "id" },          // the harmony pad on a sampled instrument (strings, brass)
-//   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars }],
+//   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
+//            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
 // }
 //
@@ -857,6 +858,7 @@ export function validateSong(s) {
     else s.form.forEach((f, i) => {
       if (!f || !SONG_SECTIONS.includes(f.section)) errs.push(`form[${i}].section must be one of ${SONG_SECTIONS.join(", ")}`);
       if (!(Number.isInteger(f?.bars) && f.bars >= 1 && f.bars <= 64)) errs.push(`form[${i}].bars must be a whole number 1-64`);
+      if (f?.pad != null && !(f.pad >= 0 && f.pad <= 1)) errs.push(`form[${i}].pad must be 0-1`);
       for (const [k, obj] of [["layers", f?.layers], ["enter", f?.enter]]) {
         if (obj == null) continue;
         if (typeof obj !== "object") errs.push(`form[${i}].${k} must be an object`);

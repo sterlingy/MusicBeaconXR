@@ -508,7 +508,7 @@ test("songs use presets, vary them, and blend automation from the loudest song",
   assert.deepEqual(m.roles.bass.automation, a.tracks.bass.automation);
 });
 
-test("arrangements are free: any number of parts can open a song, and each section has its own lineup", () => {
+test("arrangements are free: any number of parts, and each section has its own lineup", () => {
   const introSizes = new Set(), paletteSizes = new Set();
   let echoedWithChange = 0, builds = 0;
   for (let i = 0; i < 300; i++) {
@@ -526,7 +526,7 @@ test("arrangements are free: any number of parts can open a song, and each secti
     const verses = s.form.filter((f) => f.section === "verse").map((f) => ROLES.filter((r) => f.layers[r] > 0).join());
     if (verses.length > 1 && verses[0] !== verses[1]) echoedWithChange++;
   }
-  assert.deepEqual([...introSizes].sort(), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...introSizes], [2], "a song opens with one part, and a second joins it");
   assert.deepEqual([...paletteSizes].sort(), [2, 3, 4, 5, 6]);
   assert.ok(echoedWithChange > 100, "later verses usually differ from the first");
   assert.ok(builds > 100, "parts sometimes enter partway through a section");

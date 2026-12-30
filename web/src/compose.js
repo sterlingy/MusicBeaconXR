@@ -21,6 +21,7 @@ export function compose(song, stream) {
   composeLead(stream("lead"), song);
   composeBass(stream("bass"), song);
   makeRoom(song);
+  shapeForm(stream("form"), song);
 }
 
 // ---------- the tune
@@ -246,4 +247,72 @@ function makeRoom(song) {
       });
     });
   }
+}
+
+// ---------- contrast
+
+/** How loud each section's parts and pad are, against a chorus. */
+const SECTION_LEVEL = { intro: 0.55, verse: 0.75, pre: 0.85, chorus: 1, bridge: 0.7, break: 0.6, outro: 0.8 };
+const SECTION_PAD = { intro: 0.6, verse: 0.7, pre: 0.85, chorus: 1, bridge: 0.7, break: 0.45, outro: 0.8 };
+/** Grooves keep steadier, and journeys already build by adding parts. */
+const STEADY_LEVEL = { ...SECTION_LEVEL, intro: 0.7, verse: 0.85, pre: 0.9, break: 0.7 };
+
+/**
+ * Gives a song somewhere to go. It opens with one part and a second one joins;
+ * the first verse adds the others one at a time; choruses play nearly
+ * everything; and once in the song it all drops to one part over a quiet pad
+ * before building back up. Uses the parts the arrangement already chose.
+ */
+function shapeForm(r, song) {
+  const has = (role) => song.tracks[role].level > 0;
+  const palette = Object.keys(song.tracks).filter(has), tuned = ["keys", "texture", "pluck", "lead"].filter(has);
+  const form = song.form, level = song.family === "groove" || song.family === "journey" ? STEADY_LEVEL : SECTION_LEVEL;
+  const drop = dropAt(form);
+  const chorusOut = pick(r, palette), lastChorus = form.findLastIndex((f) => f.section === "chorus");
+  const firstVerse = form.findIndex((f) => f.section === "verse");
+  const opener = pick(r, tuned);
+  form.forEach((f, i) => {
+    const k = level[f.section];
+    let on = palette.filter((role) => f.layers?.[role] > 0);
+    f.pad = SECTION_PAD[i === drop ? "break" : f.section];
+    if (i === drop) {
+      const alone = pick(r, tuned), then = pick(r, [...tuned, ...(has("bass") ? ["bass"] : [])]); // sometimes the same one: it stays alone
+      const long = f.bars >= 16; // a long bridge drops for its first half only
+      on = [...new Set([alone, then, ...(long ? on : [])])];
+      f.enter = {};
+      for (const role of on) if (role !== alone) f.enter[role] = 0.5;
+      if (has("drums") && f.bars >= 8 && song.family !== "ambient") { // the beat leads back in
+        if (!on.includes("drums")) on.push("drums");
+        f.enter.drums = 0.75;
+      }
+    } else if (f.section === "intro") {
+      const next = pick(r, palette.filter((x) => x !== opener)); // a song has at least two parts
+      on = [opener, next];
+      f.enter = { [next]: 0.5 };
+    } else if (i === firstVerse) {
+      // One new part at a time, the tune last.
+      if (!on.includes(opener)) on.unshift(opener);
+      const late = on.filter((x) => x !== opener && x !== "lead" && !(form[0].layers[x] > 0));
+      if (on.includes("lead") && opener !== "lead" && !(form[0].layers.lead > 0)) late.push("lead");
+      const slots = f.bars >= 16 ? [0.25, 0.5, 0.5] : [0.5];
+      f.enter = {};
+      late.forEach((x, n) => { if (n > 0 || late.length === 1) f.enter[x] = slots[Math.min(Math.max(n - 1, 0), slots.length - 1)]; });
+    } else if (f.section === "chorus") {
+      on = palette.filter((x) => i === lastChorus || palette.length < 4 || x !== chorusOut || on.includes(x));
+      delete f.enter;
+    }
+    f.layers = Object.fromEntries(Object.keys(song.tracks).map((x) => [x, on.includes(x) ? round2(k * (0.9 + 0.1 * r())) : 0]));
+  });
+}
+
+/** Which form entry is the drop: the last breakdown or bridge. A form without one gets a breakdown cut from the end of the section before the last chorus. */
+function dropAt(form) {
+  let i = form.findLastIndex((f) => f.section === "break");
+  if (i < 0) i = form.findLastIndex((f) => f.section === "bridge");
+  if (i >= 0) return i;
+  i = form.findLastIndex((f) => f.section === "chorus");
+  const before = form[i - 1], bars = before.bars >= 16 ? 8 : 4;
+  before.bars -= bars;
+  form.splice(i, 0, { section: "break", bars });
+  return i;
 }

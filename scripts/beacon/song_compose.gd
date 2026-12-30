@@ -27,6 +27,7 @@ static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_lead(stream.call("lead"), song)
 	_compose_bass(stream.call("bass"), song)
 	_make_room(song)
+	_shape_form(stream.call("form"), song)
 
 
 static func _chord_deg(c: Variant) -> int:
@@ -302,3 +303,102 @@ static func _make_room(song: Dictionary) -> void:
 				bar[i] = e
 			bars.append(bar)
 		pluck[k] = bars
+
+
+# ---------------------------------------------------------------- contrast
+
+## How loud each section's parts and pad are, against a chorus.
+const SECTION_LEVEL := {"intro": 0.55, "verse": 0.75, "pre": 0.85, "chorus": 1.0, "bridge": 0.7, "break": 0.6, "outro": 0.8}
+const SECTION_PAD := {"intro": 0.6, "verse": 0.7, "pre": 0.85, "chorus": 1.0, "bridge": 0.7, "break": 0.45, "outro": 0.8}
+## Grooves keep steadier, and journeys already build by adding parts.
+const STEADY_LEVEL := {"intro": 0.7, "verse": 0.85, "pre": 0.9, "chorus": 1.0, "bridge": 0.7, "break": 0.7, "outro": 0.8}
+
+
+## Gives a song somewhere to go: a thin opening, a first verse that adds parts
+## one at a time, full choruses, and one real drop (see compose.js shapeForm).
+## The app loops the verse for now, so only the website plays this.
+static func _shape_form(g: SongGen, song: Dictionary) -> void:
+	var has := func(role: String) -> bool: return float(song.tracks[role].level) > 0.0
+	var palette: Array = song.tracks.keys().filter(has)
+	var tuned := ["keys", "texture", "pluck", "lead"].filter(has)
+	var form: Array = song.form
+	var level: Dictionary = STEADY_LEVEL if song.family in ["groove", "journey"] else SECTION_LEVEL
+	var drop := _drop_at(form)
+	var chorus_out: String = g.pick(palette)
+	var last_chorus := _last_section(form, "chorus")
+	var first_verse := -1
+	for i in form.size():
+		if form[i].section == "verse":
+			first_verse = i
+			break
+	var opener: String = g.pick(tuned)
+	for i in form.size():
+		var f: Dictionary = form[i]
+		var k: float = level[f.section]
+		var layers: Dictionary = f.get("layers", {})
+		var on := palette.filter(func(role): return float(layers.get(role, 0)) > 0.0)
+		f.pad = SECTION_PAD["break" if i == drop else f.section]
+		if i == drop:
+			var alone: String = g.pick(tuned)
+			var then: String = g.pick(tuned + (["bass"] if has.call("bass") else []))
+			on = _uniq([alone, then] + (on if int(f.bars) >= 16 else []))
+			f.enter = {}
+			for role in on:
+				if role != alone:
+					f.enter[role] = 0.5
+			if has.call("drums") and int(f.bars) >= 8 and song.family != "ambient":
+				if not "drums" in on:
+					on.append("drums")
+				f.enter.drums = 0.75
+		elif f.section == "intro":
+			var next: String = g.pick(palette.filter(func(x): return x != opener))
+			on = [opener, next]
+			f.enter = {next: 0.5}
+		elif i == first_verse:
+			if not opener in on:
+				on.push_front(opener)
+			var first: Dictionary = form[0].layers
+			var late := on.filter(func(x): return x != opener and x != "lead" and float(first[x]) <= 0.0)
+			if "lead" in on and opener != "lead" and float(first.lead) <= 0.0:
+				late.append("lead")
+			var slots := [0.25, 0.5, 0.5] if int(f.bars) >= 16 else [0.5]
+			f.enter = {}
+			for n in late.size():
+				if n > 0 or late.size() == 1:
+					f.enter[late[n]] = slots[mini(maxi(n - 1, 0), slots.size() - 1)]
+		elif f.section == "chorus":
+			on = palette.filter(func(x): return i == last_chorus or palette.size() < 4 or x != chorus_out or x in on)
+			f.erase("enter")
+		var lineup := {}
+		for x in song.tracks:
+			lineup[x] = SongGen.rnd(k * (0.9 + 0.1 * g.r())) if x in on else 0
+		f.layers = lineup
+
+
+static func _uniq(a: Array) -> Array:
+	var out := []
+	for x in a:
+		if not x in out:
+			out.append(x)
+	return out
+
+
+static func _last_section(form: Array, section: String) -> int:
+	for i in range(form.size() - 1, -1, -1):
+		if form[i].section == section:
+			return i
+	return -1
+
+
+static func _drop_at(form: Array) -> int:
+	var i := _last_section(form, "break")
+	if i < 0:
+		i = _last_section(form, "bridge")
+	if i >= 0:
+		return i
+	i = _last_section(form, "chorus")
+	var before: Dictionary = form[i - 1]
+	var bars := 8 if int(before.bars) >= 16 else 4
+	before.bars = int(before.bars) - bars
+	form.insert(i, {"section": "break", "bars": bars})
+	return i
