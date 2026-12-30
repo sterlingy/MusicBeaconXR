@@ -217,7 +217,11 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     ch.input.gain.value = gain;
     synth.connect(ch.input);
     out.channels[role] = wakeOnLevel(ch, synth, prism);
-    const sampler = library && role !== "texture" ? new PartSampler(kit, library, ch.input, { phone }) : null;
+    // Samples skip the channel's input, whose gain carries the synth preset's trim: their own level already matches them to the synth.
+    const sampleIn = bus.ctx.createGain();
+    sampleIn.gain.value = gain;
+    sampleIn.connect(ch.level);
+    const sampler = library && role !== "texture" ? new PartSampler(kit, library, sampleIn, { phone }) : null;
     if (sampler) samplers.push(sampler);
     out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain });
     synths.push(synth);
