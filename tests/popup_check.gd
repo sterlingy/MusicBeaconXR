@@ -54,6 +54,24 @@ func _ready() -> void:
 	await wait(0.1)
 	check(g.hud.collapsed, "opening Walks folds the readout")
 	g.walks.set_open(false)
+	# The Edit button's arrow follows the Remix window: up while it's open, down once closed.
+	var remix: RemixUi = g.hud.remix_ui
+	g.hud.set_collapsed(false)
+	await wait(0.1)
+	check(not g.hud._edit_up, "Remix closed: the Edit arrow points down")
+	g.hud._edit.pressed.emit()
+	await wait(0.1)
+	check(remix.is_open() and g.hud._edit_up, "Edit opens Remix: the arrow points up")
+	remix.set_open(false) # its own close button
+	await wait(0.1)
+	check(not g.hud._edit_up, "closed from inside: the arrow points down again")
+	remix.set_open(true)
+	await wait(0.1)
+	check(g.hud._edit_up, "opened from elsewhere: up")
+	g.walks.set_open(true)
+	await wait(0.1)
+	check(not remix.is_open() and not g.hud._edit_up, "another window closes Remix: down")
+	g.walks.set_open(false)
 	# Placement once open: each window entirely on screen, in its own corner.
 	var view := get_viewport().get_visible_rect().size
 	for w in [["Walks", g.walks, walks, "br"], ["My beacons", g.mine, mine, "bl"]]:
