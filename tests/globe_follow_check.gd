@@ -12,6 +12,14 @@ func check(ok: bool, what: String) -> void:
 		printerr("FAIL: " + what)
 
 
+## The plane's compass heading (radians from north), from where its nose points.
+func nose_track(scene: Node) -> float:
+	var up: Vector3 = scene.to_world(scene.player.pos.y, scene.player.pos.x, 1.0)
+	var east := Vector3.UP.cross(up).normalized()
+	var nose: Vector3 = -scene.plane.global_transform.basis.z
+	return atan2(nose.dot(east), nose.dot(up.cross(east)))
+
+
 func _ready() -> void:
 	var was_following := FieldPrefs.follow()
 	FieldPrefs.set_value("follow", true)
@@ -65,6 +73,37 @@ func _ready() -> void:
 	check(scene._free and scene.altitude < alt0, "while following, the globe still turns and zooms")
 	var ptr: PointerSource = scene.input.get_node("PointerSource")
 	check(ptr.enabled and ptr.can_process(), "the pointer keeps working while the plane drives")
+	# The nose: on the reported track without a route, along the green arc with one
+	# (whatever track is reported), climbing at first and descending at the end.
+	var fix0: Dictionary = scene.mine.flight.fix
+	scene.mine.flight.fix = fix0.merged({"gs_kt": 0.0, "track": 130.0}, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(absf(angle_difference(deg_to_rad(130.0), nose_track(scene))) < 0.01, "no route: the nose is on the reported track (%.1f)" % rad_to_deg(nose_track(scene)))
+	var o := Vector2(-0.46, 51.47)
+	var d := Vector2(-73.78, 40.64)
+	var ow: Vector3 = scene.to_world(o.y, o.x, 1.0)
+	var dw: Vector3 = scene.to_world(d.y, d.x, 1.0)
+	var alt1: float = scene.altitude
+	scene.altitude = 90.0 # zoomed out: up close the drawn arc is nearly flat
+	for t in [0.1, 0.5, 0.9]:
+		var at := ow.slerp(dw, t)
+		scene.mine.flight.fix = fix0.merged({"gs_kt": 0.0, "track": 130.0, "lat": rad_to_deg(asin(at.y)), "lon": rad_to_deg(atan2(at.x, at.z))}, true)
+		scene.mine.flight.prev = {}
+		scene.mine.flight.route = {"o": o, "d": d}
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var h: float = scene._arc_height(ow, dw)
+		var p0: Vector3 = ow.slerp(dw, t - 0.001) * (scene.R + h * sin(PI * (t - 0.001)))
+		var p1: Vector3 = ow.slerp(dw, t + 0.001) * (scene.R + h * sin(PI * (t + 0.001)))
+		var nose: Vector3 = -scene.plane.global_transform.basis.z.normalized()
+		check(rad_to_deg(nose.angle_to(p1 - p0)) < 0.5, "at %d%% of the route the nose is along the arc (off by %.2f degrees)" % [roundi(t * 100), rad_to_deg(nose.angle_to(p1 - p0))])
+		var climb := nose.dot(at)
+		check(climb > 0.01 if t < 0.4 else (climb < -0.01 if t > 0.6 else absf(climb) < 0.01), "nose up, level, then down (%.3f at %d%%)" % [climb, roundi(t * 100)])
+		check(scene.plane.global_transform.basis.y.normalized().dot(at) > 0.8, "and the plane is the right way up")
+	scene.mine.flight.route = {}
+	scene.mine.flight.fix = fix0
+	scene.altitude = alt1
 	# White while seen, red when the data goes stale.
 	for i in 30:
 		await get_tree().process_frame

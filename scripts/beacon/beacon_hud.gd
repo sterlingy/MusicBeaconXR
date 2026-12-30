@@ -31,6 +31,8 @@ var _click: CheckButton # the metronome (M too)
 var _remix: CheckButton # Remix on or off
 ## The Remix window (scripts/beacon/remix_ui.gd), opened from the song panel.
 var remix_ui: RemixUi
+var _edit: Button # opens and closes it; its arrow is down while closed, up while open
+var _edit_up := false
 var _flash := 0.0
 var _panel: PanelContainer
 var _collapse: Button
@@ -243,6 +245,12 @@ func _ready() -> void:
 		var box: StyleBoxFlat = edit.get_theme_stylebox(st)
 		box.content_margin_top = 1
 		box.content_margin_bottom = 1
+		box.content_margin_right = 24 # room for the arrow
+	edit.draw.connect(func():
+		var c := Vector2(edit.size.x - 14.0, edit.size.y / 2.0)
+		var h := -2.5 if _edit_up else 2.5
+		edit.draw_polyline(PackedVector2Array([c + Vector2(-4.5, -h), c + Vector2(0, h), c + Vector2(4.5, -h)]), Color(1, 1, 1, 0.9), 1.8, true))
+	_edit = edit
 	edit.tooltip_text = "Dials, parts, flavours and Place my version"
 	edit.pressed.connect(func(): remix_ui.set_open(not remix_ui.is_open()))
 	rrow.add_child(edit)
@@ -358,6 +366,10 @@ func _process(delta: float) -> void:
 			_title.custom_minimum_size.x = want
 			_panel.reset_size()
 	_fit_scale()
+	# The arrow follows the window itself, however it was opened or closed.
+	if _edit_up != remix_ui.is_open():
+		_edit_up = not _edit_up
+		_edit.queue_redraw()
 	var h := player.harmony
 	if h.song.is_empty():
 		return

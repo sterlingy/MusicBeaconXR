@@ -21,6 +21,7 @@ var _on: CheckButton
 var _hold: Button
 var _dials := {} # id -> [HSlider, value Label]
 var _levels := {} # part -> HSlider
+var _meters := {} # part -> the live level drawn in that slider's track
 var _swaps := {} # part -> Button
 var _msg: Label
 var _name: LineEdit
@@ -123,6 +124,7 @@ func _ready() -> void:
 		s.value_changed.connect(func(_x): _push())
 		pg.add_child(s)
 		_levels[part] = s
+		_meters[part] = _meter(s, part)
 		var opts: Array = Remix.SWAPS[part]
 		var p: String = part
 		var b := menu._button("Own sound", func(): _next_swap(p))
@@ -184,6 +186,42 @@ func _ready() -> void:
 	if player:
 		player.remix_changed.connect(_pull)
 	_pull()
+
+
+## The part's live level, drawn as the slider's track: it fills from the left
+## behind the handle. The slider's own track is left out so this one shows.
+func _meter(s: HSlider, part: String) -> Control:
+	for box in ["slider", "grabber_area", "grabber_area_highlight"]:
+		s.add_theme_stylebox_override(box, StyleBoxEmpty.new())
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.12)
+	track.set_corner_radius_all(4)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = BeaconHud.ROLE_COLOR[part]
+	fill.set_corner_radius_all(4)
+	var m := Control.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.show_behind_parent = true # under the handle
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.set_meta("level", 0.0)
+	m.draw.connect(func():
+		var r := Rect2(0.0, m.size.y / 2.0 - 5.0, m.size.x, 10.0)
+		m.draw_style_box(track, r)
+		r.size.x *= float(m.get_meta("level"))
+		if r.size.x >= 1.0:
+			m.draw_style_box(fill, r))
+	s.add_child(m)
+	return m
+
+
+## The levels BeaconPlayer measured this frame (as the song panel shows them).
+func _show_meters() -> void:
+	for part in _meters:
+		var level := float(player.meters.get(part, 0.0)) if player and Transport.running else 0.0
+		var m: Control = _meters[part]
+		if level != float(m.get_meta("level")):
+			m.set_meta("level", level)
+			m.queue_redraw()
 
 
 ## The settings as the window shows them.
@@ -378,6 +416,7 @@ func close_popup(except: Object) -> void:
 func _process(_delta: float) -> void:
 	if not _panel.visible:
 		return
+	_show_meters()
 	var view := get_viewport().get_visible_rect().size
 	# Never under the top-right buttons (they'd take the taps meant for this window).
 	var menu := get_tree().get_first_node_in_group("field_menu")
