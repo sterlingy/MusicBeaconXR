@@ -49,3 +49,27 @@ test("chords lead smoothly: the same notes as the chord, close to the chord befo
   }
   assert.ok(led < stacked / 3, `notes move ${led} semitones in all, stacked from the root ${stacked}`);
 });
+
+test("bass: with the kick in songs and grooves, between its beats in journeys, one note at a time", () => {
+  const on = {}, all = {};
+  for (let i = 0; i < 400; i++) {
+    const s = generateSong(`bass:${i}`), t = s.tracks.bass;
+    for (const [pattern, kick] of [[t.pattern, s.tracks.drums.pattern.kick], [t.patternB, s.tracks.drums.patternB.kick]]) {
+      assert.equal(pattern.length, 4);
+      for (const bar of pattern) {
+        let until = 0;
+        bar.forEach((e, step) => {
+          if (!e) return;
+          assert.ok(step >= until && step + e.g <= 16, "notes don't overlap");
+          until = step + e.g;
+          all[s.family] = (all[s.family] || 0) + 1;
+          if (kick[step] >= 0.5) on[s.family] = (on[s.family] || 0) + 1;
+        });
+        if (s.family !== "journey") assert.equal(bar[0].d, 0, "the root on beat 1");
+      }
+    }
+  }
+  assert.ok(on.groove / all.groove > 0.9, `grooves: ${on.groove} of ${all.groove} with the kick`);
+  assert.ok(on.song / all.song > 0.5, `songs: ${on.song} of ${all.song} with the kick`);
+  assert.equal(on.journey || 0, 0, "journeys leave the kick's beats to it");
+});

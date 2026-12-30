@@ -25,6 +25,7 @@ const CLOSINGS := [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]]
 ## Writes the notes of every part this script knows. `stream` is func(name) -> SongGen.
 static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_lead(stream.call("lead"), song)
+	_compose_bass(stream.call("bass"), song)
 
 
 static func _chord_deg(c: Variant) -> int:
@@ -189,3 +190,84 @@ static func _lead_phrase(g: SongGen, key: Dictionary, progression: Array, plan: 
 		last = notes[n - 1]
 		bars.append(bar)
 	return bars
+
+
+# ---------------------------------------------------------------- the bass
+
+## Journeys: which 16ths of each beat the bass takes. The kick has the first.
+const ROLLS := [[1, 2, 3], [2, 3], [2]]
+
+
+static func _compose_bass(g: SongGen, song: Dictionary) -> void:
+	var t: Dictionary = song.tracks.bass
+	var drums: Dictionary = song.tracks.drums
+	var e := float(song.energy)
+	var colour: int = g.pick([4, 7, 7, -3])
+	var roll: Array = g.pick(ROLLS)
+	t.pattern = _bass_line(g, song, song.progression, drums.pattern.kick, e, colour, roll)
+	t.patternB = _bass_line(g, song, song.sections.chorus.progression, drums.patternB.kick, minf(1.0, e + 0.15), colour, ROLLS[0])
+
+
+## Four bars of bass, written against the song's own kick (see compose.js bassLine).
+static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: Array, e: float, colour: int, roll: Array) -> Array:
+	var fam: String = song.family
+	var hits := [] # [step, scale steps above the root, velocity, longest gate]
+	var kicks := range(16).filter(func(i): return float(kick[i]) >= 0.5)
+	if fam == "ambient":
+		hits.append([0, 0, 0.7, 16])
+	elif fam == "journey":
+		for i in 16:
+			if i % 4 in roll:
+				hits.append([i, 7 if i == 14 and colour == 7 else 0, 0.85 if i % 4 == roll[0] else 0.7, 2 if roll.size() == 1 else 1])
+	elif fam == "groove":
+		hits.append([0, 0, 0.9, 8])
+		var late := kicks.filter(func(i): return i >= 8)
+		if late.is_empty():
+			late = [10]
+		for k in late.size():
+			hits.append([late[k], colour if k > 0 and g.r() < 0.4 else 0, 0.8, 4])
+	else:
+		var hold := 8 if e < 0.4 else (4 if e < 0.65 else 3)
+		var four := kicks.size() == 4 and kicks.all(func(i): return i % 4 == 0)
+		var on: Array
+		if four:
+			on = [0, 6, 8, 14] if e < 0.65 else [0, 2, 6, 10, 14]
+		else:
+			on = [0] + kicks.filter(func(i): return i > 0)
+		var free := [6, 10, 14].filter(func(i): return not on.any(func(s): return absi(s - i) < 2))
+		if not free.is_empty() and g.r() < 0.3 + e * 0.5:
+			on.append(g.pick(free))
+		on.sort()
+		for k in on.size():
+			var i: int = on[k]
+			hits.append([i, colour if k > 0 and g.r() < 0.35 else 0, 0.9 if i == 0 else (0.85 if i % 4 == 0 else 0.75), hold])
+	var at := 44
+	var bars := []
+	for b in 4:
+		var c = progression[b % progression.size()]
+		var next = progression[(b + 1) % progression.size()]
+		var o := 0
+		for k in [-1, 1]:
+			if _bass_reach(song.key, c, k, at) < _bass_reach(song.key, c, o, at):
+				o = k
+		at = BeaconMixer.chord_tone(song.key, c, 0, 2 + o)
+		var line := hits.duplicate(true)
+		if b == 3 and fam != "ambient":
+			var away := _nearest_degree(0, _chord_deg(next) - _chord_deg(c))
+			var step := -3 if away == 0 else (away - 1 if away > 0 else away + 1)
+			if line[-1][0] >= 13:
+				line[-1][1] = step
+			else:
+				line.append([14, step, 0.7, 2])
+		var bar := _bar()
+		for i in line.size():
+			var s: int = line[i][0]
+			var until: int = line[i + 1][0] if i + 1 < line.size() else 16
+			bar[s] = {"d": line[i][1], "o": o, "v": line[i][2], "g": mini(line[i][3], until - s)}
+		bars.append(bar)
+	return bars
+
+
+static func _bass_reach(key: Dictionary, c: Variant, o: int, last: int) -> int:
+	var m := BeaconMixer.chord_tone(key, c, 0, 2 + o)
+	return absi(m - last) + absi(m - 45) + (100 if m < 33 else 0)

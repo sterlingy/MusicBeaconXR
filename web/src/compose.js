@@ -8,7 +8,7 @@
 // rules in scripts/beacon/song_compose.gd; tests/fixtures/song_gen.json keeps
 // the two equal.
 
-import { degreeToMidi } from "./song.js";
+import { chordTone, degreeToMidi } from "./song.js";
 
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -19,6 +19,7 @@ const chordDeg = (c) => (c && typeof c === "object" ? c.d : c) | 0;
 /** Writes the notes of every part this module knows. `stream(name)` returns a seeded random generator. */
 export function compose(song, stream) {
   composeLead(stream("lead"), song);
+  composeBass(stream("bass"), song);
 }
 
 // ---------- the tune
@@ -157,4 +158,68 @@ function leadPhrase(r, key, progression, plan, motif, topMidi, hold, closed) {
 function nearestDegree(x, d) {
   const up = mod7(d - x);
   return up <= 3 ? x + up : x + up - 7;
+}
+
+// ---------- the bass
+
+/** Journeys: which 16ths of each beat the bass takes. The kick has the first. */
+const ROLLS = [[1, 2, 3], [2, 3], [2]];
+
+function composeBass(r, song) {
+  const t = song.tracks.bass, drums = song.tracks.drums, e = song.energy;
+  const colour = pick(r, [4, 7, 7, -3]); // what it plays besides the root: a fifth, an octave, the fifth below
+  const roll = pick(r, ROLLS);
+  t.pattern = bassLine(r, song, song.progression, drums.pattern.kick, e, colour, roll);
+  t.patternB = bassLine(r, song, song.sections.chorus.progression, drums.patternB.kick, Math.min(1, e + 0.15), colour, ROLLS[0]);
+}
+
+/**
+ * Four bars of bass, written against the song's own kick: with it in songs and
+ * grooves, between its beats in journeys, one held root a bar in ambient
+ * pieces. Three bars repeat; the fourth ends on a step into the next chord.
+ */
+function bassLine(r, song, progression, kick, e, colour, roll) {
+  const fam = song.family, hits = []; // [step, scale steps above the root, velocity, longest gate]
+  const kicks = kick.flatMap((v, i) => (v >= 0.5 ? [i] : []));
+  if (fam === "ambient") hits.push([0, 0, 0.7, 16]);
+  else if (fam === "journey") {
+    for (let i = 0; i < 16; i++) if (roll.includes(i % 4)) hits.push([i, i === 14 && colour === 7 ? 7 : 0, i % 4 === roll[0] ? 0.85 : 0.7, roll.length === 1 ? 2 : 1]);
+  } else if (fam === "groove") {
+    // A held root, then the second half answers with the kick.
+    hits.push([0, 0, 0.9, 8]);
+    const late = kicks.filter((i) => i >= 8);
+    (late.length ? late : [10]).forEach((i, k) => hits.push([i, k && r() < 0.4 ? colour : 0, 0.8, 4]));
+  } else {
+    const hold = e < 0.4 ? 8 : e < 0.65 ? 4 : 3;
+    const four = kicks.length === 4 && kicks.every((i) => i % 4 === 0);
+    // Under a kick on every beat a busy bass takes the off-beats; otherwise it lands with the kick.
+    const at = four ? (e < 0.65 ? [0, 6, 8, 14] : [0, 2, 6, 10, 14]) : [0, ...kicks.filter((i) => i > 0)];
+    const free = [6, 10, 14].filter((i) => !at.some((s) => Math.abs(s - i) < 2));
+    if (free.length && r() < 0.3 + e * 0.5) at.push(pick(r, free)); // one note of its own
+    at.sort((a, b) => a - b).forEach((i, k) => hits.push([i, k && r() < 0.35 ? colour : 0, i === 0 ? 0.9 : i % 4 === 0 ? 0.85 : 0.75, hold]));
+  }
+  let at = 44; // stay low and move little: each root goes in the octave nearest the last
+  return [0, 1, 2, 3].map((b) => {
+    const c = progression[b % progression.length], next = progression[(b + 1) % progression.length];
+    let o = 0;
+    for (const k of [-1, 1]) if (bassReach(song.key, c, k, at) < bassReach(song.key, c, o, at)) o = k;
+    at = chordTone(song.key, c, 0, 2 + o);
+    const line = hits.map((h) => h.slice());
+    if (b === 3 && fam !== "ambient") {
+      const away = nearestDegree(0, chordDeg(next) - chordDeg(c)); // the next root, from this one
+      const step = away === 0 ? -3 : away > 0 ? away - 1 : away + 1; // one step short of it, or the fifth below when the chord stays
+      const end = line.at(-1);
+      if (end[0] >= 13) end[1] = step;
+      else line.push([14, step, 0.7, 2]);
+    }
+    const bar = Array(16).fill(null);
+    line.forEach(([s, d, v, hold], i) => { bar[s] = { d, o, v, g: Math.min(hold, (i + 1 < line.length ? line[i + 1][0] : 16) - s) }; });
+    return bar;
+  });
+}
+
+/** How far a root in octave 2 + `o` is from the last one and from the middle of the bass's range (far too low costs most). */
+function bassReach(key, c, o, last) {
+  const m = chordTone(key, c, 0, 2 + o);
+  return Math.abs(m - last) + Math.abs(m - 45) + (m < 33 ? 100 : 0);
 }
