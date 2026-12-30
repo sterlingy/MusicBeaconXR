@@ -1,4 +1,5 @@
 // Node tests for the pure logic (no audio, no DOM): node --test web/tests
+import { partGain } from "../src/songmix.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeGridField, makeGlobeField, makeLocalGridField, localGridShape, MAX_LOCAL_STEPS, KM_M, weigh, greatCircleKm, nearest, normalizeLatLon } from "../src/beacons.js";
@@ -122,7 +123,7 @@ test("blend: at a beacon it is exactly that song", () => {
   const song = generateSong("grid:" + b.id);
   const mix = blend([{ id: b.id, w: 1, song }]);
   for (const role of ROLES) {
-    assert.ok(Math.abs(mix.roles[role].gain - song.tracks[role].level) < 1e-9);
+    assert.ok(Math.abs(mix.roles[role].gain - song.tracks[role].level * partGain(song, role)) < 1e-9);
     for (const [k, v] of Object.entries(song.tracks[role].params)) {
       if (typeof v === "number") assert.ok(Math.abs(mix.roles[role].params[k] - v) < 1e-6 * Math.max(1, Math.abs(v)), `${role}.${k}`);
       else assert.equal(mix.roles[role].params[k], v);

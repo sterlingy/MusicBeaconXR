@@ -21,14 +21,12 @@ const BASE_PRESET := {"drums": "Classic Eight", "bass": "Deep Current", "keys": 
 ## Every part the player plays: the song parts, plus a pad that holds the harmony's chords.
 const PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 ## Moods that lean on a pad (others get less of it).
-const PAD_MOODS := ["Drift", "Glow", "Tide"]
 const DRUM_NOTE := {"kick": 36, "snare": 38, "clap": 39, "hat": 42, "open": 46}
 ## The songs' part levels are mixed for SynthKit (web/src/song.js MIX). This
-## boosts the whole mix, and PAD_MIX is the pad's share of it; the mix effects
+## boosts the whole mix, and SongMix.PAD_MIX is the pad's share of it; the mix effects
 ## set the final loudness and stop peaks (BeaconMixFx).
 ## Same values in web/src/kit/kitplayer.js.
 const KIT_GAIN_DB := 7.5
-const PAD_MIX := 0.379
 
 var field: BeaconField = BeaconField.make_grid()
 var songs := {} # beacon id -> song
@@ -323,7 +321,7 @@ func _process(delta: float) -> void:
 		var db := linear_to_db(maxf(_gain[role], 0.0001)) + KIT_GAIN_DB
 		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")) + (_bass_trim if role == "bass" else 0.0))
 		if sample_rigs.has(role):
-			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)))
+			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)) + _sampled_trim(role))
 		# A Prism part faded out of the blend (or played by its Sampler) sleeps: no voices, no CPU.
 		if _awake.has(role): # kept for every part: its next preset may be Prism's
 			var awake: bool = _gain[role] > 0.0005 and not _use_sampler.get(role, false)
@@ -441,7 +439,7 @@ func _update_meters(delta: float) -> void:
 		var peak := maxf(pk.x, pk.y)
 		if sample_rigs.has(role):
 			var sp: Vector2 = sample_rigs[role].synth.take_peak()
-			peak = maxf(peak, maxf(sp.x, sp.y) * db_to_linear(float(_sample_level.get(role, 0.0))))
+			peak = maxf(peak, maxf(sp.x, sp.y) * db_to_linear(float(_sample_level.get(role, 0.0)) + _sampled_trim(role)))
 		var level := peak * float(_gain.get(role, 0.0)) * kit
 		var v := clampf((linear_to_db(maxf(level, 1e-6)) - METER_FLOOR_DB) / -METER_FLOOR_DB, 0.0, 1.0)
 		var was := float(meters.get(role, 0.0))
@@ -515,6 +513,13 @@ func _wanted_sample(role: String) -> String:
 	if role == "pad":
 		return str(harmony.song.get("pad", {}).get("sample", "")) if not harmony.song.is_empty() else ""
 	return str(mix.get(role, {}).get("sample", ""))
+
+
+## What the song playing a part adds to its recorded instrument, in dB.
+func _sampled_trim(role: String) -> float:
+	if role == "pad":
+		return SongMix.sampled_trim(harmony.song, "pad") if not harmony.song.is_empty() else 0.0
+	return float(mix.get(role, {}).get("sampledTrim", 0.0))
 
 
 func _want_sample(role: String, id: String) -> void:
@@ -636,15 +641,12 @@ func transport_stopped() -> void:
 	_pad_notes = []
 
 
-## How much pad a song wants: calm, low-energy songs lean on it.
+## How much pad a song puts in the mix. `loop` turns it down where the song's
+## verses have none: only the verse plays here.
 static func pad_level(song: Dictionary) -> float:
-	var energy := float(song.get("energy", 0.5))
-	var mood_k := 1.0 if song.get("mood", "") in PAD_MOODS else 0.6
-	# A remixed song may carry its own pad level (Remix's pad slider).
-	# `loop` turns it down where the song's verses have none: only the verse plays here.
 	var pad = song.get("pad")
 	var loops := float(pad.get("loop", 1.0)) if pad is Dictionary else 1.0
-	return clampf(0.75 - energy * 0.6, 0.12, 0.7) * mood_k * PAD_MIX * float(song.get("padLevel", 1.0)) * loops
+	return SongMix.pad_level(song) * SongMix.part_gain(song, "pad") * loops
 
 
 ## The pad holds the harmony's chord (root, third, fifth, seventh), tied across

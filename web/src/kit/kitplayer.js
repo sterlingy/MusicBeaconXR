@@ -15,34 +15,27 @@ import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "..
 import { chooseKit } from "../mixer.js";
 import { sampled } from "../ranges.js";
 import { FX_PARTS, QUALITY } from "../mixfx.js";
+import { padLevel, partGain } from "../songmix.js";
+
+export { padLevel, PAD_MIX } from "../songmix.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const BASE_PRESET = { drums: "Classic Eight", bass: "Deep Current", keys: "Prism Keys", lead: "Comet Tail", pluck: "Nylon Pluck", texture: "Drone Garden", pad: "Aurora Pad" };
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 export const DRUM_NOTE = { kick: 36, snare: 38, clap: 39, hat: 42, open: 46 };
-const PAD_MOODS = ["Drift", "Glow", "Tide"];
 /**
- * SynthKit's output boost, and the pad's share. The songs' part levels are
+ * SynthKit's output boost (the pad's share is PAD_MIX, src/songmix.js). The songs' part levels are
  * mixed for SynthKit (song.js MIX); the mix effects set the final loudness and
  * stop peaks (src/mixfx.js). Same values in beacon_player.gd.
  */
 export const KIT_GAIN_DB = 7.5;
-export const PAD_MIX = 0.379;
 const AWAKE = 0.0005;
 /** A part fades out for this long before its synth changes (a swap cuts ringing notes, which would click). */
 const SWAP_FADE_MS = 80;
 
-/** How much pad a song wants: calm, low-energy songs lean on it (BeaconPlayer.pad_level). */
-export function padLevel(song) {
-  const energy = Number(song.energy ?? 0.5);
-  const moodK = PAD_MOODS.includes(song.mood) ? 1 : 0.6;
-  // A remixed song may carry its own pad level (Remix's pad slider, src/remix.js).
-  return Math.max(0.12, Math.min(0.7, 0.75 - energy * 0.6)) * moodK * PAD_MIX * Number(song.padLevel ?? 1);
-}
-
 /** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants (or its verse, `pad.loop`, when only that loops). */
 export function padGain(active) {
-  return active.reduce((s, a) => s + a.w * padLevel(a.song) * (a.pos?.shaped ? a.pos.pad ?? 1 : a.song.pad?.loop ?? 1), 0);
+  return active.reduce((s, a) => s + a.w * padLevel(a.song) * partGain(a.song, "pad") * (a.pos?.shaped ? a.pos.pad ?? 1 : a.song.pad?.loop ?? 1), 0);
 }
 
 /** Phones get Prism's light voices and a smaller voice budget, like the app on Android. */
@@ -139,9 +132,10 @@ export class KitPart {
   _gain() { return this.gain * Math.pow(10, ((this.kitName ? kitTrim(this.kitName) : 0) + this.trim) / 20); }
   /** The sound notes play on right now, as stepEvents' `sounds` takes it. */
   get sound() { return this.useSampler ? sampled(this.sampler.live) : this.kitName; }
-  /** The sampled instrument the blend wants for this part (null = the synth). */
-  setSample(id) {
+  /** The sampled instrument the blend wants for this part (null = the synth), and the dB its song adds to it. */
+  setSample(id, trim = 0) {
     if (!this.sampler) return;
+    if (id) this.sampler.setTrim(trim);
     if (!id) {
       this._switch(false);
       this.sampler.wanted = null;

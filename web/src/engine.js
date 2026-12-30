@@ -9,6 +9,7 @@ import { generateSong, ROLES } from "./song.js";
 import { blend, Harmony, padChord, stepEvents, targetTempo } from "./mixer.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
+import { sampledTrim } from "./songmix.js";
 import { makeKitInstruments, padGain } from "./kit/kitplayer.js";
 import { mixFx } from "./mixfx.js";
 import * as Remix from "./remix.js";
@@ -323,14 +324,14 @@ export class BeaconEngine {
       const inst = this.inst[role];
       inst.setKit?.(m.kits, m.bright);
       inst.setParams(m.params);
-      inst.setSample?.(this.samplesOn ? m.sample : null);
+      inst.setSample?.(this.samplesOn ? m.sample : null, m.sampledTrim);
       inst.setAutomation(m.automation, this.beatAt);
       this.inst.channels[role].set("level", m.gain, tc);
       inst.applyChannel(this.ctx.currentTime, tc);
     }
     if (this.inst.pad) {
       this.inst.channels.pad.set("level", padGain(this.active), tc);
-      this.inst.pad.setSample?.((this.samplesOn && this.harmony?.song?.pad?.sample) || null);
+      this.inst.pad.setSample?.((this.samplesOn && this.harmony?.song?.pad?.sample) || null, sampledTrim(this.harmony?.song, "pad"));
       const padKit = this.harmony?.song?.pad?.kit;
       this.inst.pad.setKit?.([{ preset: padKit?.preset || "", tune: padKit?.tune || null, share: 1 }], 1);
     }

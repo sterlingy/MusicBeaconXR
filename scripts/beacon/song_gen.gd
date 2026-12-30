@@ -245,6 +245,10 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	k._a = hash_string(seed + "|kit")
 	KitSounds.choose_kits(k, song, chosen.set)
 	SoundSets.place_pads(song, chosen.plan)
+	# Its own mix (SongMix).
+	var m := SongGen.new()
+	m._a = hash_string(seed + "|mix")
+	song["fx"] = SongMix.choose_mix(m, song, chosen.set)
 	return song
 
 

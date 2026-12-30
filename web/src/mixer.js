@@ -4,6 +4,7 @@
 
 import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
+import { partGain, sampledTrim } from "./songmix.js";
 import { changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
 export { foldIntoRange, homeStep, partOctave };
 
@@ -37,15 +38,18 @@ export function blend(active) {
     for (const a of active) {
       const t = a.song.tracks[role];
       const lvl = t ? t.level * layer(a, role) : 0;
-      gain += a.w * lvl;
+      gain += a.w * lvl * partGain(a.song, role);
       sources.push({ id: a.id, share: a.w * lvl });
     }
     const total = sources.reduce((s, x) => s + x.share, 0);
     for (const s of sources) s.share = total > 0 ? s.share / total : 0;
-    roles[role] = { gain, params: blendParams(active, role, sources), automation: leadAutomation(active, role, sources), sample: leadSample(active, role, sources), kits: kitShares(active, role, sources), bright: sectionBright(active, sources), sources };
+    roles[role] = { gain, params: blendParams(active, role, sources), automation: leadAutomation(active, role, sources), sample: leadSample(active, role, sources), sampledTrim: sampledTrim(loudestSong(active, sources), role), kits: kitShares(active, role, sources), bright: sectionBright(active, sources), sources };
   }
   return { roles };
 }
+
+/** The song with the biggest share of a part. */
+const loudestSong = (active, sources) => active[sources.reduce((best, s, i) => (best < 0 || s.share > sources[best].share ? i : best), -1)]?.song;
 
 /** The sections' brightness for a part, by each song's share (multiplies a kit's cutoff). */
 function sectionBright(active, sources) {

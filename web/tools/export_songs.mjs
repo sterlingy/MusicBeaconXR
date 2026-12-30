@@ -13,6 +13,8 @@ import { generateSong } from "../src/song.js";
 import { PRESETS } from "../src/presets.js";
 import { INSTRUMENTS, controls } from "../src/params.js";
 import { SOUND_SETS, PAD_PLANS } from "../src/soundsets.js";
+import { MIX_RULES, HEAVY_DB, TONE, TARGETS, PEAKS, KEEP, CLEAR, MAX_TRIM, MAX_OUT, DENSITY, STYLES } from "../src/songmix.js";
+import { SOUND_LEVELS } from "../src/soundlevels.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 mkdirSync(resolve(root, "songs"), { recursive: true });
@@ -40,7 +42,8 @@ writeFileSync(resolve(root, "tests/fixtures/weights.json"), JSON.stringify(pts))
 console.log(`weights fixture: ${pts.length} points`);
 
 // The song generator's tables, so the app generates the same songs (local grid).
-const tables = { controls: Object.fromEntries(INSTRUMENTS.map((n) => [n, controls(n)])), presets: PRESETS, sets: SOUND_SETS, padPlans: PAD_PLANS };
+const tables = { controls: Object.fromEntries(INSTRUMENTS.map((n) => [n, controls(n)])), presets: PRESETS, sets: SOUND_SETS, padPlans: PAD_PLANS,
+  mix: { rules: MIX_RULES, heavy: HEAVY_DB, tone: TONE, targets: TARGETS, peaks: PEAKS, keep: KEEP, clear: CLEAR, maxTrim: MAX_TRIM, maxOut: MAX_OUT, density: DENSITY, styles: STYLES, levels: SOUND_LEVELS } };
 writeFileSync(resolve(root, "songs/gen_tables.json"), JSON.stringify(tables));
 console.log("generator tables: songs/gen_tables.json");
 

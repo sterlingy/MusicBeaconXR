@@ -8,7 +8,10 @@
 // A part's list holds sound families (all of a family's sounds) and single
 // sounds. `recorded` is the sampled instruments and how often (0..1) a part that
 // has some plays one. `energy` is the songs the set suits. `pads: false` sets
-// hold their chords on the keys, so no pad ever plays. A set whose keys or plucks
+// hold their chords on the keys, so no pad ever plays. `warmth` is how the set
+// leans when a song is mixed (songmix.js): 1 warm and dark, with a longer room, a
+// warmer bass and a softer top; -1 dry and tight, with a short room, denser drums
+// and more pumping. A set whose keys or plucks
 // can sound like a pad (holds) has only textures that don't.
 //
 // The app reads this table from songs/gen_tables.json (web/tools/export_songs.mjs);
@@ -18,59 +21,59 @@ import { SOUND_TAILS } from "./kitcatalog.js";
 
 export const SOUND_SETS = {
   song: [
-    { name: "Warm tape", energy: [0, 0.6], drums: ["Tape", "Brush", "Pocket", "Boom Bap"], bass: ["Warmth", "Felt", "Rubber", "Sub Floor"], keys: ["Tine", "Glass EP"], lead: ["Reed Lead", "Flute"], pluck: ["Nylon", "Nylon Pluck"], texture: ["Echo Bell", "Hum"], pad: ["Warm Pad"],
+    { name: "Warm tape", warmth: 0.8, energy: [0, 0.6], drums: ["Tape", "Brush", "Pocket", "Boom Bap"], bass: ["Warmth", "Felt", "Rubber", "Sub Floor"], keys: ["Tine", "Glass EP"], lead: ["Reed Lead", "Flute"], pluck: ["Nylon", "Nylon Pluck"], texture: ["Echo Bell", "Hum"], pad: ["Warm Pad"],
       recorded: { odds: 0.4, bass: ["contrabass_pizz"], keys: ["piano"], lead: ["clarinet"] } },
-    { name: "Soft acoustic", energy: [0, 0.65], drums: ["Brush", "Hand Toms"], bass: ["Breath", "Felt", "Pluck"], keys: ["Felt Keys"], lead: ["Flute", "Whistle Lead"], pluck: ["Steel", "Nylon", "Harp"], texture: ["Reed Wind", "Mist", "FM Bell"], pad: ["Warm Pad", "Strings"],
+    { name: "Soft acoustic", warmth: 0.2, energy: [0, 0.65], drums: ["Brush", "Hand Toms"], bass: ["Breath", "Felt", "Pluck"], keys: ["Felt Keys"], lead: ["Flute", "Whistle Lead"], pluck: ["Steel", "Nylon", "Harp"], texture: ["Reed Wind", "Mist", "FM Bell"], pad: ["Warm Pad", "Strings"],
       recorded: { odds: 0.8, bass: ["contrabass_pizz", "contrabass"], keys: ["piano"], lead: ["flute", "clarinet", "oboe"], pluck: ["harp", "strings_pizz"], pad: ["strings"] } },
-    { name: "Glassy night", energy: [0, 0.75], drums: ["Tick", "Chime", "Brush"], bass: ["Sub", "Dub", "Octave"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Drops", "Glass Drops", "Bead", "Shimmer"], texture: ["Echo Bell", "FM Bell"], pad: ["Haze Pad", "Veil Pad", "Glass Choir"] },
-    { name: "Wooden room", energy: [0.2, 1], drums: ["Hands", "Shuffle", "Hand Toms"], bass: ["Pluck", "Reed", "Hollow Reed"], keys: ["Felt Keys"], lead: ["Reed Lead", "Whistle Lead"], pluck: ["Mallet", "Marimba", "Thumb"], texture: ["Echo Bell", "Grain"], pad: ["Warm Pad"],
+    { name: "Glassy night", warmth: 0, energy: [0, 0.75], drums: ["Tick", "Chime", "Brush"], bass: ["Sub", "Dub", "Octave"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Drops", "Glass Drops", "Bead", "Shimmer"], texture: ["Echo Bell", "FM Bell"], pad: ["Haze Pad", "Veil Pad", "Glass Choir"] },
+    { name: "Wooden room", warmth: -0.6, energy: [0.2, 1], drums: ["Hands", "Shuffle", "Hand Toms"], bass: ["Pluck", "Reed", "Hollow Reed"], keys: ["Felt Keys"], lead: ["Reed Lead", "Whistle Lead"], pluck: ["Mallet", "Marimba", "Thumb"], texture: ["Echo Bell", "Grain"], pad: ["Warm Pad"],
       recorded: { odds: 0.7, bass: ["contrabass_pizz", "bassoon"], keys: ["piano"], lead: ["clarinet", "oboe"], pluck: ["marimba", "xylo", "glock"], pad: ["horn"] } },
-    { name: "Slow brass", energy: [0.15, 1], drums: ["Hall", "Boom Bap"], bass: ["Tar", "Swell", "Deep Current"], keys: ["Felt Keys"], lead: ["Dusk Lead", "Ribbon Lead"], pluck: ["Steel", "Steel Harp", "Muted Pluck"], texture: ["Hum", "Fifths"], pad: ["Warm Pad"],
+    { name: "Slow brass", warmth: 0.7, energy: [0.15, 1], drums: ["Hall", "Boom Bap"], bass: ["Tar", "Swell", "Deep Current"], keys: ["Felt Keys"], lead: ["Dusk Lead", "Ribbon Lead"], pluck: ["Steel", "Steel Harp", "Muted Pluck"], texture: ["Hum", "Fifths"], pad: ["Warm Pad"],
       recorded: { odds: 0.75, drums: ["orch_kit"], bass: ["tuba", "bassoon"], keys: ["piano"], lead: ["horn", "trumpet"], pluck: ["strings_pizz"], pad: ["trombone", "horn"] } },
-    { name: "Night drive", energy: [0.4, 1], drums: ["Thump", "Pulse", "Classic Eight"], bass: ["Octave", "Engine", "Tar"], keys: ["Prism Keys", "Tine", "Glass Keys"], lead: ["Song Lead", "Ribbon Lead", "Talking Lead"], pluck: ["Palm", "Bead"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"] },
-    { name: "Little organ", energy: [0.15, 1], pads: false, drums: ["Pocket", "Hall", "Shuffle"], bass: ["Sub", "Rubber", "Warmth"], keys: ["Organ"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Nylon", "Steel"], texture: ["Echo Bell"], pad: ["Warm Pad"],
+    { name: "Night drive", warmth: -0.3, energy: [0.4, 1], drums: ["Thump", "Pulse", "Classic Eight"], bass: ["Octave", "Engine", "Tar"], keys: ["Prism Keys", "Tine", "Glass Keys"], lead: ["Song Lead", "Ribbon Lead", "Talking Lead"], pluck: ["Palm", "Bead"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"] },
+    { name: "Little organ", warmth: -0.5, energy: [0.15, 1], pads: false, drums: ["Pocket", "Hall", "Shuffle"], bass: ["Sub", "Rubber", "Warmth"], keys: ["Organ"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Nylon", "Steel"], texture: ["Echo Bell"], pad: ["Warm Pad"],
       recorded: { odds: 0.45, bass: ["contrabass_pizz", "tuba"], lead: ["oboe", "flute"], pluck: ["strings_pizz"] } },
-    { name: "Plucked strings", energy: [0.25, 1], drums: ["Hands", "Tick"], bass: ["Felt", "Pluck", "Swell"], keys: ["Felt Keys", "Tine"], lead: ["Flute", "Hollow Lead"], pluck: ["Koto", "Harp"], texture: ["Drone", "Reed Wind"], pad: ["Bloom", "Strings", "Warm Pad"],
+    { name: "Plucked strings", warmth: -0.3, energy: [0.25, 1], drums: ["Hands", "Tick"], bass: ["Felt", "Pluck", "Swell"], keys: ["Felt Keys", "Tine"], lead: ["Flute", "Hollow Lead"], pluck: ["Koto", "Harp"], texture: ["Drone", "Reed Wind"], pad: ["Bloom", "Strings", "Warm Pad"],
       recorded: { odds: 0.5, bass: ["contrabass_pizz"], lead: ["flute"], pluck: ["harp"], pad: ["strings"] } },
   ],
   groove: [
-    { name: "Deep pocket", energy: [0, 1], drums: ["Pocket", "Thump", "Deep House"], bass: ["Sub", "Dub", "Rubber"], keys: ["Tine", "Felt Keys"], lead: ["Talking Lead", "Flute"], pluck: ["Muted Pluck", "Palm"], texture: ["Echo Bell", "Hum", "Fifths"], pad: ["Warm Pad"],
+    { name: "Deep pocket", warmth: 0.5, energy: [0, 1], drums: ["Pocket", "Thump", "Deep House"], bass: ["Sub", "Dub", "Rubber"], keys: ["Tine", "Felt Keys"], lead: ["Talking Lead", "Flute"], pluck: ["Muted Pluck", "Palm"], texture: ["Echo Bell", "Hum", "Fifths"], pad: ["Warm Pad"],
       recorded: { odds: 0.35, bass: ["contrabass_pizz"], keys: ["piano"], lead: ["trumpet", "flute"] } },
-    { name: "Warm machines", energy: [0.5, 1], drums: ["Pulse", "Classic Eight"], bass: ["Octave", "Engine", "Tar"], keys: ["Prism Keys", "Glass Keys"], lead: ["Ribbon Lead", "Song Lead"], pluck: ["Bead"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"] },
-    { name: "Late organ", energy: [0, 1], pads: false, drums: ["Shuffle", "Boom Bap", "Pocket"], bass: ["Rubber", "Reed", "Felt"], keys: ["Organ"], lead: ["Reed Lead", "Talking Lead"], pluck: ["Palm", "Nylon"], texture: ["Echo Bell"], pad: ["Warm Pad"],
+    { name: "Warm machines", warmth: -0.1, energy: [0.5, 1], drums: ["Pulse", "Classic Eight"], bass: ["Octave", "Engine", "Tar"], keys: ["Prism Keys", "Glass Keys"], lead: ["Ribbon Lead", "Song Lead"], pluck: ["Bead"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"] },
+    { name: "Late organ", warmth: 0.4, energy: [0, 1], pads: false, drums: ["Shuffle", "Boom Bap", "Pocket"], bass: ["Rubber", "Reed", "Felt"], keys: ["Organ"], lead: ["Reed Lead", "Talking Lead"], pluck: ["Palm", "Nylon"], texture: ["Echo Bell"], pad: ["Warm Pad"],
       recorded: { odds: 0.4, bass: ["tuba"], lead: ["trumpet", "clarinet"] } },
-    { name: "Wood and skin", energy: [0, 1], drums: ["Hands"], bass: ["Pluck", "Swell", "Warmth"], keys: ["Felt Keys"], lead: ["Whistle Lead", "Flute"], pluck: ["Thumb", "Mallet"], texture: ["Reed Wind", "Grain"], pad: ["Warm Pad", "Strings"],
+    { name: "Wood and skin", warmth: -0.6, energy: [0, 1], drums: ["Hands"], bass: ["Pluck", "Swell", "Warmth"], keys: ["Felt Keys"], lead: ["Whistle Lead", "Flute"], pluck: ["Thumb", "Mallet"], texture: ["Reed Wind", "Grain"], pad: ["Warm Pad", "Strings"],
       recorded: { odds: 0.65, bass: ["contrabass_pizz", "tuba"], keys: ["piano"], lead: ["clarinet", "flute"], pluck: ["marimba", "xylo"], pad: ["strings"] } },
-    { name: "Cool glass", energy: [0, 1], drums: ["Tick", "Chime"], bass: ["Sub", "Octave", "Warmth"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Koto", "Barley Drops", "Opal Drops"], texture: ["Glow", "Basic Voice", "Echo Bell"], pad: ["Veil Pad", "Haze Pad", "Opal Choir"] },
-    { name: "Rough edges", energy: [0.45, 1], drums: ["Hall", "Thump", "Boom Bap"], bass: ["Engine", "Tar", "Acid Tide", "Wobble Deep"], keys: ["Felt Keys", "Prism Keys"], lead: ["Comet Tail", "Reed Lead"], pluck: ["Palm", "Steel"], texture: ["Grain", "Tide"], pad: ["Warm Pad", "Strings"],
+    { name: "Cool glass", warmth: -0.5, energy: [0, 1], drums: ["Tick", "Chime"], bass: ["Sub", "Octave", "Warmth"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Koto", "Barley Drops", "Opal Drops"], texture: ["Glow", "Basic Voice", "Echo Bell"], pad: ["Veil Pad", "Haze Pad", "Opal Choir"] },
+    { name: "Rough edges", warmth: 0.3, energy: [0.45, 1], drums: ["Hall", "Thump", "Boom Bap"], bass: ["Engine", "Tar", "Acid Tide", "Wobble Deep"], keys: ["Felt Keys", "Prism Keys"], lead: ["Comet Tail", "Reed Lead"], pluck: ["Palm", "Steel"], texture: ["Grain", "Tide"], pad: ["Warm Pad", "Strings"],
       recorded: { odds: 0.4, drums: ["orch_kit"], bass: ["bassoon"], pad: ["trombone"] } },
   ],
   journey: [
-    { name: "Long road", energy: [0, 1], drums: ["Pulse", "Deep House"], bass: ["Engine", "Rubber", "Sub"], keys: ["Felt Keys", "Prism Keys"], lead: ["Ribbon Lead", "Song Lead"], pluck: ["Bead", "Palm"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"],
+    { name: "Long road", warmth: 0.3, energy: [0, 1], drums: ["Pulse", "Deep House"], bass: ["Engine", "Rubber", "Sub"], keys: ["Felt Keys", "Prism Keys"], lead: ["Ribbon Lead", "Song Lead"], pluck: ["Bead", "Palm"], texture: ["Shimmer Pulse", "Tide"], pad: ["Warm Pad", "Haze Pad"],
       recorded: { odds: 0.35, keys: ["piano"], pad: ["strings"] } },
-    { name: "Open sky", energy: [0, 1], drums: ["Thump", "Hall"], bass: ["Octave", "Warmth", "Swell"], keys: ["Glass Keys"], lead: ["Flute", "Dusk Lead"], pluck: ["Harp", "Steel"], texture: ["Glow", "Fifths"], pad: ["Strings", "Bloom", "Warm Pad"],
+    { name: "Open sky", warmth: 0.4, energy: [0, 1], drums: ["Thump", "Hall"], bass: ["Octave", "Warmth", "Swell"], keys: ["Glass Keys"], lead: ["Flute", "Dusk Lead"], pluck: ["Harp", "Steel"], texture: ["Glow", "Fifths"], pad: ["Strings", "Bloom", "Warm Pad"],
       recorded: { odds: 0.7, keys: ["piano"], lead: ["horn", "flute"], pluck: ["harp"], pad: ["strings", "horn"] } },
-    { name: "Drum circle", energy: [0, 1], drums: ["Hands", "Shuffle"], bass: ["Pluck", "Tar", "Reed"], keys: ["Felt Keys"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Thumb", "Mallet"], texture: ["Drone", "Reed Wind"], pad: ["Bloom", "Warm Pad"],
+    { name: "Drum circle", warmth: -0.7, energy: [0, 1], drums: ["Hands", "Shuffle"], bass: ["Pluck", "Tar", "Reed"], keys: ["Felt Keys"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Thumb", "Mallet"], texture: ["Drone", "Reed Wind"], pad: ["Bloom", "Warm Pad"],
       recorded: { odds: 0.7, bass: ["contrabass_pizz", "bassoon"], keys: ["piano"], lead: ["clarinet", "oboe"], pluck: ["marimba", "xylo"], pad: ["strings"] } },
-    { name: "Bright machines", energy: [0, 1], drums: ["Tick", "Chime"], bass: ["Reed", "Octave", "Acid Tide", "Riptide Pluck"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Comet Tail"], pluck: ["Koto", "Barley Drops", "Opal Drops"], texture: ["Grain", "Echo Bell"], pad: ["Veil Pad", "Haze Pad"] },
-    { name: "Big organ", energy: [0, 1], pads: false, drums: ["Pulse", "Hall"], bass: ["Engine", "Sub", "Dub"], keys: ["Organ"], lead: ["Song Lead", "Hollow Lead"], pluck: ["Palm", "Steel"], texture: ["Echo Bell"], pad: ["Warm Pad"],
+    { name: "Bright machines", warmth: -0.6, energy: [0, 1], drums: ["Tick", "Chime"], bass: ["Reed", "Octave", "Acid Tide", "Riptide Pluck"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Comet Tail"], pluck: ["Koto", "Barley Drops", "Opal Drops"], texture: ["Grain", "Echo Bell"], pad: ["Veil Pad", "Haze Pad"] },
+    { name: "Big organ", warmth: 0.1, energy: [0, 1], pads: false, drums: ["Pulse", "Hall"], bass: ["Engine", "Sub", "Dub"], keys: ["Organ"], lead: ["Song Lead", "Hollow Lead"], pluck: ["Palm", "Steel"], texture: ["Echo Bell"], pad: ["Warm Pad"],
       recorded: { odds: 0.45, drums: ["orch_kit"], lead: ["horn", "trumpet"], pluck: ["harp"] } },
-    { name: "Brass sunrise", energy: [0, 1], drums: ["Pulse", "Thump"], bass: ["Tar", "Engine", "Rubber"], keys: ["Felt Keys"], lead: ["Ribbon Lead", "Dusk Lead"], pluck: ["Steel", "Steel Harp"], texture: ["Hum", "Fifths", "Basic Voice"], pad: ["Warm Pad"],
+    { name: "Brass sunrise", warmth: 0.5, energy: [0, 1], drums: ["Pulse", "Thump"], bass: ["Tar", "Engine", "Rubber"], keys: ["Felt Keys"], lead: ["Ribbon Lead", "Dusk Lead"], pluck: ["Steel", "Steel Harp"], texture: ["Hum", "Fifths", "Basic Voice"], pad: ["Warm Pad"],
       recorded: { odds: 0.75, drums: ["orch_kit"], bass: ["tuba", "bassoon"], keys: ["piano"], lead: ["horn", "trumpet"], pluck: ["strings_pizz"], pad: ["trombone", "horn"] } },
   ],
   ambient: [
-    { name: "Still water", energy: [0, 1], drums: ["Brush", "Tape"], bass: ["Breath", "Sub"], keys: ["Felt Keys", "Tine"], lead: ["Flute", "Whistle Lead"], pluck: ["Barley Drops", "Opal Drops", "Harp"], texture: ["Mist", "Hum", "Tide"], pad: ["Warm Pad", "Haze Pad"],
+    { name: "Still water", warmth: 0.4, energy: [0, 1], drums: ["Brush", "Tape"], bass: ["Breath", "Sub"], keys: ["Felt Keys", "Tine"], lead: ["Flute", "Whistle Lead"], pluck: ["Barley Drops", "Opal Drops", "Harp"], texture: ["Mist", "Hum", "Tide"], pad: ["Warm Pad", "Haze Pad"],
       recorded: { odds: 0.45, keys: ["piano"], lead: ["flute"], pluck: ["harp"] } },
-    { name: "Bells at night", energy: [0, 1], drums: ["Brush", "Chime"], bass: ["Dub", "Sub"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Bell", "Temple Bell", "Shimmer"], texture: ["Echo Bell", "FM Bell"], pad: ["Veil Pad", "Glass Choir", "Warm Pad"],
+    { name: "Bells at night", warmth: 0, energy: [0, 1], drums: ["Brush", "Chime"], bass: ["Dub", "Sub"], keys: ["Glass Keys"], lead: ["Hollow Lead", "Dusk Lead"], pluck: ["Bell", "Temple Bell", "Shimmer"], texture: ["Echo Bell", "FM Bell"], pad: ["Veil Pad", "Glass Choir", "Warm Pad"],
       recorded: { odds: 0.4, keys: ["piano"], pluck: ["glock"] } },
-    { name: "Quiet strings", energy: [0, 1], drums: ["Brush", "Hand Toms"], bass: ["Breath", "Felt"], keys: ["Felt Keys"], lead: ["Flute", "Whistle Lead"], pluck: ["Harp", "Nylon"], texture: ["Reed Wind", "Mist"], pad: ["Strings", "Warm Pad"],
+    { name: "Quiet strings", warmth: 0.2, energy: [0, 1], drums: ["Brush", "Hand Toms"], bass: ["Breath", "Felt"], keys: ["Felt Keys"], lead: ["Flute", "Whistle Lead"], pluck: ["Harp", "Nylon"], texture: ["Reed Wind", "Mist"], pad: ["Strings", "Warm Pad"],
       recorded: { odds: 0.8, bass: ["contrabass", "contrabass_pizz"], keys: ["piano"], lead: ["clarinet", "oboe", "flute"], pluck: ["harp", "strings_pizz"], pad: ["strings"] } },
-    { name: "Far horns", energy: [0, 1], drums: ["Hall", "Tape"], bass: ["Warmth", "Tar", "Swell"], keys: ["Felt Keys", "Tine"], lead: ["Dusk Lead", "Ribbon Lead"], pluck: ["Steel", "Marimba"], texture: ["Drone", "Fifths"], pad: ["Warm Pad"],
+    { name: "Far horns", warmth: 0.7, energy: [0, 1], drums: ["Hall", "Tape"], bass: ["Warmth", "Tar", "Swell"], keys: ["Felt Keys", "Tine"], lead: ["Dusk Lead", "Ribbon Lead"], pluck: ["Steel", "Marimba"], texture: ["Drone", "Fifths"], pad: ["Warm Pad"],
       recorded: { odds: 0.75, drums: ["orch_kit"], bass: ["tuba", "bassoon", "contrabass"], keys: ["piano"], lead: ["horn"], pluck: ["marimba"], pad: ["horn", "trombone"] } },
-    { name: "Small organ", energy: [0.15, 1], pads: false, drums: ["Brush", "Pocket"], bass: ["Felt", "Reed"], keys: ["Organ"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Nylon", "Thumb"], texture: ["Echo Bell", "FM Bell"], pad: ["Warm Pad"],
+    { name: "Small organ", warmth: -0.5, energy: [0.15, 1], pads: false, drums: ["Brush", "Pocket"], bass: ["Felt", "Reed"], keys: ["Organ"], lead: ["Whistle Lead", "Reed Lead"], pluck: ["Nylon", "Thumb"], texture: ["Echo Bell", "FM Bell"], pad: ["Warm Pad"],
       recorded: { odds: 0.45, bass: ["contrabass"], lead: ["oboe", "flute"], pluck: ["harp"] } },
-    { name: "Soft machines", energy: [0, 1], drums: ["Tick", "Tape"], bass: ["Tar", "Felt", "Warmth"], keys: ["Tine", "Glass EP", "Prism Keys"], lead: ["Ribbon Lead", "Hollow Lead"], pluck: ["Bead"], texture: ["Shimmer Pulse", "Glow", "Basic Voice"], pad: ["Haze Pad", "Dust Halo", "Aurora Pad", "Warm Pad"] },
-    { name: "Wooden garden", energy: [0, 1], drums: ["Hands", "Hand Toms"], bass: ["Breath", "Pluck", "Hollow Reed"], keys: ["Felt Keys"], lead: ["Reed Lead", "Whistle Lead"], pluck: ["Thumb", "Marimba", "Nylon"], texture: ["Drone Garden", "Drone", "Reed Wind"], pad: ["Bloom", "Warm Pad"],
+    { name: "Soft machines", warmth: 0.1, energy: [0, 1], drums: ["Tick", "Tape"], bass: ["Tar", "Felt", "Warmth"], keys: ["Tine", "Glass EP", "Prism Keys"], lead: ["Ribbon Lead", "Hollow Lead"], pluck: ["Bead"], texture: ["Shimmer Pulse", "Glow", "Basic Voice"], pad: ["Haze Pad", "Dust Halo", "Aurora Pad", "Warm Pad"] },
+    { name: "Wooden garden", warmth: -0.8, energy: [0, 1], drums: ["Hands", "Hand Toms"], bass: ["Breath", "Pluck", "Hollow Reed"], keys: ["Felt Keys"], lead: ["Reed Lead", "Whistle Lead"], pluck: ["Thumb", "Marimba", "Nylon"], texture: ["Drone Garden", "Drone", "Reed Wind"], pad: ["Bloom", "Warm Pad"],
       recorded: { odds: 0.6, bass: ["contrabass_pizz"], lead: ["clarinet"], pluck: ["marimba"] } },
   ],
 };

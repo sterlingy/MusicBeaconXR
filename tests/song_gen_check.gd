@@ -42,6 +42,7 @@ func _init() -> void:
 			printerr("FAIL: loop:%d (%s) loops %s together" % [i, s.set, on])
 		# Songs stored without `loop` keep every part.
 		var old: Dictionary = s.duplicate(true)
+		old.erase("fx") # nor had they a mix of their own
 		for r in old.tracks:
 			old.tracks[r].erase("loop")
 		var was := BeaconMixer.blend([{"id": "a", "w": 1.0, "song": old}])

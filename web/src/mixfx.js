@@ -7,10 +7,21 @@
 // It's all song data. How much of a part goes to the reverb and the echo is its
 // own "reverb.send" and "delay.send" (track.params, so Remix's Space moves it
 // too). The rest comes from the song's family, unless the song says otherwise:
-//   song.fx = { duck: dB, reverb: {time: seconds, amount}, echo: {time: beats, feedback, amount} }
-// (every field optional; amount 1 = as usual, 0 = none).
+//   song.fx = { duck: dB, reverb: {time: seconds, amount}, echo: {time: beats, feedback, amount},
+//     tone: {low, high},              // dB, shelves on the whole mix
+//     drums: {style, amount},         // the drums' and the bass's own compressor and warmth
+//     bassComp: {style, amount},      //   (songmix.js STYLES), amount 0..1
+//     out: dB,                        // the whole song up or down, so songs come out alike
+//     parts: { <part>: {trim, sampled, peak, sampledPeak} },
+//     bass: "normal" | "heavy", front: "<part>" }   // in words, for people; the numbers above do it
+// (every field optional; amount 1 = as usual, 0 = none). In `parts`, trim is dB on the
+// part, sampled is dB more while its recorded instrument plays, and the peaks are how
+// loud the part's sound usually peaks at level 1 (dB), which its compressor works
+// from. Songs made since 2026-12-30 have all of it (songmix.js chooseMix); older
+// songs have none, and play as they did.
 
 import { ROLES } from "./song.js";
+import { STYLES } from "./songmix.js";
 
 /** The mix effects' inputs, in order. */
 export const FX_PARTS = [...ROLES, "pad"];
@@ -21,7 +32,7 @@ export const LIVE_INPUT = 7;
 export const MASTER = {
   "mix.bypass": 0, "out.gain": 8, "limit.on": 1, "limit.ceiling": -1.7, "limit.release": 120,
 };
-/** Glue, about 2 dB at the loudest moments; off with the Effects switch. The EQ stays flat: parts are already near the never-shrill limit. */
+/** Glue, about 2 dB at the loudest moments; off with the Effects switch. A song's own tone never adds treble: parts are already near the never-shrill limit. */
 export const GLUE = { "comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "comp.attack": 30, "comp.release": 250, "comp.makeup": 0 };
 
 /** Each family's room, echo and pumping: reverb seconds, echo beats and feedback, duck dB. */
@@ -61,6 +72,41 @@ export function songFx(song) {
     duck: num(x.duck, f.duck, 0, 12),
     reverbTime: num(r.time, f.reverb, 0.3, 10), reverbAmount: num(r.amount, 1, 0, 2),
     echoTime: time, feedback: num(e.feedback, f.feedback, 0, 0.7), echoAmount: num(e.amount, 1, 0, 2),
+    low: num(x.tone?.low, 0, -6, 3), high: num(x.tone?.high, 0, -6, 3), out: num(x.out, 0, -12, 6),
+  };
+}
+
+/** The parts with a compressor and warmth of their own, and the song.fx field that sets them. */
+const PART_COMP = { drums: "drums", bass: "bassComp" };
+
+/**
+ * A part's own compressor and warmth for a blend: each song's style by how much of
+ * the part it plays. The threshold follows the part's level in the mix, so walking
+ * away from a beacon turns its drums down without changing how they're compressed.
+ */
+function partComp(active, mix, role, sampled) {
+  const m = mix.roles[role] || {}, sum = { under: 0, ratio: 0, attack: 0, release: 0, makeup: 0 };
+  let all = 0, styled = 0, wet = 0, drive = 0, peaks = 0;
+  for (const a of active) {
+    const level = a.w * num(a.song.tracks?.[role]?.level, 0, 0, 1), c = a.song.fx?.[PART_COMP[role]], style = STYLES[role][c?.style], p = a.song.fx?.parts?.[role] || {};
+    all += level;
+    if (!style) continue;
+    const amount = level * num(c.amount, 1, 0, 1), k = amount * style.mix;
+    // What it would peak at with the synth or the recorded instrument that's playing.
+    const peak = sampled ? num(p.sampledPeak, num(p.peak, 0, -40, 40), -40, 40) + num(m.sampledTrim, 0, -24, 24) : num(p.peak, 0, -40, 40);
+    wet += k;
+    drive += amount * style.drive;
+    peaks += amount * peak;
+    for (const id of Object.keys(sum)) sum[id] += k * style[id];
+    styled += amount;
+  }
+  const on = wet > 0.001 * all;
+  if (!(styled > 0)) return { on: 0, threshold: -24, ratio: 3, attack: 20, release: 120, makeup: 0, mix: 1, drive: 0 };
+  const now = peaks / styled + 20 * Math.log10(Math.max(m.gain || 0, 1e-4)), of = (id) => (wet > 0 ? sum[id] / wet : 0);
+  return {
+    on: on ? 1 : 0, threshold: on ? Math.max(-60, Math.min(0, now - of("under"))) : -24, ratio: on ? of("ratio") : 3, attack: on ? of("attack") : 20,
+    release: on ? of("release") : 120, makeup: on ? of("makeup") : 0, mix: on ? wet / all : 1,
+    drive: Math.min(1, drive / all / 8 / 10 ** (now / 20)),
   };
 }
 
@@ -74,7 +120,7 @@ export function songFx(song) {
 export function mixFx(active, mix, { sampled = {}, effects = true, pumping = true, quality = QUALITY.full } = {}) {
   const out = { ...MASTER, ...GLUE, "mix.quality": quality };
   if (!effects) out["comp.on"] = 0;
-  let w = 0, duck = 0, time = 0, room = 0, echo = 0, fb = 0, top = null, best = -1;
+  let w = 0, duck = 0, time = 0, room = 0, echo = 0, fb = 0, low = 0, high = 0, level = 0, top = null, best = -1;
   for (const a of active) {
     const f = songFx(a.song);
     w += a.w;
@@ -83,6 +129,9 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
     room += a.w * f.reverbAmount;
     echo += a.w * f.echoAmount;
     fb += a.w * f.feedback;
+    low += a.w * f.low;
+    high += a.w * f.high;
+    level += a.w * f.out;
     if (a.w > best) { best = a.w; top = f; }
   }
   if (!(w > 0)) { w = 1; time = Math.log(FAMILY_FX.song.reverb); top = songFx(null); }
@@ -90,12 +139,20 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
   out["reverb.time"] = Math.exp(time / w);
   out["echo.time"] = top.echoTime;
   out["echo.feedback"] = fb / w;
+  out["out.gain"] += level / w; // the balance and the level stay when the effects are off
+  out["eq.low"] = effects ? low / w : 0;
+  out["eq.high"] = effects ? high / w : 0;
   FX_PARTS.forEach((role, i) => {
     const p = role === "pad" ? PAD_SEND : mix.roles[role]?.params || {};
     const kind = role === "drums" || role === "bass" ? role : sampled[role] ? "sampled" : "synth";
     out[`part${i}.reverb`] = effects ? Math.min(1, num(p["reverb.send"], 0, 0, 1) * REVERB_SEND[kind] * (room / w)) : 0;
     out[`part${i}.echo`] = effects ? Math.min(1, num(p["delay.send"], 0, 0, 1) * ECHO_SEND[kind] * (echo / w)) : 0;
     out[`part${i}.duck`] = DUCKED.includes(role) ? 1 : 0;
+    if (!PART_COMP[role]) return;
+    const c = partComp(effects ? active : [], mix, role, !!sampled[role]);
+    out[`part${i}.comp`] = c.on;
+    for (const id of ["threshold", "ratio", "attack", "release", "makeup", "mix"]) out[`part${i}.comp_${id}`] = c[id];
+    out[`part${i}.drive`] = c.drive;
   });
   return out;
 }

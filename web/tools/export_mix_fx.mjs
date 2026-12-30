@@ -14,6 +14,9 @@ export function cases() {
   const custom = { ...groove, fx: { duck: 6, reverb: { time: 4, amount: 1.5 }, echo: { time: 1, feedback: 0.5, amount: 0.5 } } };
   const bad = { ...song, fx: { duck: "lots", reverb: { time: -3, amount: null }, echo: { time: 99, feedback: 5 } } };
   const old = { ...song, family: undefined };
+  const plain = (s) => ({ ...s, fx: undefined }); // a song from before songs had a mix
+  const [oldSong, oldGroove] = [plain(song), plain(groove)], heavy = slim(generateSong("mixfx:heavy", { family: "groove" }));
+  heavy.fx = { ...heavy.fx, out: -1.2, tone: { low: 1.4, high: -1.7 }, parts: { ...heavy.fx.parts, drums: { trim: 2, sampled: 3, peak: 6, sampledPeak: 4 }, bass: { trim: 3.5, sampled: -4, peak: -2, sampledPeak: 5 } } };
   const list = [
     [[[1, song]]], [[[1, groove]]], [[[1, journey]]], [[[1, ambient]]],
     [[[0.6, groove], [0.3, ambient], [0.1, song]], { keys: true, pad: true }],
@@ -21,10 +24,12 @@ export function cases() {
     [[[0.5, custom], [0.5, bad]]], [[[1, old]]], [[]],
     [[[1, { ...groove, tracks: { ...groove.tracks, drums: { ...groove.tracks.drums, level: 0.01 } } }]]],
     [[[1, groove]], { keys: true }, false], [[[1, groove]], {}, true, false, 2],
+    [[[1, oldSong]]], [[[1, oldGroove]], { drums: true }], [[[0.6, oldGroove], [0.4, heavy]], { bass: true }], [[[1, heavy]], { drums: true, bass: true }],
+    [[[0.7, heavy], [0.3, journey]]], [[[0.02, heavy], [0.98, ambient]], { drums: true }], [[[1, { ...heavy, fx: { ...heavy.fx, out: "loud", drums: { style: "nonsense", amount: 1 }, bassComp: { style: "firm", amount: 7 }, tone: 3 } }]]],
   ];
   return list.map(([songs, sampled = {}, effects = true, pumping = true, quality = 0]) => {
     const active = songs.map(([w, s], i) => ({ id: `s${i}`, w, song: JSON.parse(JSON.stringify(s)) })), mix = blend(active);
-    return { active, mix: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, { gain: m.gain, params: m.params }])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
+    return { active, mix: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, { gain: m.gain, params: m.params, sampledTrim: m.sampledTrim }])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
   });
 }
 export const FIXTURE = new URL("../../tests/fixtures/mix_fx.json", import.meta.url);

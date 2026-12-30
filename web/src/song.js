@@ -34,6 +34,7 @@
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
 //   pad?: { sample: "id", loop?: 0 }, // the harmony pad on a sampled instrument (strings, brass)
+//   fx?: { ... },                    // the song's own mix: levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
 //   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
 //            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
@@ -59,6 +60,7 @@ import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./para
 import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
+import { chooseMix, checkMix } from "./songmix.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -362,6 +364,8 @@ export function generateSong(seedString, hint = {}) {
   // Each part's SynthKit sound (src/kitsounds.js).
   chooseKits(rng(hashString(`${seedString}|kit`)), song, pick, range, set);
   placePads(song, plan);
+  // Its own mix (src/songmix.js).
+  song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
   return song;
 }
 
@@ -874,6 +878,7 @@ export function validateSong(s) {
   if (s.pad != null && (typeof s.pad !== "object" || (s.pad.sample != null && typeof s.pad.sample !== "string"))) errs.push("pad.sample must be a sample id");
   else if (s.pad?.kit != null && checkKit("pad", s.pad.kit)) errs.push(`pad: ${checkKit("pad", s.pad.kit)}`);
   if (s.pad?.loop != null && !(s.pad.loop >= 0 && s.pad.loop <= 1)) errs.push("pad.loop must be 0-1");
+  if (s.fx != null) errs.push(...checkMix(s.fx));
   if (s.set != null && (typeof s.set !== "string" || s.set.length > 40)) errs.push("set must be a short name");
   if (s.form != null) {
     if (!Array.isArray(s.form) || !s.form.length) errs.push("form must be a non-empty array");

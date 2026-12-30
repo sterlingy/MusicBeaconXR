@@ -166,14 +166,14 @@ static func blend(active: Array) -> Dictionary:
 			var t = a.song.tracks.get(role)
 			# Only the verse loops here, with every part: `loop` turns down one that rests in it (SoundSets.place_pads).
 			var lvl: float = float(t.level) * float(t.get("loop", 1.0)) if t else 0.0
-			gain += a.w * lvl
+			gain += a.w * lvl * SongMix.part_gain(a.song, role)
 			sources.append({"id": a.id, "share": a.w * lvl})
 		var total := 0.0
 		for s in sources:
 			total += s.share
 		for s in sources:
 			s.share = s.share / total if total > 0.0 else 0.0
-		roles[role] = {"gain": gain, "params": _blend_params(active, role, sources), "sample": _lead_sample(active, role, sources), "kits": kit_shares(active, role, sources), "sources": sources}
+		roles[role] = {"gain": gain, "params": _blend_params(active, role, sources), "sample": _lead_sample(active, role, sources), "sampledTrim": _lead_sampled_trim(active, role, sources), "kits": kit_shares(active, role, sources), "sources": sources}
 	return roles
 
 
@@ -221,6 +221,17 @@ static func _lead_sample(active: Array, role: String, sources: Array) -> String:
 			best = sources[i].share
 			var t = active[i].song.tracks.get(role)
 			out = str(t.get("sample", "")) if t else ""
+	return out
+
+
+## What that instrument needs on top to sit in the mix (dB), from the same song.
+static func _lead_sampled_trim(active: Array, role: String, sources: Array) -> float:
+	var best := -1.0
+	var out := 0.0
+	for i in sources.size():
+		if sources[i].share > best:
+			best = sources[i].share
+			out = SongMix.sampled_trim(active[i].song, role)
 	return out
 
 

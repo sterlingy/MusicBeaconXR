@@ -256,5 +256,5 @@ test("the tune can darken a part more than brighten it", () => {
 test("the app and the website mix SynthKit the same way", () => {
   const gd = read("scripts/beacon/beacon_player.gd");
   assert.equal(Number(gd.match(/const KIT_GAIN_DB := ([\d.]+)/)[1]), KIT_GAIN_DB);
-  assert.equal(Number(gd.match(/const PAD_MIX := ([\d.]+)/)[1]), PAD_MIX);
+  assert.equal(Number(read("scripts/beacon/song_mix.gd").match(/const PAD_MIX := ([\d.]+)/)[1]), PAD_MIX);
 });

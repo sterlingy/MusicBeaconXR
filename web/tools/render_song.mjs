@@ -16,6 +16,7 @@ import { Worker, isMainThread, parentPort, workerData } from "node:worker_thread
 import { blend, padChord, stepEvents, Harmony } from "../src/mixer.js";
 import { sampled } from "../src/ranges.js";
 import { songPosition, totalBars } from "../src/form.js";
+import { sampledTrim } from "../src/songmix.js";
 import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
 import { BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
 import { toSynth } from "../src/kit/parammap.js";
@@ -63,7 +64,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   let t0 = 0;
   for (let t = 0; t < all * 2; t++) if (songPosition(song, t * spb + spb / 2).bar === 0) { t0 = t; break; }
   t0 += fromBar;
-  const ev = {}, gains = {}, brights = {}, kicks = [];
+  const ev = {}, gains = {}, brights = {}, kicks = [], blends = [];
   let held = null;
   const playing = (t) => (samples && t?.sample && programOf(t.sample) ? sampled(t.sample) : t?.kit?.preset || ""), sounds = Object.fromEntries(Object.entries(song.tracks).map(([role, t]) => [role, playing(t)]));
   const push = (role, ...e) => { (ev[role] ||= []).push(e); };
@@ -71,6 +72,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     const pos = songPosition(song, (t0 + bar) * spb + spb / 2), active = [{ id, w: 1, song, pos }], mix = blend(active);
     h.update(active, bar);
     h.pos = pos;
+    blends.push({ active, mix });
     for (const [r, m] of Object.entries(mix.roles)) { (gains[r] ||= []).push(m.gain); (brights[r] ||= []).push(m.bright); }
     (gains.pad ||= []).push(padGain(active));
     (brights.pad ||= []).push(1);
@@ -97,7 +99,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     let s, level = 1, base = null;
     if (smp) {
       s = smp.s;
-      level = smp.level;
+      level = smp.level * 10 ** (sampledTrim(song, role) / 20);
     } else {
       s = new SynthKitCore(wasm, SR, { log: () => {}, isolated: true });
       s.setInstrument(inst);
@@ -131,7 +133,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     s.destroy();
     parts[role] = { l: L, r: R, sampled: smp ? track.sample : null };
   }
-  return { parts, kicks, frames: total, bars, bpm: song.bpm };
+  return { parts, kicks, blends, frames: total, bars, bpm: song.bpm };
 }
 
 /** The parts added up, with no effects. */
@@ -142,16 +144,20 @@ export function mixStems({ parts, frames }) {
 }
 
 /** The parts through the mix effects, as the website plays them (src/mixfx.js): {l, r, took: {comp, limit, duck}, cpu}. */
-export function mixWithFx(song, { parts, kicks, frames, bpm }, { quality = QUALITY.web, override = {}, ...switches } = {}) {
+export function mixWithFx(song, { parts, kicks, blends, frames, bpm }, { quality = QUALITY.web, override = {}, ...switches } = {}) {
   const fx = new MixFxCore(wasm, SR, { log: () => {}, isolated: true }), active = [{ id: "solo", w: 1, song }];
   const sampled = Object.fromEntries(Object.entries(parts).map(([r, p]) => [r, !!p.sampled]));
-  fx.setParams({ ...mixFx(active, blend(active), { sampled, quality, ...switches }), ...override });
+  // Each bar's settings, as the engine sends them: the parts' compressors follow the sections' levels.
+  const barFrames = 16 * Math.round((SR * 60) / bpm / 4), settings = (b) => ({ ...mixFx(b.active, b.mix, { sampled, quality, ...switches }), ...override });
+  let bar = 0;
+  fx.setParams(settings(blends?.[0] || { active, mix: blend(active) }));
   fx.setTempo(bpm);
   const l = new Float32Array(frames), r = new Float32Array(frames), lat = fx.latency, N = 1024;
   let k = 0;
   const t0 = performance.now();
   for (let f = 0; f < frames + lat; f += N) {
-    const n = Math.min(N, frames + lat - f);
+    const n = Math.min(N, frames + lat - f), at = Math.floor(f / barFrames);
+    if (at !== bar && blends?.[at]) fx.setParams(settings(blends[bar = at]));
     for (; k < kicks.length && kicks[k].frame < f + n; k++) fx.kick(kicks[k].vel, kicks[k].frame);
     const cut = (x) => { if (f + n <= frames) return x.subarray(f, f + n); const y = new Float32Array(n); if (f < frames) y.set(x.subarray(f)); return y; };
     const [a, b] = fx.process(FX_PARTS.map((p) => (parts[p] ? [cut(parts[p].l), cut(parts[p].r)] : null)), n);
