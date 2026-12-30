@@ -89,20 +89,22 @@ const FAMILIES = [
       "voice.spread": rr(4, 7), "voice.polyphony": 6, "chorus.rate": 0.6, "chorus.depth": rr(2, 4), "chorus.mix": rr(1, 3), "reverb.mix": rr(1, 2.5), "reverb.decay": 2.5 }) },
   // Warm pads, set by hand after three trial pads the user liked: slow analog-style filters, drifting
   // oscillators and a gentle chorus, from soft and dark (an octave below) to fuller and more open.
+  // Their own reverb is off (the mix has a shared one; the space tune can add it) and they let go within
+  // about a second, which keeps them cheaper to run than the Veil pads.
   { family: "Warm Pad", part: "pad", instrument: "Lumen", description: "A warm pad: two drifting oscillators under a slow, dark filter, in a gentle chorus",
     sounds: [
-      ["Cellar Hearth", 0.15, { ...o(0, 3.5, 3, 7, 5, -12), ...f(980, 0.4, 2.4, 6, 4), "aenv.attack": 1.6, "aenv.release": 2.6, "lfo.rate": 0.07, "lfo.filter": 0.5, ...c(0.3, 3.5, 3) }],
+      ["Cellar Hearth", 0.15, { ...o(0, 3.5, 3, 7, 5, -12), ...f(980, 0.4, 2.4, 6, 4), "aenv.attack": 1.6, "aenv.release": 1.4, "lfo.rate": 0.07, "lfo.filter": 0.5, ...c(0.3, 3.5, 3) }],
       ["Ember Hearth", 0.22, { ...o(0, 5.5, 3, 5.5, 5, -12), ...f(820, 0.7, 2.2, 6, 4), "lfo.rate": 0.08, "lfo.filter": 0.6, ...c(0.35, 4, 3.5) }],
       ["Woollen Hearth", 0.3, { ...o(1, 4.5, 3, 7, 6), "osc1.pw": 0.5, ...f(900, 0.6, 1.8, 6, 4), "mix.drift": 7, "aenv.attack": 1.3, "lfo.rate": 0.1, "lfo.filter": 0.4, ...c(0.4, 5, 4.5) }],
       ["Harvest Hearth", 0.38, { ...o(0, 6, 0, 5.5, 8), ...f(760, 1.2, 1.6, 5), "lfo.rate": 0.11, "lfo.filter": 0.5, ...c(0.45, 4.5, 4.5) }],
-      ["Cedar Hearth", 0.46, { ...o(1, 6.5, 1, 3, -5, 12), "osc1.pw": 0.5, ...f(760, 1.4, 0.9, 4, 3.5), "aenv.attack": 0.7, "aenv.release": 1.8, "lfo.rate": 0.14, "lfo.filter": 0.5, ...c(0.5, 4, 4) }],
+      ["Cedar Hearth", 0.46, { ...o(1, 6.5, 1, 3, -5, 12), "osc1.pw": 0.5, ...f(760, 1.4, 0.9, 4, 3.5), "aenv.attack": 0.7, "aenv.release": 1.2, "lfo.rate": 0.14, "lfo.filter": 0.5, ...c(0.5, 4, 4) }],
       ["Tidal Hearth", 0.52, { ...o(1, 6, 1, 4.5, -7), "osc1.pw": 0.42, ...f(980, 0.8, 2, 6), "lfo.rate": 0.23, "lfo.pwm": 3.5, ...c(0.6, 4, 5) }],
       ["Amber Hearth", 0.6, { ...o(0, 6, 3, 5, 6, 12), ...f(900, 1, 1.2, 6, 4), "aenv.attack": 0.8, "lfo.rate": 0.12, "lfo.filter": 0.6, ...c(0.45, 5, 5) }],
-      ["Copper Hearth", 0.68, { ...o(0, 6, 0, 6, 12), ...f(640, 2.8, 0.7, 3, 3.5), "filter.resonance": 1.4, "aenv.attack": 0.45, "aenv.release": 1.6, "lfo.rate": 0.16, "lfo.filter": 0.4, ...c(0.55, 5, 4.5) }],
-      ["Velvet Hearth", 0.75, { ...o(2, 6, 0, 5, 7), "osc1.pw": 0.3, ...f(980, 1, 1.2, 6), "aenv.attack": 0.6, "aenv.release": 1.6, "lfo.rate": 0.3, "lfo.pwm": 4, ...c(0.7, 4.5, 5) }],
-      ["Daybreak Hearth", 0.84, { ...o(0, 6.5, 0, 6, 10), ...f(900, 1.6, 0.8, 6, 3), "aenv.attack": 0.3, "aenv.release": 1.4, "voice.spread": 8, "lfo.rate": 0.18, "lfo.filter": 0.6, ...c(0.5, 5.5, 5.5) }],
+      ["Copper Hearth", 0.68, { ...o(0, 6, 0, 6, 12), ...f(640, 2.8, 0.7, 3, 3.5), "filter.resonance": 1.4, "aenv.attack": 0.45, "aenv.release": 1.2, "lfo.rate": 0.16, "lfo.filter": 0.4, ...c(0.55, 5, 4.5) }],
+      ["Velvet Hearth", 0.75, { ...o(2, 6, 0, 5, 7), "osc1.pw": 0.3, ...f(980, 1, 1.2, 6), "aenv.attack": 0.6, "aenv.release": 1.2, "lfo.rate": 0.3, "lfo.pwm": 4, ...c(0.7, 4.5, 5) }],
+      ["Daybreak Hearth", 0.84, { ...o(0, 6.5, 0, 6, 10), ...f(900, 1.6, 0.8, 6, 3), "aenv.attack": 0.3, "aenv.release": 1.1, "voice.spread": 8, "lfo.rate": 0.18, "lfo.filter": 0.6, ...c(0.5, 5.5, 5.5) }],
     ],
-    design: (rr, t, patch) => ({ "filter.mode": 0, "filter.resonance": 0.6, "filter.velocity": 1, "filter.keytrack": 3, "mix.drift": 6, "voice.spread": 6, "aenv.attack": 1.1, "aenv.decay": 2, "aenv.sustain": 8, "aenv.release": 2.2, "aenv.velocity": 2, "fenv.decay": 3, "lfo.shape": 1, "chorus.on": 1, "reverb.mix": 0.8, "reverb.decay": 3, ...patch }) },
+    design: (rr, t, patch) => ({ "filter.mode": 0, "filter.resonance": 0.6, "filter.velocity": 1, "filter.keytrack": 3, "mix.drift": 6, "voice.spread": 6, "aenv.attack": 1.1, "aenv.decay": 2, "aenv.sustain": 8, "aenv.release": 1.2, "aenv.velocity": 2, "fenv.decay": 3, "lfo.shape": 1, "chorus.on": 1, "reverb.mix": 0, "reverb.decay": 3, ...patch }) },
 ];
 
 // ----------------------------------------------------------------
