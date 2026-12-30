@@ -200,83 +200,250 @@ static func _lead_phrase(g: SongGen, key: Dictionary, progression: Array, plan: 
 
 # ---------------------------------------------------------------- the bass
 
-## Journeys: which 16ths of each beat the bass takes. The kick has the first.
-const ROLLS := [[1, 2, 3], [2, 3], [2]]
+## Two-bar bass rhythms, [first bar, its answer]: calm, middling and busy songs,
+## and grooves that hold or move (see compose.js BASS_RHYTHMS).
+const BASS_RHYTHMS := {
+	"song": [
+		[[[0, 8], [0, 10]], [[0, 6, 8], [0, 8, 14]], [[0, 10], [0, 8, 12]], [[0, 6], [0, 10, 14]], [[0, 12], [0, 8, 14]], [[0, 8, 10], [0, 6]]],
+		[[[0, 3, 8], [0, 3, 8, 14]], [[0, 6, 8, 14], [0, 6, 10]], [[0, 4, 6, 8], [0, 8, 10, 14]], [[0, 6, 10], [0, 6, 10, 12]], [[0, 3, 6, 10], [0, 3, 10, 14]], [[0, 2, 8, 10], [0, 2, 8, 14]], [[0, 8, 11], [0, 3, 8, 11, 14]]],
+		[[[0, 2, 6, 8, 10, 14], [0, 2, 6, 10, 11, 14]], [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12]], [[0, 2, 4, 6, 8, 10, 12, 14], [0, 2, 4, 6, 8, 10, 14]], [[0, 3, 6, 10, 11], [0, 3, 6, 10, 14]], [[0, 2, 3, 8, 10, 14], [0, 2, 3, 6, 8, 11, 14]], [[0, 6, 7, 10, 14], [0, 6, 7, 12, 14]]],
+	],
+	"groove": [
+		[[[0, 8, 10], [0, 8, 14]], [[0, 10], [0, 7, 10, 14]], [[0, 6, 10], [0, 6, 8, 14]], [[0, 10, 11], [0, 10, 14]], [[0, 7, 10], [0, 7, 8, 11]]],
+		[[[0, 3, 6, 10], [0, 3, 10, 14]], [[0, 3, 8, 11], [0, 3, 8, 14]], [[0, 2, 7, 10], [0, 2, 10, 11, 14]], [[0, 6, 7, 10], [0, 6, 10, 13]], [[0, 3, 4, 10], [0, 3, 4, 8, 11, 14]]],
+	],
+}
+## Which 16ths of each beat a journey's sequence takes. The kick has the first.
+const ROLLS := [[1, 2, 3], [2, 3], [2], [1, 2], [1, 3]]
+## What a riff plays besides the root, in scale steps from it.
+const BASS_COLOURS := [[7], [4], [4, 7], [6, 7], [4, 6], [-3], [-1], [2, 4], [-1, 4]]
+const BASS_LOW := 33
+const BASS_HIGH := 55
 
 
+## Verse and chorus: often one riff, busier in the chorus; otherwise the chorus gets its own.
 static func _compose_bass(g: SongGen, song: Dictionary) -> void:
-	var t: Dictionary = song.tracks.bass
+	var bass: Dictionary = song.tracks.bass
 	var drums: Dictionary = song.tracks.drums
+	var lead: Dictionary = song.tracks.lead
 	var e := float(song.energy)
-	var colour: int = g.pick([4, 7, 7, -3])
+	var up := minf(1.0, e + 0.15)
+	var riff := _bass_riff(g, song.family, e)
+	var chorus := riff if g.r() < 0.6 else _bass_riff(g, song.family, up)
+	var sings := float(lead.level) > 0.0
+	bass.pattern = _bass_line(g, song, song.progression, drums.pattern.kick, lead.pattern if sings else [], e, riff)
+	bass.patternB = _bass_line(g, song, song.sections.chorus.progression, drums.patternB.kick, lead.patternB if sings else [], up, chorus)
+
+
+## A riff's own character: for every 16th of its two bars, which note it would play there and how long (see compose.js bassRiff).
+static func _bass_riff(g: SongGen, fam: String, e: float) -> Dictionary:
+	var colour: Array = g.pick(BASS_COLOURS)
+	var rooted := 0.72 if fam == "journey" else 0.45 + 0.2 * g.r()
+	var clipped := 0.15 + 0.5 * g.r()
+	var hold := 8 if fam == "groove" or e < 0.4 else (5 if e < 0.65 else 3)
+	var moves := g.r() < 0.45
 	var roll: Array = g.pick(ROLLS)
-	t.pattern = _bass_line(g, song, song.progression, drums.pattern.kick, e, colour, roll)
-	t.patternB = _bass_line(g, song, song.sections.chorus.progression, drums.patternB.kick, minf(1.0, e + 0.15), colour, ROLLS[0])
+	var notes := []
+	for i in 32:
+		var d: int = 0 if g.r() < rooted else g.pick(colour)
+		if i % 4 == 0 and (d == 6 or d == -1):
+			d = 0 # a seventh passes by; it doesn't sit on a beat
+		notes.append({"d": d, "g": g.pick([1, 2]) if g.r() < clipped else hold})
+	# A journey's sequence always has a note that moves.
+	if fam == "journey" and not roll.any(func(k): return notes[4 + k].d != 0):
+		notes[4 + int(roll[-1])].d = colour[0]
+	return {"colour": colour, "notes": notes, "moves": moves, "roll": roll}
 
 
-## Four bars of bass, written against the song's own kick (see compose.js bassLine).
-static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: Array, e: float, colour: int, roll: Array) -> Array:
+## Four bars of bass (see compose.js bassLine). `tune` is the lead's pattern, empty when the song has no lead.
+static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: Array, tune: Array, e: float, riff: Dictionary) -> Array:
 	var fam: String = song.family
-	var hits := [] # [step, scale steps above the root, velocity, longest gate]
+	var key: Dictionary = song.key
 	var kicks := range(16).filter(func(i): return float(kick[i]) >= 0.5)
+	var bars: Array
 	if fam == "ambient":
-		hits.append([0, 0, 0.7, 16])
+		bars = _held_bass(g)
 	elif fam == "journey":
-		for i in 16:
-			if i % 4 in roll:
-				hits.append([i, 7 if i == 14 and colour == 7 else 0, 0.85 if i % 4 == roll[0] else 0.7, 2 if roll.size() == 1 else 1])
-	elif fam == "groove":
-		hits.append([0, 0, 0.9, 8])
-		var late := kicks.filter(func(i): return i >= 8)
-		if late.is_empty():
-			late = [10]
-		for k in late.size():
-			hits.append([late[k], colour if k > 0 and g.r() < 0.4 else 0, 0.8, 4])
+		bars = _rolled_bass(g, riff)
 	else:
-		var hold := 8 if e < 0.4 else (4 if e < 0.65 else 3)
-		var four := kicks.size() == 4 and kicks.all(func(i): return i % 4 == 0)
-		var on: Array
-		if four:
-			on = [0, 6, 8, 14] if e < 0.65 else [0, 2, 6, 10, 14]
-		else:
-			on = [0] + kicks.filter(func(i): return i > 0)
-		var free := [6, 10, 14].filter(func(i): return not on.any(func(s): return absi(s - i) < 2))
-		if not free.is_empty() and g.r() < 0.3 + e * 0.5:
-			on.append(g.pick(free))
-		on.sort()
-		for k in on.size():
-			var i: int = on[k]
-			hits.append([i, colour if k > 0 and g.r() < 0.35 else 0, 0.9 if i == 0 else (0.85 if i % 4 == 0 else 0.75), hold])
-	var at := 44
-	var bars := []
+		bars = _riff_bass(g, fam, kicks, e, riff)
+	# Each root goes in the octave nearest the last one, away from where the tune goes when there's a choice.
+	var middle := 40 if riff.colour.has(7) else 43
+	var octave := []
+	var roots := []
+	var sung := []
 	for b in 4:
 		var c = progression[b % progression.size()]
-		var next = progression[(b + 1) % progression.size()]
-		var o := 0
-		for k in [-1, 1]:
-			if _bass_reach(song.key, c, k, at) < _bass_reach(song.key, c, o, at):
-				o = k
-		at = BeaconMixer.chord_tone(song.key, c, 0, 2 + o)
-		var line := hits.duplicate(true)
-		if b == 3 and fam != "ambient":
-			var away := _nearest_degree(0, _chord_deg(next) - _chord_deg(c))
-			var step := -3 if away == 0 else (away - 1 if away > 0 else away + 1)
-			if line[-1][0] >= 13:
-				line[-1][1] = step
-			else:
-				line.append([14, step, 0.7, 2])
+		var first = null
+		if not tune.is_empty():
+			for n in tune[b]:
+				if n != null:
+					first = n
+					break
+		var last: int = roots[b - 1] if b else middle
+		sung.append(BeaconMixer.chord_tone(key, c, int(first.d), 4 + int(first.o)) if first != null else null)
+		var best := 0
+		var least := INF
+		for o in [0, -1, 1]:
+			var m := BeaconMixer.chord_tone(key, c, 0, 2 + o)
+			var cost := absi(m - last) + absi(m - middle) + (100 if m < BASS_LOW or m > BASS_HIGH else 0)
+			if b and sung[b] != null and sung[b - 1] != null:
+				if (sung[b] - sung[b - 1]) * (m - last) > 0:
+					cost += 4
+				if m != last and (sung[b] - m) % 12 == 0 and (sung[b - 1] - last) % 12 == 0:
+					cost += 6
+			if cost < least:
+				least = cost
+				best = o
+		octave.append(best)
+		roots.append(BeaconMixer.chord_tone(key, c, 0, 2 + best))
+	var out := []
+	for b in 4:
+		var c = progression[b % progression.size()]
+		var line: Array = bars[b]
+		var o: int = octave[b]
+		var b2 := (b + 1) % 4
+		var away: int = _chord_deg(progression[b2 % progression.size()]) - _chord_deg(c) + 7 * (int(octave[b2]) - o)
+		if fam == "song" or fam == "groove":
+			var starts := []
+			if not tune.is_empty():
+				starts = range(16).filter(func(i): return tune[b][i] != null)
+			# A busy tune: the bass drops the notes in its second half that the kick doesn't share.
+			if starts.size() > 3:
+				line = line.filter(func(h): return h[0] < 9 or kicks.has(h[0]) or g.r() < 0.5)
+			var free: bool = b % 2 == 1 if tune.is_empty() else not starts.any(func(s): return s >= 8)
+			var runs: bool = free and g.r() < (0.45 if tune.is_empty() else 0.8)
+			if b == 3 or runs or (b == 1 and g.r() < 0.35):
+				line = _step_into(line, _bass_way(away), runs)
+		elif fam == "journey" and b == 3:
+			line[-1][1] = _bass_way(away)[1]
 		var bar := _bar()
 		for i in line.size():
 			var s: int = line[i][0]
 			var until: int = line[i + 1][0] if i + 1 < line.size() else 16
-			bar[s] = {"d": line[i][1], "o": o, "v": line[i][2], "g": mini(line[i][3], until - s)}
-		bars.append(bar)
+			bar[s] = {"d": _bass_fit(key, c, o, line[i][1]), "o": o, "v": line[i][2], "g": mini(line[i][3], until - s)}
+		out.append(bar)
+	return out
+
+
+## [step, scale steps from the root, velocity, longest gate].
+static func _bass_hit(s: int, d: int, gate: int) -> Array:
+	return [s, d, 0.9 if s == 0 else (0.85 if s % 4 == 0 else (0.78 if s % 2 == 0 else 0.72)), gate]
+
+
+## Songs and grooves: the rhythm that sits best with the kick, with the riff's notes on it.
+static func _riff_bass(g: SongGen, fam: String, kicks: Array, e: float, riff: Dictionary) -> Array:
+	var choices: Array
+	if fam == "groove":
+		choices = BASS_RHYTHMS.groove[1 if riff.moves else 0]
+	else:
+		choices = BASS_RHYTHMS.song[0 if e < 0.4 else (1 if e < 0.65 else 2)]
+	var pair: Array = choices[0]
+	var best := -1.0
+	for p in choices:
+		var all: Array = p[0] + p[1]
+		var score := float(all.filter(func(s): return kicks.has(s)).size()) / all.size() + 0.6 * g.r()
+		if score > best:
+			best = score
+			pair = p
+	var one := _bass_bar(pair[0], 0, kicks, riff)
+	var two := _bass_bar(pair[1], 16, kicks, riff)
+	var three := one.duplicate(true)
+	var four := two.duplicate(true)
+	if fam == "groove" and not riff.moves:
+		for b in [one, two, three, four]:
+			b[0][3] = 8
+	var change := int(floorf(g.r() * 4))
+	if change == 0 and three.size() > 2:
+		three.remove_at(1 + int(floorf(g.r() * (three.size() - 1))))
+	elif change == 1:
+		three[-1][1] = g.pick(riff.colour) if three[-1][1] == 0 else 0
+	elif change == 2 and three[-1][0] < 13:
+		three.append(_bass_hit(14, g.pick(riff.colour), 2))
+	return [one, two, three, four]
+
+
+## One bar of a riff. A note right beside an off-beat kick joins it; the answer
+## (`from` 16) starts like the first bar and ends its own way.
+static func _bass_bar(at: Array, from: int, kicks: Array, riff: Dictionary) -> Array:
+	var steps := []
+	for s in at:
+		var to: int = s
+		if s != 0 and not kicks.has(s):
+			for k in [s - 1, s + 1]:
+				if k % 4 != 0 and kicks.has(k):
+					to = k
+					break
+		if not steps.has(to):
+			steps.append(to)
+	steps.sort()
+	return steps.map(func(s):
+		var n: Dictionary = riff.notes[s if s < 8 else from + s]
+		return _bass_hit(s, 0 if s == 0 else n.d, n.g))
+
+
+## Journeys: a running sequence between the kick's beats, with notes that move.
+static func _rolled_bass(g: SongGen, riff: Dictionary) -> Array:
+	var full := g.r() < 0.5 # the answer's last beat runs through
+	var bars := []
+	for b in 4:
+		var line := []
+		for i in 16:
+			var roll: Array = ROLLS[0] if full and b % 2 == 1 and i >= 12 else riff.roll
+			if not roll.has(i % 4):
+				continue
+			var n: Dictionary = riff.notes[(16 if b % 2 == 1 and i >= 8 else 0) + i % 8]
+			line.append([i, 0 if i < 4 else n.d, 0.85 if i % 4 == roll[0] else 0.7, 2 if roll.size() == 1 else 1])
+		bars.append(line)
 	return bars
 
 
-static func _bass_reach(key: Dictionary, c: Variant, o: int, last: int) -> int:
-	var m := BeaconMixer.chord_tone(key, c, 0, 2 + o)
-	return absi(m - last) + absi(m - 45) + (100 if m < 33 else 0)
+## Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it.
+static func _held_bass(g: SongGen) -> Array:
+	var kind := g.r()
+	var at: int = g.pick([8, 10, 12])
+	var d: int = g.pick([4, 7, -3])
+	var bars := []
+	for b in 4:
+		if kind < 0.4 or (kind < 0.75 and b % 2 == 0):
+			bars.append([[0, 0, 0.7, 16]])
+		elif kind < 0.75:
+			bars.append([[0, 0, 0.7, 16], [at, d, 0.6, 16]])
+		elif b == 3:
+			bars.append([[0, 0, 0.7, 10], [12, d, 0.55, 4]])
+		else:
+			bars.append([[0, 0, 0.7, 12]])
+	return bars
+
+
+## The last two notes on the way to a root `away` scale steps off: [two short of it, one short of it].
+static func _bass_way(away: int) -> Array:
+	if away > 4:
+		away -= 7
+	if away < -4:
+		away += 7
+	if away == 0:
+		return [-2, -1]
+	return [away - 2, away - 1] if away > 0 else [away + 2, away + 1]
+
+
+## Ends a bar with a step into the next chord, or with a short run of two.
+static func _step_into(line: Array, way: Array, run: bool) -> Array:
+	var from := 12 if run else 13
+	var kept := line.filter(func(h): return h[0] == 0 or h[0] < from)
+	if run:
+		kept.append(_bass_hit(12, way[0], 2))
+	kept.append(_bass_hit(14, way[1], 2))
+	return kept
+
+
+## A riff note moved into the bass's range: by an octave, or to the fifth where the octave above would be too high.
+static func _bass_fit(key: Dictionary, c: Variant, o: int, d: int) -> int:
+	for x: int in ([7, 4] if d == 7 else ([d, d - 7] if d > 0 else [d, d + 7])):
+		var m := BeaconMixer.chord_tone(key, c, x, 2 + o)
+		if m >= BASS_LOW and m <= BASS_HIGH:
+			return x
+	return 0
 
 
 # ---------------------------------------------------------------- lead and pluck

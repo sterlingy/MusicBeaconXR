@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateSong, validateSong, chordTone, chordNotes, voicedChord } from "../src/song.js";
-import { blend, Harmony, partOctave, stepEvents } from "../src/mixer.js";
+import { blend, foldIntoRange, Harmony, partOctave, stepEvents } from "../src/mixer.js";
+import { KIT_FAMILIES } from "../src/kitsounds.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
 
 const mod7 = (x) => ((x % 7) + 7) % 7;
@@ -70,9 +71,52 @@ test("bass: with the kick in songs and grooves, between its beats in journeys, o
       }
     }
   }
-  assert.ok(on.groove / all.groove > 0.9, `grooves: ${on.groove} of ${all.groove} with the kick`);
-  assert.ok(on.song / all.song > 0.5, `songs: ${on.song} of ${all.song} with the kick`);
+  assert.ok(on.groove / all.groove > 0.7, `grooves: ${on.groove} of ${all.groove} with the kick`);
+  assert.ok(on.song / all.song > 0.45, `songs: ${on.song} of ${all.song} with the kick`);
   assert.equal(on.journey || 0, 0, "journeys leave the kick's beats to it");
+});
+
+test("bass: a two-bar riff with more than roots, in a range small speakers can play", () => {
+  const n = {}, roots = {}, plain = {}, riffs = {}, lines = {};
+  for (let i = 0; i < 600; i++) {
+    const s = generateSong(`riff:${i}`), t = s.tracks.bass, fam = s.family;
+    for (const [pattern, prog] of [[t.pattern, s.progression], [t.patternB, s.sections.chorus.progression]]) {
+      const shape = pattern.map((b) => b.map((e) => (e ? `${e.d}:${e.g}` : "-")).join());
+      lines[fam] = (lines[fam] || 0) + 1;
+      if (shape[0] === shape[1] && shape[1] === shape[2]) plain[fam] = (plain[fam] || 0) + 1;
+      (riffs[fam] ||= new Set()).add(shape[0] + shape[1]);
+      pattern.forEach((bar, b) => bar.forEach((e) => {
+        if (!e) return;
+        const m = chordTone(s.key, prog[b % prog.length], e.d, 2 + e.o);
+        assert.ok(m >= 33 && m <= 55, `${s.title}: ${m}`);
+        assert.equal(foldIntoRange("bass", m), m, "heard at the octave it's written");
+        n[fam] = (n[fam] || 0) + 1;
+        if (mod7(e.d) === 0) roots[fam] = (roots[fam] || 0) + 1;
+      }));
+    }
+    if (fam === "journey") assert.ok(t.pattern.slice(0, 3).flat().some((e) => e && e.d !== 0), "a sequence has a note that moves");
+  }
+  for (const fam of ["song", "groove"]) {
+    assert.equal(plain[fam] || 0, 0, `${fam}: never one bar three times`);
+    const share = roots[fam] / n[fam];
+    assert.ok(share > 0.6 && share < 0.8, `${fam}: ${share.toFixed(2)} roots`);
+    assert.ok(riffs[fam].size > lines[fam] * 0.9, `${fam}: ${riffs[fam].size} riffs in ${lines[fam]} lines`);
+  }
+});
+
+test("bass sounds lean towards the lines they suit, and every family is still used", () => {
+  const pace = {};
+  for (let i = 0; i < 1500; i++) {
+    const s = generateSong(`suit:${i}`), t = s.tracks.bass;
+    if (!t.level) continue;
+    const fam = KIT_FAMILIES.bass.find((f) => f.sounds.some(([name]) => name === t.kit.preset)).family;
+    (pace[fam] ||= []).push([...t.pattern, ...t.patternB].flat().filter(Boolean).length / 8);
+  }
+  const mean = (fams) => { const a = fams.flatMap((f) => pace[f]); return a.reduce((x, y) => x + y, 0) / a.length; };
+  for (const f of KIT_FAMILIES.bass) assert.ok(pace[f.family]?.length > 20, `${f.family}: ${pace[f.family]?.length || 0} songs`);
+  const quick = mean(["Pluck", "Rubber", "Octave", "Engine", "Reed"]), slow = mean(["Sub", "Felt", "Warmth", "Tar"]), sparse = mean(["Dub", "Breath", "Swell"]);
+  // (Swell suits energetic songs, so its lines aren't as sparse as Dub's and Breath's.)
+  assert.ok(quick > slow + 1 && quick > sparse + 1 && mean(["Dub", "Breath"]) < slow + 0.5, `notes a bar: ${quick.toFixed(1)}, ${slow.toFixed(1)}, ${sparse.toFixed(1)}`);
 });
 
 test("lead and pluck leave each other room", () => {

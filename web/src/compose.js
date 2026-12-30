@@ -166,66 +166,174 @@ function nearestDegree(x, d) {
 
 // ---------- the bass
 
-/** Journeys: which 16ths of each beat the bass takes. The kick has the first. */
-const ROLLS = [[1, 2, 3], [2, 3], [2]];
+/** Two-bar rhythms, [first bar, its answer]: calm, middling and busy songs, and grooves that hold or move. The one that sits best with the song's kick is the likeliest. */
+const BASS_RHYTHMS = {
+  song: [
+    [[[0, 8], [0, 10]], [[0, 6, 8], [0, 8, 14]], [[0, 10], [0, 8, 12]], [[0, 6], [0, 10, 14]], [[0, 12], [0, 8, 14]], [[0, 8, 10], [0, 6]]],
+    [[[0, 3, 8], [0, 3, 8, 14]], [[0, 6, 8, 14], [0, 6, 10]], [[0, 4, 6, 8], [0, 8, 10, 14]], [[0, 6, 10], [0, 6, 10, 12]], [[0, 3, 6, 10], [0, 3, 10, 14]], [[0, 2, 8, 10], [0, 2, 8, 14]], [[0, 8, 11], [0, 3, 8, 11, 14]]],
+    [[[0, 2, 6, 8, 10, 14], [0, 2, 6, 10, 11, 14]], [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12]], [[0, 2, 4, 6, 8, 10, 12, 14], [0, 2, 4, 6, 8, 10, 14]], [[0, 3, 6, 10, 11], [0, 3, 6, 10, 14]], [[0, 2, 3, 8, 10, 14], [0, 2, 3, 6, 8, 11, 14]], [[0, 6, 7, 10, 14], [0, 6, 7, 12, 14]]],
+  ],
+  groove: [
+    [[[0, 8, 10], [0, 8, 14]], [[0, 10], [0, 7, 10, 14]], [[0, 6, 10], [0, 6, 8, 14]], [[0, 10, 11], [0, 10, 14]], [[0, 7, 10], [0, 7, 8, 11]]],
+    [[[0, 3, 6, 10], [0, 3, 10, 14]], [[0, 3, 8, 11], [0, 3, 8, 14]], [[0, 2, 7, 10], [0, 2, 10, 11, 14]], [[0, 6, 7, 10], [0, 6, 10, 13]], [[0, 3, 4, 10], [0, 3, 4, 8, 11, 14]]],
+  ],
+};
+/** Which 16ths of each beat a journey's sequence takes. The kick has the first. */
+const ROLLS = [[1, 2, 3], [2, 3], [2], [1, 2], [1, 3]];
+/** What a riff plays besides the root, in scale steps from it: the octave, fifth, seventh and third, and the fifth and seventh below. */
+const BASS_COLOURS = [[7], [4], [4, 7], [6, 7], [4, 6], [-3], [-1], [2, 4], [-1, 4]];
+/** The lowest and highest bass notes: small speakers lose anything lower, and higher ones fold back down (mixer.js). */
+const BASS_LOW = 33, BASS_HIGH = 55;
 
+/** Verse and chorus: often one riff, busier in the chorus; otherwise the chorus gets its own. */
 function composeBass(r, song) {
-  const t = song.tracks.bass, drums = song.tracks.drums, e = song.energy;
-  const colour = pick(r, [4, 7, 7, -3]); // what it plays besides the root: a fifth, an octave, the fifth below
-  const roll = pick(r, ROLLS);
-  t.pattern = bassLine(r, song, song.progression, drums.pattern.kick, e, colour, roll);
-  t.patternB = bassLine(r, song, song.sections.chorus.progression, drums.patternB.kick, Math.min(1, e + 0.15), colour, ROLLS[0]);
+  const { bass, drums, lead } = song.tracks, e = song.energy, up = Math.min(1, e + 0.15);
+  const riff = bassRiff(r, song.family, e);
+  const chorus = r() < 0.6 ? riff : bassRiff(r, song.family, up);
+  const tune = (k) => (lead.level > 0 ? lead[k] : null);
+  bass.pattern = bassLine(r, song, song.progression, drums.pattern.kick, tune("pattern"), e, riff);
+  bass.patternB = bassLine(r, song, song.sections.chorus.progression, drums.patternB.kick, tune("patternB"), up, chorus);
 }
 
 /**
- * Four bars of bass, written against the song's own kick: with it in songs and
- * grooves, between its beats in journeys, one held root a bar in ambient
- * pieces. Three bars repeat; the fourth ends on a step into the next chord.
+ * A riff's own character: for every 16th of its two bars, which note it would
+ * play there and how long. The rhythm then decides which of them are heard, so
+ * a riff keeps its notes when the chorus plays it to a busier rhythm.
  */
-function bassLine(r, song, progression, kick, e, colour, roll) {
-  const fam = song.family, hits = []; // [step, scale steps above the root, velocity, longest gate]
-  const kicks = kick.flatMap((v, i) => (v >= 0.5 ? [i] : []));
-  if (fam === "ambient") hits.push([0, 0, 0.7, 16]);
-  else if (fam === "journey") {
-    for (let i = 0; i < 16; i++) if (roll.includes(i % 4)) hits.push([i, i === 14 && colour === 7 ? 7 : 0, i % 4 === roll[0] ? 0.85 : 0.7, roll.length === 1 ? 2 : 1]);
-  } else if (fam === "groove") {
-    // A held root, then the second half answers with the kick.
-    hits.push([0, 0, 0.9, 8]);
-    const late = kicks.filter((i) => i >= 8);
-    (late.length ? late : [10]).forEach((i, k) => hits.push([i, k && r() < 0.4 ? colour : 0, 0.8, 4]));
-  } else {
-    const hold = e < 0.4 ? 8 : e < 0.65 ? 4 : 3;
-    const four = kicks.length === 4 && kicks.every((i) => i % 4 === 0);
-    // Under a kick on every beat a busy bass takes the off-beats; otherwise it lands with the kick.
-    const at = four ? (e < 0.65 ? [0, 6, 8, 14] : [0, 2, 6, 10, 14]) : [0, ...kicks.filter((i) => i > 0)];
-    const free = [6, 10, 14].filter((i) => !at.some((s) => Math.abs(s - i) < 2));
-    if (free.length && r() < 0.3 + e * 0.5) at.push(pick(r, free)); // one note of its own
-    at.sort((a, b) => a - b).forEach((i, k) => hits.push([i, k && r() < 0.35 ? colour : 0, i === 0 ? 0.9 : i % 4 === 0 ? 0.85 : 0.75, hold]));
+function bassRiff(r, fam, e) {
+  const colour = pick(r, BASS_COLOURS), rooted = fam === "journey" ? 0.72 : 0.45 + 0.2 * r();
+  const clipped = 0.15 + 0.5 * r(), hold = fam === "groove" ? 8 : e < 0.4 ? 8 : e < 0.65 ? 5 : 3;
+  const moves = r() < 0.45, roll = pick(r, ROLLS), notes = [];
+  for (let i = 0; i < 32; i++) {
+    let d = r() < rooted ? 0 : pick(r, colour);
+    if (i % 4 === 0 && (d === 6 || d === -1)) d = 0; // a seventh passes by; it doesn't sit on a beat
+    notes.push({ d, g: r() < clipped ? pick(r, [1, 2]) : hold });
   }
-  let at = 44; // stay low and move little: each root goes in the octave nearest the last
-  return [0, 1, 2, 3].map((b) => {
-    const c = progression[b % progression.length], next = progression[(b + 1) % progression.length];
-    let o = 0;
-    for (const k of [-1, 1]) if (bassReach(song.key, c, k, at) < bassReach(song.key, c, o, at)) o = k;
-    at = chordTone(song.key, c, 0, 2 + o);
-    const line = hits.map((h) => h.slice());
-    if (b === 3 && fam !== "ambient") {
-      const away = nearestDegree(0, chordDeg(next) - chordDeg(c)); // the next root, from this one
-      const step = away === 0 ? -3 : away > 0 ? away - 1 : away + 1; // one step short of it, or the fifth below when the chord stays
-      const end = line.at(-1);
-      if (end[0] >= 13) end[1] = step;
-      else line.push([14, step, 0.7, 2]);
+  // A journey's sequence always has a note that moves.
+  const last = 4 + roll.at(-1);
+  if (fam === "journey" && !roll.some((k) => notes[4 + k].d !== 0)) notes[last].d = colour[0];
+  return { colour, notes, moves, roll };
+}
+
+/**
+ * Four bars of bass: the riff's two bars, then the same again with a small
+ * change, and a last step into the next chord. It works with the song's kick,
+ * lands on each chord's root, fills in where the tune rests and keeps out of
+ * its way where it's busy. Ambient pieces hold long notes instead.
+ */
+function bassLine(r, song, progression, kick, tune, e, riff) {
+  const fam = song.family, key = song.key, chord = (b) => progression[b % progression.length];
+  const kicks = kick.flatMap((v, i) => (v >= 0.5 ? [i] : []));
+  const bars = fam === "ambient" ? heldBass(r) : fam === "journey" ? rolledBass(r, riff) : riffBass(r, fam, kicks, e, riff);
+  // Each root goes in the octave nearest the last one, away from where the tune goes when there's a choice.
+  const middle = riff.colour.includes(7) ? 40 : 43, octave = [], roots = [], sung = [];
+  for (let b = 0; b < 4; b++) {
+    const c = chord(b), first = tune ? tune[b].find(Boolean) : null, last = b ? roots[b - 1] : middle;
+    sung.push(first ? chordTone(key, c, first.d, 4 + first.o) : null);
+    let best = 0, least = Infinity;
+    for (const o of [0, -1, 1]) {
+      const m = chordTone(key, c, 0, 2 + o);
+      let cost = Math.abs(m - last) + Math.abs(m - middle) + (m < BASS_LOW || m > BASS_HIGH ? 100 : 0);
+      if (b && sung[b] !== null && sung[b - 1] !== null) {
+        if ((sung[b] - sung[b - 1]) * (m - last) > 0) cost += 4;
+        if (m !== last && (sung[b] - m) % 12 === 0 && (sung[b - 1] - last) % 12 === 0) cost += 6;
+      }
+      if (cost < least) { least = cost; best = o; }
+    }
+    octave.push(best);
+    roots.push(chordTone(key, c, 0, 2 + best));
+  }
+  return bars.map((line, b) => {
+    const c = chord(b), o = octave[b], b2 = (b + 1) % 4;
+    if (fam === "song" || fam === "groove") {
+      const starts = tune ? tune[b].flatMap((n, i) => (n ? [i] : [])) : [];
+      // A busy tune: the bass drops the notes in its second half that the kick doesn't share.
+      if (starts.length > 3) line = line.filter(([s]) => s < 9 || kicks.includes(s) || r() < 0.5);
+      const free = tune ? !starts.some((s) => s >= 8) : b % 2 === 1;
+      const runs = free && r() < (tune ? 0.8 : 0.45);
+      if (b === 3 || runs || (b === 1 && r() < 0.35)) line = stepInto(line, bassWay(chordDeg(chord(b2)) - chordDeg(c) + 7 * (octave[b2] - o)), runs);
+    } else if (fam === "journey" && b === 3) {
+      line.at(-1)[1] = bassWay(chordDeg(chord(b2)) - chordDeg(c) + 7 * (octave[b2] - o))[1];
     }
     const bar = Array(16).fill(null);
-    line.forEach(([s, d, v, hold], i) => { bar[s] = { d, o, v, g: Math.min(hold, (i + 1 < line.length ? line[i + 1][0] : 16) - s) }; });
+    line.forEach(([s, d, v, g], i) => { bar[s] = { d: bassFit(key, c, o, d), o, v, g: Math.min(g, (i + 1 < line.length ? line[i + 1][0] : 16) - s) }; });
     return bar;
   });
 }
 
-/** How far a root in octave 2 + `o` is from the last one and from the middle of the bass's range (far too low costs most). */
-function bassReach(key, c, o, last) {
-  const m = chordTone(key, c, 0, 2 + o);
-  return Math.abs(m - last) + Math.abs(m - 45) + (m < 33 ? 100 : 0);
+const bassHit = (s, d, g) => [s, d, s === 0 ? 0.9 : s % 4 === 0 ? 0.85 : s % 2 === 0 ? 0.78 : 0.72, g];
+
+/** Songs and grooves: the rhythm, with the riff's notes on it. Returns four bars of [step, scale steps from the root, velocity, longest gate]. */
+function riffBass(r, fam, kicks, e, riff) {
+  const choices = BASS_RHYTHMS[fam === "groove" ? "groove" : "song"][fam === "groove" ? (riff.moves ? 1 : 0) : e < 0.4 ? 0 : e < 0.65 ? 1 : 2];
+  let pair = choices[0], best = -1;
+  for (const p of choices) {
+    const all = [...p[0], ...p[1]], score = all.filter((s) => kicks.includes(s)).length / all.length + 0.6 * r();
+    if (score > best) { best = score; pair = p; }
+  }
+  // A note right beside an off-beat kick joins it.
+  const lock = (at) => [...new Set(at.map((s) => (s === 0 || kicks.includes(s) ? s : [s - 1, s + 1].find((k) => k % 4 !== 0 && kicks.includes(k)) ?? s)))].sort((a, b) => a - b);
+  const bar = (at, from) => lock(at).map((s) => {
+    const n = riff.notes[s < 8 ? s : from + s]; // the answer starts like the first bar and ends its own way
+    return bassHit(s, s === 0 ? 0 : n.d, n.g);
+  });
+  const one = bar(pair[0], 0), two = bar(pair[1], 16), three = one.map((h) => h.slice()), four = two.map((h) => h.slice());
+  if (fam === "groove" && !riff.moves) for (const b of [one, two, three, four]) b[0][3] = 8;
+  const change = Math.floor(r() * 4), end = three.at(-1);
+  if (change === 0 && three.length > 2) three.splice(1 + Math.floor(r() * (three.length - 1)), 1);
+  else if (change === 1) end[1] = end[1] === 0 ? pick(r, riff.colour) : 0;
+  else if (change === 2 && end[0] < 13) three.push(bassHit(14, pick(r, riff.colour), 2));
+  return [one, two, three, four];
+}
+
+/** Journeys: a running sequence between the kick's beats. One or two of its notes move, and the second bar moves them differently. */
+function rolledBass(r, riff) {
+  const full = r() < 0.5; // the answer's last beat runs through
+  return [0, 1, 2, 3].map((b) => {
+    const line = [];
+    for (let i = 0; i < 16; i++) {
+      const roll = full && b % 2 === 1 && i >= 12 ? ROLLS[0] : riff.roll;
+      if (!roll.includes(i % 4)) continue;
+      const n = riff.notes[(b % 2 === 1 && i >= 8 ? 16 : 0) + (i % 8)];
+      line.push([i, i < 4 ? 0 : n.d, i % 4 === roll[0] ? 0.85 : 0.7, roll.length === 1 ? 2 : 1]);
+    }
+    return line;
+  });
+}
+
+/** Ambient: one held root a bar; or a second note low in the answer; or a shorter root with silence after it. */
+function heldBass(r) {
+  const kind = r(), at = pick(r, [8, 10, 12]), d = pick(r, [4, 7, -3]);
+  return [0, 1, 2, 3].map((b) => {
+    if (kind < 0.4 || (kind < 0.75 && b % 2 === 0)) return [[0, 0, 0.7, 16]];
+    if (kind < 0.75) return [[0, 0, 0.7, 16], [at, d, 0.6, 16]];
+    return b === 3 ? [[0, 0, 0.7, 10], [12, d, 0.55, 4]] : [[0, 0, 0.7, 12]];
+  });
+}
+
+/** The last two notes on the way to a root `away` scale steps off: [two short of it, one short of it]. */
+function bassWay(away) {
+  if (away > 4) away -= 7;
+  if (away < -4) away += 7;
+  if (away === 0) return [-2, -1];
+  return away > 0 ? [away - 2, away - 1] : [away + 2, away + 1];
+}
+
+/** Ends a bar with a step into the next chord, or with a short run of two. */
+function stepInto(line, way, run) {
+  const from = run ? 12 : 13, kept = line.filter(([s]) => s === 0 || s < from);
+  if (run) kept.push(bassHit(12, way[0], 2));
+  kept.push(bassHit(14, way[1], 2));
+  return kept;
+}
+
+/** A riff note moved into the bass's range: by an octave, or to the fifth where the octave above would be too high. */
+function bassFit(key, c, o, d) {
+  for (const x of d === 7 ? [7, 4] : d > 0 ? [d, d - 7] : [d, d + 7]) {
+    const m = chordTone(key, c, x, 2 + o);
+    if (m >= BASS_LOW && m <= BASS_HIGH) return x;
+  }
+  return 0;
 }
 
 // ---------- lead and pluck

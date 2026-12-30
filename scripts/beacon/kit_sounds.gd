@@ -169,10 +169,44 @@ static func kit_params(instrument: String, base: Dictionary, tune: Dictionary, b
 	return out
 
 
+## How busy a line each bass family suits, from 0 (a held note a bar) to 1 (six
+## notes a bar or more); SynthKit's own six each have their own place (as
+## kitsounds.js BASS_PACE).
+const BASS_PACE := {
+	"Pluck": 0.9, "Rubber": 0.9, "Octave": 0.9, "Engine": 0.9, "Reed": 0.9, "Sub": 0.5, "Felt": 0.5, "Warmth": 0.5, "Tar": 0.5, "Dub": 0.2, "Breath": 0.2, "Swell": 0.2,
+	"Riptide Pluck": 0.9, "Acid Tide": 0.9, "Deep Current": 0.6, "Sub Floor": 0.5, "Hollow Reed": 0.4, "Wobble Deep": 0.2,
+}
+
+
+## How well a bass sound suits a song's bass line: 3 at best, never less than 0.5.
+static func _bass_suits(song: Dictionary, family: String, preset: String) -> float:
+	var bass: Dictionary = song.tracks.bass
+	var bars: Array = bass.pattern + (bass.patternB if bass.get("patternB") != null else [])
+	var n := 0
+	for b in bars:
+		n += b.filter(func(x): return x != null).size()
+	var pace := minf(1.0, float(n) / bars.size() / 6.0)
+	return 0.5 + 2.5 * maxf(0.0, 1.0 - absf(pace - float(BASS_PACE.get(preset, BASS_PACE.get(family, 0.5)))) / 0.5)
+
+
+## Which of `weights` a roll of 0..1 lands on.
+static func _weighted(roll: float, weights: Array) -> int:
+	var total := 0.0
+	for w in weights:
+		total += w
+	var x := roll * total
+	var i := 0
+	while i < weights.size() - 1 and x >= weights[i]:
+		x -= weights[i]
+		i += 1
+	return i
+
+
 ## Chooses a SynthKit sound for each part (as kitsounds.js chooseKits), from
 ## the generator `g` seeded with seed + "|kit", so the notes don't change:
 ## first a family that suits the song's energy (weighted by the square root of
-## its size), then one of its presets that suits it.
+## its size), then one of its presets that suits it. The bass leans towards
+## sounds that suit its line.
 static func choose_kits(g: SongGen, song: Dictionary) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
@@ -186,18 +220,18 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 				fams.append({"family": f.family, "sounds": fits})
 		if fams.is_empty():
 			fams = KIT_FAMILIES[role]
+		var suits := []
 		var weights := []
-		var total := 0.0
 		for f in fams:
-			weights.append(sqrt(float(f.sounds.size())))
-		for w in weights:
-			total += w
-		var x := g.r() * total
-		var fi := 0
-		while fi < fams.size() - 1 and x >= weights[fi]:
-			x -= weights[fi]
-			fi += 1
-		var preset: String = g.pick(fams[fi].sounds)[0]
+			var fit := []
+			var sum := 0.0
+			for x in f.sounds:
+				fit.append(_bass_suits(song, f.family, x[0]) if role == "bass" else 1.0)
+				sum += fit[-1]
+			suits.append(fit)
+			weights.append(sqrt(float(f.sounds.size())) * sum / f.sounds.size())
+		var fi := _weighted(g.r(), weights)
+		var preset: String = fams[fi].sounds[_weighted(g.r(), suits[fi])][0]
 		var tune := {}
 		for k in TUNES:
 			tune[k] = SongGen.rnd(g.rng_range(-TUNE_MAX, TUNE_MAX), 2)

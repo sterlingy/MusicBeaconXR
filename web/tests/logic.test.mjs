@@ -556,7 +556,7 @@ test("bass notes fold into a real bass range (E1-G3)", () => {
 
 test("generator v2: families, borrowed chords, and each family's shape", () => {
   const seen = {};
-  let borrowed = 0;
+  let borrowed = 0, held = 0;
   for (let i = 0; i < 400; i++) {
     const s = generateSong("v2:" + i);
     seen[s.family] = (seen[s.family] || 0) + 1;
@@ -575,10 +575,11 @@ test("generator v2: families, borrowed chords, and each family's shape", () => {
     }
     if (s.family === "groove") {
       assert.ok(on("drums") && on("bass"), "a groove keeps its beat and bass");
-      assert.ok(s.tracks.bass.pattern[0][0].g >= 6, "sub-bass holds");
+      if (s.tracks.bass.pattern[0][0].g >= 6) held++;
     }
   }
   for (const f of ["song", "journey", "ambient", "groove"]) assert.ok(seen[f] > 30, `${f}: ${seen[f]}`);
+  assert.ok(held > seen.groove * 0.35 && held < seen.groove * 0.8, `some grooves open on a held bass note and some move: ${held} of ${seen.groove}`);
   assert.ok(borrowed > 40, `borrowed-chord verses: ${borrowed}`);
 });
 

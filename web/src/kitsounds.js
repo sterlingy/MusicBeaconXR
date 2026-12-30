@@ -106,12 +106,37 @@ export const KIT_READS = {
 };
 
 /**
+ * How busy a line each bass family suits, from 0 (a held note a bar) to 1 (six
+ * notes a bar or more): short, quick sounds take busy riffs, thick ones slower
+ * lines, and ones that swell or ring the sparse ones. SynthKit's own six vary,
+ * so each has its own place. Judged from how the sounds are built.
+ */
+const BASS_PACE = {
+  Pluck: 0.9, Rubber: 0.9, Octave: 0.9, Engine: 0.9, Reed: 0.9, Sub: 0.5, Felt: 0.5, Warmth: 0.5, Tar: 0.5, Dub: 0.2, Breath: 0.2, Swell: 0.2,
+  "Riptide Pluck": 0.9, "Acid Tide": 0.9, "Deep Current": 0.6, "Sub Floor": 0.5, "Hollow Reed": 0.4, "Wobble Deep": 0.2,
+};
+
+/** How well a bass sound suits a song's bass line: 3 at best, never less than 0.5, so any sound can still turn up. */
+function bassSuits(song, family, preset) {
+  const { pattern, patternB } = song.tracks.bass, bars = [...pattern, ...(patternB || [])];
+  const pace = Math.min(1, bars.reduce((n, b) => n + b.filter(Boolean).length, 0) / bars.length / 6);
+  return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - (BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5)) / 0.5);
+}
+
+/** Which of `weights` a roll of 0..1 lands on. */
+function weighted(roll, weights) {
+  let x = roll * weights.reduce((a, b) => a + b, 0), i = 0;
+  while (i < weights.length - 1 && x >= weights[i]) x -= weights[i++];
+  return i;
+}
+
+/**
  * Chooses a SynthKit sound for each part with its own random stream (`r`), so
  * a song's notes are the same with or without kits: first a family of sounds
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
- * presets that suits it. Ambient songs keep their hats dark, as the generator
- * always has.
+ * presets that suits it. The bass leans towards sounds that suit its line.
+ * Ambient songs keep their hats dark, as the generator always has.
  */
 export function chooseKits(r, song, pick, range) {
   const e = Number(song.energy ?? 0.5);
@@ -123,10 +148,9 @@ export function chooseKits(r, song, pick, range) {
   for (const role of KIT_PARTS) {
     let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
     if (!fams.length) fams = KIT_FAMILIES[role];
-    const weights = fams.map((f) => Math.sqrt(f.sounds.length));
-    let x = r() * weights.reduce((a, b) => a + b, 0), fi = 0;
-    while (fi < fams.length - 1 && x >= weights[fi]) x -= weights[fi++];
-    const [preset] = pick(r, fams[fi].sounds);
+    const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : 1)));
+    const fi = weighted(r(), fams.map((f, i) => Math.sqrt(f.sounds.length) * suits[i].reduce((a, b) => a + b, 0) / f.sounds.length));
+    const [preset] = fams[fi].sounds[weighted(r(), suits[fi])];
     const kit = { preset, tune: tune() };
     if (role === "drums" && song.family === "ambient") kit.tune.bright = Math.min(kit.tune.bright, -0.3);
     if (role === "pad") song.pad = { ...(song.pad || {}), kit };
