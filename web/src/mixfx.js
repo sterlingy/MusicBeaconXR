@@ -36,7 +36,7 @@ export const FAMILY_FX = {
  * have a space of their own already, the recorded instruments don't, and the
  * bass stays dry so the low end stays clear.
  */
-export const REVERB_SEND = { synth: 0, sampled: 0, drums: 0, bass: 0 };
+export const REVERB_SEND = { synth: 0.25, sampled: 0.6, drums: 0.35, bass: 0 };
 export const ECHO_SEND = { synth: 0, sampled: 0, drums: 0, bass: 0 };
 /** The pad has no track of its own in a song, so its sends are here. */
 export const PAD_SEND = { "reverb.send": 0.4, "delay.send": 0 };
