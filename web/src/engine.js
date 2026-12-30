@@ -375,7 +375,7 @@ export class BeaconEngine {
       const a = this.mix.roles[role].automation;
       if (a && (a["reverb.send"] || a["delay.send"] || a["chorus.mix"] || a["master.drive"] || a.drive)) this.inst[role].applyChannel(t, 0.03);
     }
-    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s) : []) {
+    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s, this.inst.bass.sound ?? "") : []) {
       const inst = this.inst[ev.role];
       // A swung note starts late but ends where it's written, so it can't cut off the same note played next.
       const late = ev.late || 0, at = t + late * stepDur, dur = (ev.gate * 0.95 - late) * stepDur;
@@ -384,7 +384,7 @@ export class BeaconEngine {
         if (ev.voice === "kick") this.inst.fx?.kick(ev.vel, at);
       }
       else if (ev.role === "keys") inst.chord(ev.notes, at, dur, ev.vel);
-      else inst.note(ev.notes[0], at, dur, ev.vel);
+      else inst.note(ev.notes[0], at, dur, ev.vel, ev.trim);
       this.recent.push({ ...ev, time: at });
     }
     if (this.recent.length > 200) this.recent.splice(0, this.recent.length - 200);

@@ -73,6 +73,7 @@ var _presets := {} # instrument -> {preset name: preset}
 ## the program the blend wants has loaded.
 var samples: SampleBank = null
 var sample_rigs := {} # role -> InstrumentRig (Sampler)
+var _bass_trim := 0.0 # dB that keeps a bass line moved up an octave as loud (BeaconMixer.step_events)
 var _sample_live := {} # role -> program id loaded in that rig
 var _sample_want := {} # role -> program id the blend wants ("" = synth)
 var _sample_level := {} # role -> dB matching the program to the synth (program.json level)
@@ -320,7 +321,7 @@ func _process(delta: float) -> void:
 		var want := float(mix[role].gain) if Transport.running and audible(role) else 0.0
 		_gain[role] = lerpf(_gain[role], want, minf(1.0, delta * 6.0))
 		var db := linear_to_db(maxf(_gain[role], 0.0001)) + KIT_GAIN_DB
-		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")))
+		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")) + (_bass_trim if role == "bass" else 0.0))
 		if sample_rigs.has(role):
 			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)))
 		# A Prism part faded out of the blend (or played by its Sampler) sleeps: no voices, no CPU.
@@ -600,7 +601,10 @@ func _play_step(index: int, beat: float) -> void:
 			Transport.set_tempo(Transport.bpm + (target - Transport.bpm) * 0.35)
 	if step == 0:
 		_play_pad(bar, beat)
-	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step):
+	var bass: String = BeaconMixer.BASS_SAMPLED if _use_sampler.get("bass", false) else str(kit_loaded.get("bass", ""))
+	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, bass):
+		if ev.role == "bass":
+			_bass_trim = float(ev.get("trim", 0.0))
 		var synth: JamSynth = _synth_for(ev.role)
 		# A swung note starts late but ends where it's written, so it can't cut off the same note played next.
 		var on := Transport.frame_for(synth, beat + float(ev.get("late", 0.0)) * 0.25)

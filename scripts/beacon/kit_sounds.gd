@@ -121,6 +121,13 @@ const KIT_READS := {
 }
 
 
+## How low a bass sound plays: [octaves under the written note, dB when it's moved one
+## octave up, dB for two] (web/tools/measure_bass.mjs; "" = the base sound).
+static func bass_depth(preset: String) -> Array:
+	var by: Dictionary = CATALOG.get("bassDepth", {})
+	return by.get(preset, by.get("", [0, 0, 0]))
+
+
 static func trim(preset: String) -> float:
 	return float(KIT_TRIM.get(preset, 0.0))
 

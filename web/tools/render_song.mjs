@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { blend, stepEvents, Harmony } from "../src/mixer.js";
+import { blend, stepEvents, Harmony, BASS_SAMPLED } from "../src/mixer.js";
 import { songPosition, totalBars } from "../src/form.js";
 import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
 import { BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
@@ -34,10 +34,13 @@ export function presetFor(inst, name) {
 }
 
 const programs = new Map();
+function programOf(id) {
+  if (!programs.has(id)) programs.set(id, existsSync(new URL(`${id}/program.json`, SAMPLES)) ? json(new URL(`${id}/program.json`, SAMPLES)) : null);
+  return programs.get(id);
+}
 /** A Sampler with a program loaded, and the level that matches it to its synth (null without the pack). */
 function sampler(id) {
-  if (!programs.has(id)) programs.set(id, existsSync(new URL(`${id}/program.json`, SAMPLES)) ? json(new URL(`${id}/program.json`, SAMPLES)) : null);
-  const prog = programs.get(id);
+  const prog = programOf(id);
   if (!prog) return null;
   const s = new SynthKitCore(wasm, SR, { log: () => {}, isolated: true });
   s.setInstrument("Sampler");
@@ -60,6 +63,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   t0 += fromBar;
   const ev = {}, gains = {}, brights = {}, kicks = [];
   let held = null;
+  const b = song.tracks.bass, bass = samples && b?.sample && programOf(b.sample) ? BASS_SAMPLED : b?.kit?.preset || "";
   const push = (role, ...e) => { (ev[role] ||= []).push(e); };
   for (let bar = 0; bar < bars; bar++) {
     const pos = songPosition(song, (t0 + bar) * spb + spb / 2), active = [{ id, w: 1, song, pos }], mix = blend(active);
@@ -74,11 +78,11 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       for (const n of c) push("pad", at, 1, n, 0.7);
       held = c;
     }
-    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) {
+    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s, bass)) {
       const f0 = (bar * 16 + s) * step, f = f0 + Math.round((e.late || 0) * step), drum = e.role === "drums";
       if (drum && e.voice === "kick") kicks.push({ frame: f, vel: e.vel });
       for (const n of drum ? [DRUM_NOTE[e.voice]] : e.notes) {
-        push(e.role, f, 1, n, e.vel);
+        push(e.role, f, 1, n, e.vel, 10 ** ((e.trim || 0) / 20));
         push(e.role, Math.min(total - 1, Math.round(drum ? f + 0.1 * SR : f0 + e.gate * step * 0.95)), 0, n);
       }
     }
@@ -106,7 +110,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     level *= 10 ** (KIT_GAIN_DB / 20);
     q.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const L = new Float32Array(total), R = new Float32Array(total);
-    let qi = 0, lastBar = -1, g = gains[role][0];
+    let qi = 0, lastBar = -1, g = gains[role][0], trim = q.find((e) => e[1])?.[4] ?? 1, trimTo = trim;
     for (let f = 0; f < total; f += 256) {
       const n = Math.min(256, total - f), bar = Math.floor(f / (16 * step));
       if (bar !== lastBar) {
@@ -115,11 +119,12 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       }
       while (qi < q.length && q[qi][0] < f + n) {
         const e = q[qi++];
+        if (e[1]) trimTo = e[4] ?? 1;
         if (e[1]) s.noteOn(e[2], e[3], s.framePosition + e[0] - f); else s.noteOff(e[2], s.framePosition + e[0] - f);
       }
       const [l, r] = s.render(n);
       g += (gains[role][bar] - g) * (1 - Math.exp(-256 / SR / 0.25));
-      for (let i = 0; i < n; i++) { L[f + i] = l[i] * g * level; R[f + i] = r[i] * g * level; }
+      for (let i = 0; i < n; i++) { trim += (trimTo - trim) * 0.007; L[f + i] = l[i] * g * level * trim; R[f + i] = r[i] * g * level * trim; }
     }
     s.destroy();
     parts[role] = { l: L, r: R, sampled: smp ? track.sample : null };

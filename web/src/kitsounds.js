@@ -13,7 +13,7 @@
 // one stays under the parts' "never shrill" limits (web/tests/kit.test.mjs),
 // and the tune can darken a part more than it can brighten it.
 
-import { KIT_CATALOG } from "./kitcatalog.js";
+import { KIT_CATALOG, BASS_DEPTH } from "./kitcatalog.js";
 
 /** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -53,6 +53,9 @@ export const KIT_TRIM = Object.fromEntries(KIT_PARTS.flatMap((p) => KIT_CATALOG[
 export function kitTrim(preset) {
   return KIT_TRIM[preset] ?? 0;
 }
+
+/** How low a bass sound plays: [octaves under the written note, dB when it's moved one octave up, dB for two] (web/tools/measure_bass.mjs). */
+export const bassDepth = (preset) => BASS_DEPTH[preset] ?? BASS_DEPTH[""];
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r4 = (v) => Math.round(v * 10000) / 10000;

@@ -23,8 +23,8 @@ func _init() -> void:
 				failures += 1
 				printerr("FAIL: blend %d bar %d: pad %s, website %s" % [k, bar, harmony.chord_voices(bar, 3, 4), c.pad[bar]])
 			for step in 16:
-				for e in BeaconMixer.step_events(active, mix, harmony, bar, step):
-					got.append([bar, step, e.role, e.id, e.get("voice", ""), e.notes, e.vel, e.gate, e.get("late", 0.0)])
+				for e in BeaconMixer.step_events(active, mix, harmony, bar, step, c.bass):
+					got.append([bar, step, e.role, e.id, e.get("voice", ""), e.notes, e.vel, e.gate, e.get("late", 0.0), e.get("lift", 0), e.get("trim", 0.0)])
 		count += got.size()
 		if got.size() != c.notes.size():
 			failures += 1

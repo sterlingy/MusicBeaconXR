@@ -5,7 +5,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { kitParams, KIT_READS, TUNE_MAX } from "../src/kitsounds.js";
-import { DRUM_NOTE } from "../src/kit/kitplayer.js";
+import { DRUM_NOTE, BASE_PRESET } from "../src/kit/kitplayer.js";
+import { toSynth } from "../src/kit/parammap.js";
+import { generateSong } from "../src/song.js";
+import { kWeight } from "./render_song.mjs";
 
 export const root = new URL("../../", import.meta.url);
 export const path = (rel) => fileURLToPath(new URL(rel, root));
@@ -227,15 +230,99 @@ export function fingerprint(instrument, preset, part) {
 }
 export const distance = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length) * 10;
 
+// ---------------------------------------------------------------- how low a bass sounds
+
+/** A tone this far under a sound's loudest one (dB) is still part of what's heard as its pitch and its pulse. */
+const HEARD = -10;
+const mono = ([L, R]) => L.map((v, i) => (v + R[i]) * 0.5);
+const noteHz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+/** How strong the tones two and one octaves under the note are, against the loudest tone: the average over three notes, as power. */
+function under(make) {
+  const sums = [0, 0], notes = [33, 43, 52], DOWN = 8, sr = SR / DOWN;
+  for (const n of notes) {
+    const s = make(), x = mono(play(s, [[0, n, 0.85, SR]], SR)).slice(SR * 0.05);
+    s.destroy();
+    const y = Float64Array.from({ length: Math.floor(x.length / DOWN) }, (_, i) => { let a = 0; for (let k = 0; k < DOWN; k++) a += x[i * DOWN + k]; return a; });
+    const power = [0.25, 0.5, 1, 1.5, 2, 3, 4].map((k) => {
+      let best = 0;
+      for (let c = -3; c <= 3; c++) { // a detuned oscillator sits a few cents off
+        const w = (2 * Math.PI * noteHz(n) * k * 2 ** ((c * 7) / 1200)) / sr;
+        let a = 0, b = 0;
+        for (let i = 0; i < y.length; i++) { const h = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / y.length); a += h * y[i] * Math.cos(w * i); b += h * y[i] * Math.sin(w * i); }
+        best = Math.max(best, a * a + b * b);
+      }
+      return best;
+    });
+    const top = Math.max(...power, 1e-12);
+    sums[0] += power[0] / top / notes.length;
+    sums[1] += power[1] / top / notes.length;
+  }
+  return sums;
+}
+
+/** Loudness (K-weighted, dB) of a low riff of short and longer notes, `up` octaves higher. */
+function riffLoudness(make, up) {
+  const ons = [33, 40, 36, 45, 38, 43, 33, 40].map((n, i) => [i * 12000, n + 12 * up, 0.8, i * 12000 + (i % 3 === 2 ? 11000 : 6000)]);
+  const s = make(), x = kWeight(Float32Array.from(mono(play(s, ons, 8 * 12000))));
+  s.destroy();
+  return 10 * Math.log10(Math.max(x.reduce((a, v) => a + v * v, 0) / x.length, 1e-15));
+}
+
+/**
+ * What the players need to keep a bass sound from playing too low (mixer.js
+ * lineLift): [how many octaves under the written note its lowest strong tone
+ * is, the level change in dB that keeps it as loud one octave up, and two].
+ */
+export function bassDepth(makers) {
+  const low = [0, 0], trims = [0, 0];
+  for (const make of makers) {
+    under(make).forEach((v, i) => { low[i] = Math.max(low[i], v); });
+    const at = riffLoudness(make, 0);
+    [1, 2].forEach((up, i) => { trims[i] += (at - riffLoudness(make, up)) / makers.length; });
+  }
+  const heard = 10 ** (HEARD / 10), down = low[0] > heard ? 2 : low[1] > heard ? 1 : 0;
+  return [down, ...trims.map((v) => Math.round(v * 10) / 10)];
+}
+
+/** bassDepth() for every bass sound in the lists, and for "": the base sound with the settings of songs that chose none. */
+export function bassDepths({ presets, catalog }) {
+  const out = {};
+  for (const [name, , , , where, on] of catalog.bass) {
+    const inst = on || INSTRUMENT_OF.bass, preset = where === "beacon" ? presets[inst].find((p) => p.name === name) : factory(inst, name);
+    out[name] = bassDepth([() => synth(inst, preset)]);
+  }
+  const base = factory(INSTRUMENT_OF.bass, BASE_PRESET.bass);
+  out[""] = bassDepth([0, 1, 2, 3, 4, 5].map((k) => {
+    const params = toSynth("bass", generateSong(`base bass:${k}`).tracks.bass.params);
+    return () => { const s = synth(INSTRUMENT_OF.bass, base); for (const [id, v] of Object.entries(params)) s.setParam(id, v); return s; };
+  }));
+  return out;
+}
+
 // ---------------------------------------------------------------- the lists
 
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 const json = (rel) => JSON.parse(readFileSync(path(rel), "utf-8"));
-/** The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...]}}. */
+/**
+ * The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...], bassDepth}}.
+ * writeLists() measures bassDepth again, so a new or changed bass sound always has one.
+ */
 export const readLists = () => ({ presets: json("data/beacon_presets.json").presets, catalog: json("data/kit_catalog.json") });
-export function writeLists({ presets, catalog }) {
+export function writeLists({ presets, catalog: lists }) {
+  const catalog = { ...Object.fromEntries(PARTS.map((p) => [p, lists[p]])), bassDepth: bassDepths({ presets, catalog: lists }) };
   writeFileSync(path("data/beacon_presets.json"), JSON.stringify({ format: 1, about: "SynthKit presets designed for beacon music (web/tools/design_presets.mjs)", presets }));
   writeFileSync(path("data/kit_catalog.json"), JSON.stringify(catalog, null, 1));
-  writeFileSync(path("web/src/kitcatalog.js"), `// What songs choose their SynthKit sounds from, per part: [preset name, family,\n// energy it suits, level trim dB, where it lives ("factory": SynthKit's own\n// presets; "beacon": data/beacon_presets.json), and for sounds added later the\n// synth that plays it and the date it was added]. Written by\n// web/tools/design_presets.mjs and design_new_sounds.mjs, with the app's copy\n// in data/kit_catalog.json.\nexport const KIT_CATALOG = ${JSON.stringify(catalog, null, 1)};\n`);
+  writeFileSync(path("web/src/kitcatalog.js"), `// What songs choose their SynthKit sounds from, per part: [preset name, family,\n// energy it suits, level trim dB, where it lives ("factory": SynthKit's own\n// presets; "beacon": data/beacon_presets.json), and for sounds added later the\n// synth that plays it and the date it was added]. Written by\n// web/tools/design_presets.mjs and design_new_sounds.mjs, with the app's copy\n// in data/kit_catalog.json.\nexport const KIT_CATALOG = ${JSON.stringify(Object.fromEntries(PARTS.map((p) => [p, catalog[p]])), null, 1)};
+
+/**
+ * How low each bass sound plays ("" = the base sound): [octaves under the
+ * written note, dB to add when it's moved one octave up, dB for two]. Measured
+ * by preset_lab.mjs bassDepth() each time the lists are written.
+ */
+export const BASS_DEPTH = {
+${Object.entries(catalog.bassDepth).map(([n, d]) => ` ${JSON.stringify(n)}: ${JSON.stringify(d).replaceAll(",", ", ")},`).join("\n")}
+};
+`);
   console.log("wrote data/beacon_presets.json, data/kit_catalog.json, web/src/kitcatalog.js");
 }

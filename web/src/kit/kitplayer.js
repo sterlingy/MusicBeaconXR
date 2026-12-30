@@ -12,7 +12,7 @@ import { Channel } from "../synths.js";
 import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
 import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
-import { chooseKit } from "../mixer.js";
+import { chooseKit, BASS_SAMPLED } from "../mixer.js";
 import { FX_PARTS, QUALITY } from "../mixfx.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -73,6 +73,7 @@ export class KitPart {
     this.kitName = ""; // the SynthKit preset loaded ("" = the base preset, played through parammap)
     this.kitBase = {}; // the loaded preset's values kitParams moves
     this.kitTune = null;
+    this.trim = 0; // dB for a line moved up an octave (note())
     this.kitBright = 1;
     this.loading = null;
     this.loads = Promise.resolve(); // preset loads run one at a time: a load can change the synth's instrument
@@ -128,10 +129,15 @@ export class KitPart {
     this.kitName = want.preset;
     this.kitTune = want.tune;
     this.applied = {};
+    this.trim = 0; // the next note brings the new sound's own
     level.cancelScheduledValues(now());
-    level.setTargetAtTime(this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20), now(), 0.005);
+    level.setTargetAtTime(this._gain(), now(), 0.005);
     this.loading = null;
   }
+  /** The synth's level: the part's, its preset's trim, and the trim of a line moved up an octave. */
+  _gain() { return this.gain * Math.pow(10, ((this.kitName ? kitTrim(this.kitName) : 0) + this.trim) / 20); }
+  /** The sound notes play on right now, as stepEvents' `bass` takes it. */
+  get sound() { return this.useSampler ? BASS_SAMPLED : this.kitName; }
   /** The sampled instrument the blend wants for this part (null = the synth). */
   setSample(id) {
     if (!this.sampler) return;
@@ -162,7 +168,11 @@ export class KitPart {
     s.noteOff(n, t + 0.1);
   }
   chord(notes, t, dur, vel) { for (const n of notes) this.note(n, t, dur, vel); }
-  note(n, t, dur, vel) {
+  note(n, t, dur, vel, trim = 0) {
+    if (!this.useSampler && trim !== this.trim && this.loading === null) {
+      this.trim = trim;
+      this.channel.input.gain.setTargetAtTime(this._gain(), t, 0.003);
+    }
     const s = this.target;
     s.noteOn(n, vel, t);
     s.noteOff(n, t + dur);
