@@ -3,7 +3,7 @@
 // play it, renders that part alone, and takes away the song's own level and how
 // busy its notes are. Writes web/src/soundlevels.js: {part: {sound: [loudness (LUFS)
 // and usual peak (dB) at level 1]}}; "" is the part's typical sound, for one not listed.
-//   node web/tools/measure_sounds.mjs        (a few minutes; needs the web sample pack)
+//   node web/tools/measure_sounds.mjs        (about 15 minutes; needs the web sample pack)
 // Run it after adding or changing sounds or samples, then export_songs.mjs.
 import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -11,7 +11,7 @@ import { SR, renderStems, loudness, median, inParallel, isWorker, work } from ".
 import { generateSong } from "../src/song.js";
 import { density, padLevel, DENSITY } from "../src/songmix.js";
 
-const SEEDS = 6000, WANT = 5; // songs per sound
+const SEEDS = 9000, WANT = 8, WANT_RECORDED = 30; // songs per sound; a recorded one plays in many songs
 const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 const trackOf = (song, role) => (role === "pad" ? song.pad : song.tracks[role]);
 
@@ -44,14 +44,14 @@ else {
       if (role === "pad" && !song.form.some((f) => (f.pad ?? 1) > 0)) continue;
       for (const sampled of t.sample ? [true, false] : [false]) {
         const sound = sampled ? `sample:${t.sample}` : t.kit.preset, key = `${role}/${sound}`;
-        if ((count[key] || 0) >= WANT) continue;
+        if ((count[key] || 0) >= (sampled ? WANT_RECORDED : WANT)) continue;
         count[key] = (count[key] || 0) + 1;
         jobs.push({ seed, role, sampled, sound });
       }
     }
   }
   console.log(`${Object.keys(count).length} sounds, ${jobs.length} parts to play`);
-  const got = await inParallel(new URL(import.meta.url), jobs, {}, Math.max(1, Math.min(22, availableParallelism() - 6))), out = {};
+  const got = await inParallel(new URL(import.meta.url), jobs, {}, Math.max(1, Math.min(26, availableParallelism() - 6))), out = {};
   const r1 = (v) => Math.round(v * 10) / 10;
   for (const role of PARTS) {
     const by = {};

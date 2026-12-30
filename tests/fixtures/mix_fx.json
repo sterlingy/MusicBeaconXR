@@ -12,7 +12,7 @@
       "fx": {
        "front": "lead",
        "bass": "normal",
-       "out": 0.1,
+       "out": 0,
        "duck": 0,
        "reverb": {
         "time": 2.35,
@@ -27,34 +27,34 @@
        },
        "parts": {
         "drums": {
-         "trim": 8.2,
-         "sampled": -5.8,
-         "peak": 4,
-         "sampledPeak": 11.8
+         "trim": 7.6,
+         "sampled": -4.5,
+         "peak": 3.6,
+         "sampledPeak": 11.9
         },
         "bass": {
-         "trim": 0.8,
-         "sampled": -4,
-         "peak": -5.2,
-         "sampledPeak": 6.6
+         "trim": 0.6,
+         "sampled": -3.9,
+         "peak": -4.8,
+         "sampledPeak": 6.8
         },
         "keys": {
-         "trim": -4.2
+         "trim": -4.6
         },
         "lead": {
-         "trim": 3.7,
-         "sampled": -4.9
+         "trim": 4,
+         "sampled": -5
         },
         "pluck": {
-         "trim": 2.5,
+         "trim": 2.2,
          "sampled": 0
         },
         "texture": {
-         "trim": 3.1
+         "trim": 3.6
         },
         "pad": {
          "trim": -3.3,
-         "sampled": -2
+         "sampled": -2.1
         }
        },
        "drums": {
@@ -184,7 +184,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.16707572587997613,
+     "gain": 0.15592413973626687,
      "params": {
       "kick.tune": 40,
       "kick.punch": 0.33,
@@ -200,10 +200,10 @@
       "reverb.send": 0.47,
       "delay.send": 0.31
      },
-     "sampledTrim": -5.8
+     "sampledTrim": -4.5
     },
     "bass": {
-     "gain": 0.2554794197013621,
+     "gain": 0.2496639981203623,
      "params": {
       "osc.wave": "sine",
       "osc.detune": 1.5,
@@ -221,10 +221,10 @@
       "reverb.send": 0.14,
       "delay.send": 0.04
      },
-     "sampledTrim": -4
+     "sampledTrim": -3.9
     },
     "keys": {
-     "gain": 0.19854359059939725,
+     "gain": 0.18960765702449967,
      "params": {
       "osc.wave": "triangle",
       "osc2.wave": "sine",
@@ -246,7 +246,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5588469235139409,
+     "gain": 0.5784860152483065,
      "params": {
       "osc.wave": "triangle",
       "osc2.wave": "sine",
@@ -264,10 +264,10 @@
       "delay.send": 0.6,
       "reverb.send": 0.57
      },
-     "sampledTrim": -4.9
+     "sampledTrim": -5
     },
     "pluck": {
-     "gain": 0.7867776449763612,
+     "gain": 0.7600672354989491,
      "params": {
       "model": "bell",
       "brightness": 0.99,
@@ -281,7 +281,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.11716930459791045,
+     "gain": 0.12411202237176908,
      "params": {
       "car.wave": "sine",
       "ratio": 2,
@@ -307,7 +307,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 8.1,
+    "out.gain": 8,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -328,7 +328,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -17.54173286714289,
+    "part0.comp_threshold": -18.541732867142887,
     "part0.comp_ratio": 2,
     "part0.comp_attack": 25,
     "part0.comp_release": 120,
@@ -345,7 +345,7 @@
     "part1.comp_release": 120,
     "part1.comp_makeup": 0,
     "part1.comp_mix": 1,
-    "part1.drive": 0.5128337224699758,
+    "part1.drive": 0.5011602017589825,
     "part2.reverb": 0.18445,
     "part2.echo": 0,
     "part2.duck": 1,
@@ -390,18 +390,18 @@
        },
        "parts": {
         "drums": {
-         "trim": 0.5,
-         "peak": 5
+         "trim": 0.4,
+         "peak": 5.1
         },
         "bass": {
-         "trim": 4.4,
-         "peak": -1
+         "trim": 4.6,
+         "peak": -1.2
         },
         "keys": {
-         "trim": -4.1
+         "trim": -4.9
         },
         "lead": {
-         "trim": 1.9
+         "trim": 1.8
         },
         "pad": {
          "trim": -2.7
@@ -534,7 +534,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.13876223799822485,
+     "gain": 0.13717383979466785,
      "params": {
       "kick.tune": 55.000000000000014,
       "kick.punch": 0.18,
@@ -553,7 +553,7 @@
      "sampledTrim": 0
     },
     "bass": {
-     "gain": 0.2954064695238858,
+     "gain": 0.30228737013819046,
      "params": {
       "osc.wave": "triangle",
       "osc.detune": 18.999999999999996,
@@ -574,7 +574,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16217105722542902,
+     "gain": 0.14790176201939875,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "triangle",
@@ -596,7 +596,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5786992944736941,
+     "gain": 0.5720749784277575,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -689,13 +689,13 @@
     "part1.echo": 0,
     "part1.duck": 0,
     "part1.comp": 1,
-    "part1.comp_threshold": -21.591599953822122,
+    "part1.comp_threshold": -21.59159995382212,
     "part1.comp_ratio": 4,
     "part1.comp_attack": 8,
     "part1.comp_release": 200,
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.78,
-    "part1.drive": 0.22219580932826374,
+    "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
     "part2.echo": 0,
     "part2.duck": 1,
@@ -725,7 +725,7 @@
       "fx": {
        "front": "pluck",
        "bass": "normal",
-       "out": 0.9,
+       "out": 0.8,
        "duck": 2.2,
        "reverb": {
         "time": 2.75,
@@ -740,7 +740,7 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.9,
+         "trim": 1.8,
          "peak": 3.4
         },
         "bass": {
@@ -748,14 +748,14 @@
          "peak": 0.6
         },
         "pluck": {
-         "trim": 0.2
+         "trim": -0.3
         },
         "texture": {
-         "trim": 0
+         "trim": 0.2
         },
         "pad": {
-         "trim": 3,
-         "sampled": 0
+         "trim": 2.9,
+         "sampled": 0.3
         }
        },
        "drums": {
@@ -885,7 +885,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.1742320456479939,
+     "gain": 0.17223762791373345,
      "params": {
       "kick.tune": 88.00000000000003,
       "kick.punch": 0.93,
@@ -968,7 +968,7 @@
      "sampledTrim": 0
     },
     "pluck": {
-     "gain": 0.5014135662175695,
+     "gain": 0.4733649307050085,
      "params": {
       "model": "steel",
       "brightness": 0.87,
@@ -982,7 +982,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.143,
+     "gain": 0.14633089789614784,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 2.5,
@@ -1008,7 +1008,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 8.9,
+    "out.gain": 8.8,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -1029,7 +1029,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -29.77743928643524,
+    "part0.comp_threshold": -29.877439286435237,
     "part0.comp_ratio": 6,
     "part0.comp_attack": 3,
     "part0.comp_release": 120,
@@ -1091,15 +1091,15 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.2,
-         "peak": 5.7
+         "trim": 1.8,
+         "peak": 5.4
         },
         "keys": {
-         "trim": -4.4,
-         "sampled": 4
+         "trim": -4.5,
+         "sampled": 6
         },
         "lead": {
-         "trim": 3.3
+         "trim": 3.1
         },
         "texture": {
          "trim": -0.6
@@ -1227,7 +1227,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.06200029556083167,
+     "gain": 0.06643451362386861,
      "params": {
       "kick.tune": 66.99999999999997,
       "kick.punch": 0.95,
@@ -1267,7 +1267,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16992180327296885,
+     "gain": 0.16797672447518094,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "square",
@@ -1286,10 +1286,10 @@
       "voicing": 4,
       "octave": 4
      },
-     "sampledTrim": 4
+     "sampledTrim": 6
     },
     "lead": {
-     "gain": 0.502988948013111,
+     "gain": 0.49153952172781934,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "square",
@@ -1433,18 +1433,18 @@
        },
        "parts": {
         "drums": {
-         "trim": 0.5,
-         "peak": 5
+         "trim": 0.4,
+         "peak": 5.1
         },
         "bass": {
-         "trim": 4.4,
-         "peak": -1
+         "trim": 4.6,
+         "peak": -1.2
         },
         "keys": {
-         "trim": -4.1
+         "trim": -4.9
         },
         "lead": {
-         "trim": 1.9
+         "trim": 1.8
         },
         "pad": {
          "trim": -2.7
@@ -1599,15 +1599,15 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.2,
-         "peak": 5.7
+         "trim": 1.8,
+         "peak": 5.4
         },
         "keys": {
-         "trim": -4.4,
-         "sampled": 4
+         "trim": -4.5,
+         "sampled": 6
         },
         "lead": {
-         "trim": 3.3
+         "trim": 3.1
         },
         "texture": {
          "trim": -0.6
@@ -1742,7 +1742,7 @@
       "fx": {
        "front": "lead",
        "bass": "normal",
-       "out": 0.1,
+       "out": 0,
        "duck": 0,
        "reverb": {
         "time": 2.35,
@@ -1757,34 +1757,34 @@
        },
        "parts": {
         "drums": {
-         "trim": 8.2,
-         "sampled": -5.8,
-         "peak": 4,
-         "sampledPeak": 11.8
+         "trim": 7.6,
+         "sampled": -4.5,
+         "peak": 3.6,
+         "sampledPeak": 11.9
         },
         "bass": {
-         "trim": 0.8,
-         "sampled": -4,
-         "peak": -5.2,
-         "sampledPeak": 6.6
+         "trim": 0.6,
+         "sampled": -3.9,
+         "peak": -4.8,
+         "sampledPeak": 6.8
         },
         "keys": {
-         "trim": -4.2
+         "trim": -4.6
         },
         "lead": {
-         "trim": 3.7,
-         "sampled": -4.9
+         "trim": 4,
+         "sampled": -5
         },
         "pluck": {
-         "trim": 2.5,
+         "trim": 2.2,
          "sampled": 0
         },
         "texture": {
-         "trim": 3.1
+         "trim": 3.6
         },
         "pad": {
          "trim": -3.3,
-         "sampled": -2
+         "sampled": -2.1
         }
        },
        "drums": {
@@ -1914,7 +1914,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.11856500405518203,
+     "gain": 0.11782707193758798,
      "params": {
       "kick.tune": 55.615462000055665,
       "kick.punch": 0.31276406712734456,
@@ -1933,7 +1933,7 @@
      "sampledTrim": 0
     },
     "bass": {
-     "gain": 0.2027918236844677,
+     "gain": 0.2063388218949505,
      "params": {
       "osc.wave": "triangle",
       "osc.detune": 12.057978029727817,
@@ -1954,7 +1954,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16813353437708778,
+     "gain": 0.1580948402566435,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "triangle",
@@ -1976,7 +1976,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5540009534395438,
+     "gain": 0.548555445099831,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -1997,7 +1997,7 @@
      "sampledTrim": 0
     },
     "pluck": {
-     "gain": 0.07867776449763611,
+     "gain": 0.0760067235498949,
      "params": {
       "model": "bell",
       "brightness": 0.99,
@@ -2011,7 +2011,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.04447415641776543,
+     "gain": 0.04516842819515129,
      "params": {
       "car.wave": "sine",
       "ratio": 3.6212471131639723,
@@ -2040,7 +2040,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 8.19,
+    "out.gain": 8.18,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -2061,7 +2061,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -29.662795552150822,
+    "part0.comp_threshold": -29.64828507547192,
     "part0.comp_ratio": 5.3598014399543,
     "part0.comp_attack": 6.521092080251353,
     "part0.comp_release": 120,
@@ -2072,13 +2072,13 @@
     "part1.echo": 0,
     "part1.duck": 0,
     "part1.comp": 1,
-    "part1.comp_threshold": -25.748021390719696,
+    "part1.comp_threshold": -25.670406959840044,
     "part1.comp_ratio": 4,
     "part1.comp_attack": 8,
     "part1.comp_release": 200.00000000000003,
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.6403074558032283,
-    "part1.drive": 0.37337476608969605,
+    "part1.drive": 0.3700532663864949,
     "part2.reverb": 0.2001878005865103,
     "part2.echo": 0.032170645161290326,
     "part2.duck": 1,
@@ -2108,7 +2108,7 @@
       "fx": {
        "front": "pluck",
        "bass": "normal",
-       "out": 0.9,
+       "out": 0.8,
        "duck": 2.2,
        "reverb": {
         "time": 2.75,
@@ -2123,7 +2123,7 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.9,
+         "trim": 1.8,
          "peak": 3.4
         },
         "bass": {
@@ -2131,14 +2131,14 @@
          "peak": 0.6
         },
         "pluck": {
-         "trim": 0.2
+         "trim": -0.3
         },
         "texture": {
-         "trim": 0
+         "trim": 0.2
         },
         "pad": {
-         "trim": 3,
-         "sampled": 0
+         "trim": 2.9,
+         "sampled": 0.3
         }
        },
        "drums": {
@@ -2290,15 +2290,15 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.2,
-         "peak": 5.7
+         "trim": 1.8,
+         "peak": 5.4
         },
         "keys": {
-         "trim": -4.4,
-         "sampled": 4
+         "trim": -4.5,
+         "sampled": 6
         },
         "lead": {
-         "trim": 3.3
+         "trim": 3.1
         },
         "texture": {
          "trim": -0.6
@@ -2426,7 +2426,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.06466967280656451,
+     "gain": 0.06495819109889375,
      "params": {
       "kick.tune": 83.22673943764013,
       "kick.punch": 0.9340909090909092,
@@ -2466,7 +2466,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.03398436065459377,
+     "gain": 0.03359534489503619,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "square",
@@ -2485,10 +2485,10 @@
       "voicing": 4,
       "octave": 4
      },
-     "sampledTrim": 4
+     "sampledTrim": 6
     },
     "lead": {
-     "gain": 0.1005977896026222,
+     "gain": 0.09830790434556388,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "square",
@@ -2509,7 +2509,7 @@
      "sampledTrim": 0
     },
     "pluck": {
-     "gain": 0.15042406986527085,
+     "gain": 0.14200947921150256,
      "params": {
       "model": "steel",
       "brightness": 0.87,
@@ -2523,7 +2523,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.06473815063864959,
+     "gain": 0.06573742000749394,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 3.0294117647058822,
@@ -2552,7 +2552,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 9.34,
+    "out.gain": 9.28,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -2573,7 +2573,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -38.38598672683253,
+    "part0.comp_threshold": -38.34732154932375,
     "part0.comp_ratio": 6,
     "part0.comp_attack": 3,
     "part0.comp_release": 120,
@@ -3070,7 +3070,7 @@
       "fx": {
        "front": "lead",
        "bass": "normal",
-       "out": 0.1,
+       "out": 0,
        "duck": 0,
        "reverb": {
         "time": 2.35,
@@ -3085,34 +3085,34 @@
        },
        "parts": {
         "drums": {
-         "trim": 8.2,
-         "sampled": -5.8,
-         "peak": 4,
-         "sampledPeak": 11.8
+         "trim": 7.6,
+         "sampled": -4.5,
+         "peak": 3.6,
+         "sampledPeak": 11.9
         },
         "bass": {
-         "trim": 0.8,
-         "sampled": -4,
-         "peak": -5.2,
-         "sampledPeak": 6.6
+         "trim": 0.6,
+         "sampled": -3.9,
+         "peak": -4.8,
+         "sampledPeak": 6.8
         },
         "keys": {
-         "trim": -4.2
+         "trim": -4.6
         },
         "lead": {
-         "trim": 3.7,
-         "sampled": -4.9
+         "trim": 4,
+         "sampled": -5
         },
         "pluck": {
-         "trim": 2.5,
+         "trim": 2.2,
          "sampled": 0
         },
         "texture": {
-         "trim": 3.1
+         "trim": 3.6
         },
         "pad": {
          "trim": -3.3,
-         "sampled": -2
+         "sampled": -2.1
         }
        },
        "drums": {
@@ -3242,7 +3242,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.16707572587997613,
+     "gain": 0.15592413973626687,
      "params": {
       "kick.tune": 40,
       "kick.punch": 0.33,
@@ -3258,10 +3258,10 @@
       "reverb.send": 0.47,
       "delay.send": 0.31
      },
-     "sampledTrim": -5.8
+     "sampledTrim": -4.5
     },
     "bass": {
-     "gain": 0.2554794197013621,
+     "gain": 0.2496639981203623,
      "params": {
       "osc.wave": "sine",
       "osc.detune": 1.5,
@@ -3279,10 +3279,10 @@
       "reverb.send": 0.14,
       "delay.send": 0.04
      },
-     "sampledTrim": -4
+     "sampledTrim": -3.9
     },
     "keys": {
-     "gain": 0.19854359059939725,
+     "gain": 0.18960765702449967,
      "params": {
       "osc.wave": "triangle",
       "osc2.wave": "sine",
@@ -3304,7 +3304,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5588469235139409,
+     "gain": 0.5784860152483065,
      "params": {
       "osc.wave": "triangle",
       "osc2.wave": "sine",
@@ -3322,10 +3322,10 @@
       "delay.send": 0.6,
       "reverb.send": 0.57
      },
-     "sampledTrim": -4.9
+     "sampledTrim": -5
     },
     "pluck": {
-     "gain": 0.7867776449763612,
+     "gain": 0.7600672354989491,
      "params": {
       "model": "bell",
       "brightness": 0.99,
@@ -3339,7 +3339,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.11716930459791045,
+     "gain": 0.12411202237176908,
      "params": {
       "car.wave": "sine",
       "ratio": 2,
@@ -3365,7 +3365,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 8.1,
+    "out.gain": 8,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -3386,7 +3386,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -17.54173286714289,
+    "part0.comp_threshold": -18.541732867142887,
     "part0.comp_ratio": 2,
     "part0.comp_attack": 25,
     "part0.comp_release": 120,
@@ -3403,7 +3403,7 @@
     "part1.comp_release": 120,
     "part1.comp_makeup": 0,
     "part1.comp_mix": 1,
-    "part1.drive": 0.5128337224699758,
+    "part1.drive": 0.5011602017589825,
     "part2.reverb": 0.18445,
     "part2.echo": 0,
     "part2.duck": 1,
@@ -3544,18 +3544,18 @@
        },
        "parts": {
         "drums": {
-         "trim": 0.5,
-         "peak": 5
+         "trim": 0.4,
+         "peak": 5.1
         },
         "bass": {
-         "trim": 4.4,
-         "peak": -1
+         "trim": 4.6,
+         "peak": -1.2
         },
         "keys": {
-         "trim": -4.1
+         "trim": -4.9
         },
         "lead": {
-         "trim": 1.9
+         "trim": 1.8
         },
         "pad": {
          "trim": -2.7
@@ -3688,7 +3688,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.01059253725177289,
+     "gain": 0.010471285480508996,
      "params": {
       "kick.tune": 55.000000000000014,
       "kick.punch": 0.18,
@@ -3707,7 +3707,7 @@
      "sampledTrim": 0
     },
     "bass": {
-     "gain": 0.2954064695238858,
+     "gain": 0.30228737013819046,
      "params": {
       "osc.wave": "triangle",
       "osc.detune": 18.999999999999996,
@@ -3728,7 +3728,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16217105722542902,
+     "gain": 0.14790176201939875,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "triangle",
@@ -3750,7 +3750,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5786992944736941,
+     "gain": 0.5720749784277575,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -3822,7 +3822,7 @@
     "comp.release": 250,
     "comp.makeup": 0,
     "mix.quality": 0,
-    "duck.depth": 0.9003656664006955,
+    "duck.depth": 0.8900592658432647,
     "reverb.time": 0.76,
     "echo.time": 2,
     "echo.feedback": 0.3,
@@ -3843,13 +3843,13 @@
     "part1.echo": 0,
     "part1.duck": 0,
     "part1.comp": 1,
-    "part1.comp_threshold": -21.591599953822122,
+    "part1.comp_threshold": -21.59159995382212,
     "part1.comp_ratio": 4,
     "part1.comp_attack": 8,
     "part1.comp_release": 200,
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.78,
-    "part1.drive": 0.22219580932826374,
+    "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
     "part2.echo": 0,
     "part2.duck": 1,
@@ -3894,18 +3894,18 @@
        },
        "parts": {
         "drums": {
-         "trim": 0.5,
-         "peak": 5
+         "trim": 0.4,
+         "peak": 5.1
         },
         "bass": {
-         "trim": 4.4,
-         "peak": -1
+         "trim": 4.6,
+         "peak": -1.2
         },
         "keys": {
-         "trim": -4.1
+         "trim": -4.9
         },
         "lead": {
-         "trim": 1.9
+         "trim": 1.8
         },
         "pad": {
          "trim": -2.7
@@ -4038,7 +4038,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.13876223799822485,
+     "gain": 0.13717383979466785,
      "params": {
       "kick.tune": 55.000000000000014,
       "kick.punch": 0.18,
@@ -4057,7 +4057,7 @@
      "sampledTrim": 0
     },
     "bass": {
-     "gain": 0.2954064695238858,
+     "gain": 0.30228737013819046,
      "params": {
       "osc.wave": "triangle",
       "osc.detune": 18.999999999999996,
@@ -4078,7 +4078,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16217105722542902,
+     "gain": 0.14790176201939875,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "triangle",
@@ -4100,7 +4100,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5786992944736941,
+     "gain": 0.5720749784277575,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -4246,18 +4246,18 @@
        },
        "parts": {
         "drums": {
-         "trim": 0.5,
-         "peak": 5
+         "trim": 0.4,
+         "peak": 5.1
         },
         "bass": {
-         "trim": 4.4,
-         "peak": -1
+         "trim": 4.6,
+         "peak": -1.2
         },
         "keys": {
-         "trim": -4.1
+         "trim": -4.9
         },
         "lead": {
-         "trim": 1.9
+         "trim": 1.8
         },
         "pad": {
          "trim": -2.7
@@ -4390,7 +4390,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.13876223799822485,
+     "gain": 0.13717383979466785,
      "params": {
       "kick.tune": 55.000000000000014,
       "kick.punch": 0.18,
@@ -4409,7 +4409,7 @@
      "sampledTrim": 0
     },
     "bass": {
-     "gain": 0.2954064695238858,
+     "gain": 0.30228737013819046,
      "params": {
       "osc.wave": "triangle",
       "osc.detune": 18.999999999999996,
@@ -4430,7 +4430,7 @@
      "sampledTrim": 0
     },
     "keys": {
-     "gain": 0.16217105722542902,
+     "gain": 0.14790176201939875,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "triangle",
@@ -4452,7 +4452,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.5786992944736941,
+     "gain": 0.5720749784277575,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -4545,13 +4545,13 @@
     "part1.echo": 0,
     "part1.duck": 0,
     "part1.comp": 1,
-    "part1.comp_threshold": -21.591599953822122,
+    "part1.comp_threshold": -21.59159995382212,
     "part1.comp_ratio": 4,
     "part1.comp_attack": 8,
     "part1.comp_release": 200,
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.78,
-    "part1.drive": 0.22219580932826374,
+    "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
     "part2.echo": 0,
     "part2.duck": 1,
@@ -5347,11 +5347,11 @@
          "trim": -1
         },
         "lead": {
-         "trim": -0.7,
-         "sampled": -0.9
+         "trim": -0.6,
+         "sampled": -0.6
         },
         "texture": {
-         "trim": -1.1
+         "trim": -0.6
         }
        },
        "drums": {
@@ -5543,7 +5543,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.44801508545475266,
+     "gain": 0.4499721879060088,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "triangle",
@@ -5578,7 +5578,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.035946794018726975,
+     "gain": 0.038076775472517234,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 1,
@@ -5704,11 +5704,11 @@
          "trim": -1
         },
         "lead": {
-         "trim": -0.7,
-         "sampled": -0.9
+         "trim": -0.6,
+         "sampled": -0.6
         },
         "texture": {
-         "trim": -1.1
+         "trim": -0.6
         }
        },
        "drums": {
@@ -5900,7 +5900,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.42253771363688153,
+     "gain": 0.4274304697650219,
      "params": {
       "osc.wave": "sine",
       "osc2.wave": "sine",
@@ -5918,7 +5918,7 @@
       "delay.send": 0.2,
       "reverb.send": 0.51
      },
-     "sampledTrim": -0.9
+     "sampledTrim": -0.6
     },
     "pluck": {
      "gain": 0,
@@ -5935,7 +5935,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.08986698504681742,
+     "gain": 0.09519193868129308,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 1,
@@ -6062,11 +6062,11 @@
          "trim": -1
         },
         "lead": {
-         "trim": -0.7,
-         "sampled": -0.9
+         "trim": -0.6,
+         "sampled": -0.6
         },
         "texture": {
-         "trim": -1.1
+         "trim": -0.6
         }
        },
        "drums": {
@@ -6203,7 +6203,7 @@
       "fx": {
        "front": "pluck",
        "bass": "normal",
-       "out": 0.9,
+       "out": 0.8,
        "duck": 2.2,
        "reverb": {
         "time": 2.75,
@@ -6218,7 +6218,7 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.9,
+         "trim": 1.8,
          "peak": 3.4
         },
         "bass": {
@@ -6226,14 +6226,14 @@
          "peak": 0.6
         },
         "pluck": {
-         "trim": 0.2
+         "trim": -0.3
         },
         "texture": {
-         "trim": 0
+         "trim": 0.2
         },
         "pad": {
-         "trim": 3,
-         "sampled": 0
+         "trim": 2.9,
+         "sampled": 0.3
         }
        },
        "drums": {
@@ -6363,7 +6363,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.16506933059115556,
+     "gain": 0.1644710052708774,
      "params": {
       "kick.tune": 53.18272454788246,
       "kick.punch": 0.45340425531914896,
@@ -6425,7 +6425,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.2957763995458171,
+     "gain": 0.2992013288355153,
      "params": {
       "osc.wave": "sine",
       "osc2.wave": "sine",
@@ -6443,10 +6443,10 @@
       "delay.send": 0.2,
       "reverb.send": 0.51
      },
-     "sampledTrim": -0.9
+     "sampledTrim": -0.6
     },
     "pluck": {
-     "gain": 0.15042406986527085,
+     "gain": 0.14200947921150256,
      "params": {
       "model": "steel",
       "brightness": 0.87,
@@ -6460,7 +6460,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.10580688953277219,
+     "gain": 0.11053362644574949,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 1.5629921259842519,
@@ -6486,7 +6486,7 @@
    "quality": 0,
    "out": {
     "mix.bypass": 0,
-    "out.gain": 7.43,
+    "out.gain": 7.4,
     "limit.on": 1,
     "limit.ceiling": -1.7,
     "limit.release": 120,
@@ -6507,7 +6507,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -28.497925229786897,
+    "part0.comp_threshold": -28.52946609349753,
     "part0.comp_ratio": 6,
     "part0.comp_attack": 3,
     "part0.comp_release": 120.00000000000001,
@@ -6584,11 +6584,11 @@
          "trim": -1
         },
         "lead": {
-         "trim": -0.7,
-         "sampled": -0.9
+         "trim": -0.6,
+         "sampled": -0.6
         },
         "texture": {
-         "trim": -1.1
+         "trim": -0.6
         }
        },
        "drums": {
@@ -6740,15 +6740,15 @@
        },
        "parts": {
         "drums": {
-         "trim": 1.2,
-         "peak": 5.7
+         "trim": 1.8,
+         "peak": 5.4
         },
         "keys": {
-         "trim": -4.4,
-         "sampled": 4
+         "trim": -4.5,
+         "sampled": 6
         },
         "lead": {
-         "trim": 3.3
+         "trim": 3.1
         },
         "texture": {
          "trim": -0.6
@@ -6876,7 +6876,7 @@
    ],
    "mix": {
     "drums": {
-     "gain": 0.06398313870380812,
+     "gain": 0.06832867240558431,
      "params": {
       "kick.tune": 65.57161419557099,
       "kick.punch": 0.9167772170151405,
@@ -6916,7 +6916,7 @@
      "sampledTrim": -4
     },
     "keys": {
-     "gain": 0.17138959732971973,
+     "gain": 0.16948342010788758,
      "params": {
       "osc.wave": "sawtooth",
       "osc2.wave": "square",
@@ -6935,10 +6935,10 @@
       "voicing": 3.9806259314456036,
       "octave": 3.9806259314456036
      },
-     "sampledTrim": 4
+     "sampledTrim": 6
     },
     "lead": {
-     "gain": 0.5013799233255863,
+     "gain": 0.4902573406885634,
      "params": {
       "osc.wave": "square",
       "osc2.wave": "square",
@@ -6973,7 +6973,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.10880427783031933,
+     "gain": 0.10891077690300885,
      "params": {
       "car.wave": "sine",
       "ratio": 3.9475578406169665,
@@ -7022,7 +7022,7 @@
     "part0.echo": 0,
     "part0.duck": 0,
     "part0.comp": 1,
-    "part0.comp_threshold": -37.87868918678579,
+    "part0.comp_threshold": -37.30794034671415,
     "part0.comp_ratio": 6,
     "part0.comp_attack": 3,
     "part0.comp_release": 120,
@@ -7096,11 +7096,11 @@
          "trim": -1
         },
         "lead": {
-         "trim": -0.7,
-         "sampled": -0.9
+         "trim": -0.6,
+         "sampled": -0.6
         },
         "texture": {
-         "trim": -1.1
+         "trim": -0.6
         }
        },
        "drums": {
@@ -7292,7 +7292,7 @@
      "sampledTrim": 0
     },
     "lead": {
-     "gain": 0.42253771363688153,
+     "gain": 0.4274304697650219,
      "params": {
       "osc.wave": "sine",
       "osc2.wave": "sine",
@@ -7310,7 +7310,7 @@
       "delay.send": 0.2,
       "reverb.send": 0.51
      },
-     "sampledTrim": -0.9
+     "sampledTrim": -0.6
     },
     "pluck": {
      "gain": 0,
@@ -7327,7 +7327,7 @@
      "sampledTrim": 0
     },
     "texture": {
-     "gain": 0.08986698504681742,
+     "gain": 0.09519193868129308,
      "params": {
       "car.wave": "sawtooth",
       "ratio": 1,
