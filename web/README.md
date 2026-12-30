@@ -134,6 +134,7 @@ The **Walks** panel (every field):
 
 - **Lead:** four-bar phrases. A short motif with a shape, the same motif moved up to the phrase's one highest note, and a closing bar that lands on a held chord note. Notes on beats 1 and 3 are chord notes. Verses leave a bar free; the chorus sings every bar, a little higher.
 - **Bass:** follows the song's own kick: with it in songs and grooves, between its beats in journeys, one held root a bar in ambient pieces. Roots take the octave nearest the last one, and the fourth bar steps into the next chord.
+- **Pluck:** where the song also has a lead, the pluck leaves out the notes that would start with the lead's and softens the rest, then plays in full where the lead rests. A journey's arpeggio keeps running, quieter.
 - **Keys and pad:** each chord takes the arrangement of its notes nearest the chord before (`voicedChord` in `src/song.js`), so shared notes stay and the others step. This is worked out while playing, so older stored songs get it too.
 
 ## Sound: SynthKit

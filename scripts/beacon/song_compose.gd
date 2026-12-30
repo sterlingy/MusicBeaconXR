@@ -26,6 +26,7 @@ const CLOSINGS := [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]]
 static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_lead(stream.call("lead"), song)
 	_compose_bass(stream.call("bass"), song)
+	_make_room(song)
 
 
 static func _chord_deg(c: Variant) -> int:
@@ -271,3 +272,33 @@ static func _bass_line(g: SongGen, song: Dictionary, progression: Array, kick: A
 static func _bass_reach(key: Dictionary, c: Variant, o: int, last: int) -> int:
 	var m := BeaconMixer.chord_tone(key, c, 0, 2 + o)
 	return absi(m - last) + absi(m - 45) + (100 if m < 33 else 0)
+
+
+# ---------------------------------------------------------------- lead and pluck
+
+## Lead and pluck take turns: the pluck thins out and softens where the lead
+## sings, and plays in full where it rests (see compose.js makeRoom).
+static func _make_room(song: Dictionary) -> void:
+	var lead: Dictionary = song.tracks.lead
+	var pluck: Dictionary = song.tracks.pluck
+	if float(lead.level) <= 0.0 or float(pluck.level) <= 0.0:
+		return
+	for k in ["pattern", "patternB"]:
+		var bars := []
+		for b in lead[k].size():
+			var tune: Array = lead[k][b]
+			var own: Array = pluck[k][b % pluck[k].size()]
+			if not tune.any(func(e): return e != null):
+				bars.append(own)
+				continue
+			var bar := _bar()
+			for i in 16:
+				var sings: bool = tune[i] != null
+				if own[i] == null or (sings and song.family != "journey"):
+					continue
+				var e: Dictionary = own[i].duplicate()
+				e.o = 1
+				e.v = SongGen.rnd(float(e.v) * (0.6 if sings else 0.75))
+				bar[i] = e
+			bars.append(bar)
+		pluck[k] = bars

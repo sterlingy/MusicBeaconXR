@@ -20,6 +20,7 @@ const chordDeg = (c) => (c && typeof c === "object" ? c.d : c) | 0;
 export function compose(song, stream) {
   composeLead(stream("lead"), song);
   composeBass(stream("bass"), song);
+  makeRoom(song);
 }
 
 // ---------- the tune
@@ -222,4 +223,27 @@ function bassLine(r, song, progression, kick, e, colour, roll) {
 function bassReach(key, c, o, last) {
   const m = chordTone(key, c, 0, 2 + o);
   return Math.abs(m - last) + Math.abs(m - 45) + (m < 33 ? 100 : 0);
+}
+
+// ---------- lead and pluck
+
+/**
+ * Lead and pluck take turns. Where the lead sings, the pluck leaves out the
+ * notes that would start with the lead's, plays the others softer and stays
+ * out of the lead's octave above; where the lead rests, it plays in full.
+ * A journey's running arpeggio never stops: it only gets quieter.
+ */
+function makeRoom(song) {
+  const { lead, pluck } = song.tracks;
+  if (!(lead.level > 0 && pluck.level > 0)) return;
+  for (const k of ["pattern", "patternB"]) {
+    pluck[k] = lead[k].map((tune, b) => {
+      const own = pluck[k][b % pluck[k].length];
+      if (!tune.some(Boolean)) return own;
+      return own.map((e, i) => {
+        if (!e || (tune[i] && song.family !== "journey")) return null;
+        return { ...e, o: 1, v: round2(e.v * (tune[i] ? 0.6 : 0.75)) };
+      });
+    });
+  }
 }

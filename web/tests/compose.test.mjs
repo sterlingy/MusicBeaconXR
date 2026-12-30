@@ -73,3 +73,19 @@ test("bass: with the kick in songs and grooves, between its beats in journeys, o
   assert.ok(on.song / all.song > 0.5, `songs: ${on.song} of ${all.song} with the kick`);
   assert.equal(on.journey || 0, 0, "journeys leave the kick's beats to it");
 });
+
+test("lead and pluck leave each other room", () => {
+  let both = 0;
+  for (let i = 0; i < 600; i++) {
+    const s = generateSong(`room:${i}`), { lead, pluck } = s.tracks;
+    if (!lead.level || !pluck.level) continue;
+    both++;
+    for (const k of ["pattern", "patternB"]) lead[k].forEach((bar, b) => bar.forEach((e, step) => {
+      if (e && s.family !== "journey") assert.equal(pluck[k][b][step], null, `${s.title}: both start on bar ${b} step ${step}`);
+    }));
+    const loud = (bars) => bars.flat().filter(Boolean).reduce((a, e, _, all) => a + e.v / all.length, 0);
+    const sung = pluck.pattern.filter((_, b) => lead.pattern[b].some(Boolean)), free = pluck.pattern.filter((_, b) => !lead.pattern[b].some(Boolean));
+    if (sung.flat().some(Boolean) && free.flat().some(Boolean)) assert.ok(loud(sung) < loud(free), "the pluck answers in the gaps");
+  }
+  assert.ok(both > 100);
+});
