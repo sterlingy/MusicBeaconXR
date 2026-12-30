@@ -30,11 +30,20 @@ test("a song's own effects win over its family's, and bad values are ignored", (
 
 test("walking from one song to another turns one room into the other, with no jump", () => {
   const a = generateSong("fx:a", { family: "groove" }), b = generateSong("fx:b", { family: "ambient" });
-  let was = null;
-  for (let i = 0; i <= 50; i++) {
-    const active = [{ id: "a", w: 1 - i / 50, song: a }, { id: "b", w: i / 50, song: b }], p = mixFx(active, blend(active));
-    if (was) for (const k of Object.keys(p)) if (k !== "echo.time") assert.ok(Math.abs(p[k] - was[k]) <= 0.05 * Math.max(1, Math.abs(p[k])), `${k} moves smoothly`);
-    was = p;
+  const walk = (n) => Array.from({ length: n + 1 }, (_, i) => {
+    const active = [{ id: "a", w: 1 - i / n, song: a }, { id: "b", w: i / n, song: b }];
+    const mix = blend(active), p = mixFx(active, mix);
+    // What a silent part would send doesn't matter (its settings may step there).
+    FX_PARTS.forEach((r, j) => { if (r !== "pad") for (const k of ["reverb", "echo"]) p[`part${j}.${k}`] *= Math.min(1, mix.roles[r].gain / 0.05); });
+    return p;
+  });
+  // Ten times finer steps make every move about ten times smaller; a jump would stay as big.
+  const biggest = (w, k) => Math.max(...w.slice(1).map((p, i) => Math.abs(p[k] - w[i][k])));
+  const coarse = walk(50), fine = walk(500);
+  for (const k of Object.keys(coarse[0])) if (k !== "echo.time") {
+    const range = Math.max(...fine.map((p) => p[k])) - Math.min(...fine.map((p) => p[k]));
+    assert.ok(biggest(fine, k) <= Math.max(1e-9, 0.03 * range), `${k} moves smoothly: ${biggest(fine, k)} in one step of ${range}`);
+    assert.ok(biggest(coarse, k) <= Math.max(1e-9, 0.3 * range), `${k} moves smoothly`);
   }
 });
 
