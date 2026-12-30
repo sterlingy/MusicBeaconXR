@@ -13,7 +13,8 @@
 // one stays under the parts' "never shrill" limits (web/tests/kit.test.mjs),
 // and the tune can darken a part more than it can brighten it.
 
-import { KIT_CATALOG, BASS_DEPTH } from "./kitcatalog.js";
+import { KIT_CATALOG } from "./kitcatalog.js";
+import { bassLines, linesFit, sampled } from "./ranges.js";
 
 /** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -53,9 +54,6 @@ export const KIT_TRIM = Object.fromEntries(KIT_PARTS.flatMap((p) => KIT_CATALOG[
 export function kitTrim(preset) {
   return KIT_TRIM[preset] ?? 0;
 }
-
-/** How low a bass sound plays: [octaves under the written note, dB when it's moved one octave up, dB for two] (web/tools/measure_bass.mjs). */
-export const bassDepth = (preset) => BASS_DEPTH[preset] ?? BASS_DEPTH[""];
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r4 = (v) => Math.round(v * 10000) / 10000;
@@ -129,8 +127,13 @@ function suitsLine(song, centre) {
   return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - centre) / 0.5);
 }
 const bassSuits = (song, family, preset) => suitsLine(song, BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5);
-/** The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line. */
-export const pickSampledBass = (roll, song, ids) => ids[weighted(roll, ids.map((id) => suitsLine(song, SAMPLED_PACE[id] ?? 0.5)))];
+/** The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line; one whose range the line doesn't fit gives way to one it does, or to the synth (null). */
+export function pickSampledBass(roll, song, ids) {
+  const suits = ids.map((id) => suitsLine(song, SAMPLED_PACE[id] ?? 0.5)), lines = bassLines(song), fits = (id) => linesFit(lines, sampled(id));
+  const id = ids[weighted(roll, suits)];
+  if (fits(id)) return id;
+  return !ids.some(fits) ? null : ids[weighted(roll, suits.map((s, i) => (fits(ids[i]) ? s : 0)))];
+}
 
 /** Which of `weights` a roll of 0..1 lands on. */
 function weighted(roll, weights) {
@@ -144,7 +147,8 @@ function weighted(roll, weights) {
  * a song's notes are the same with or without kits: first a family of sounds
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
- * presets that suits it. The bass leans towards sounds that suit its line.
+ * presets that suits it. The bass leans towards sounds that suit its line, and
+ * a sound whose range the line doesn't fit (src/ranges.js) gives way to one it does.
  * Ambient songs keep their hats dark, as the generator always has.
  */
 export function chooseKits(r, song, pick, range) {
@@ -158,8 +162,19 @@ export function chooseKits(r, song, pick, range) {
     let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
     if (!fams.length) fams = KIT_FAMILIES[role];
     const suits = fams.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : 1)));
-    const fi = weighted(r(), fams.map((f, i) => Math.sqrt(f.sounds.length) * suits[i].reduce((a, b) => a + b, 0) / f.sounds.length));
-    const [preset] = fams[fi].sounds[weighted(r(), suits[fi])];
+    const rolls = [r(), r()];
+    const draw = (by) => {
+      const fi = weighted(rolls[0], fams.map((f, i) => Math.sqrt(f.sounds.length) * by[i].reduce((a, b) => a + b, 0) / f.sounds.length));
+      return fams[fi].sounds[weighted(rolls[1], by[fi])][0];
+    };
+    let preset = draw(suits);
+    if (role === "bass") {
+      const lines = bassLines(song);
+      if (!linesFit(lines, preset)) {
+        const fit = fams.map((f, i) => f.sounds.map(([n], j) => (linesFit(lines, n) ? suits[i][j] : 0)));
+        if (fit.some((f) => f.some(Boolean))) preset = draw(fit);
+      }
+    }
     const kit = { preset, tune: tune() };
     if (role === "drums" && song.family === "ambient") kit.tune.bright = Math.min(kit.tune.bright, -0.3);
     if (role === "pad") song.pad = { ...(song.pad || {}), kit };

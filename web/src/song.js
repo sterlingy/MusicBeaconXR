@@ -384,7 +384,7 @@ function assignSamples(song, seedString) {
   for (const role of Object.keys(SAMPLE_CHOICES)) {
     const roll = r();
     const id = role === "bass" ? pickSampledBass(r(), song, SAMPLE_CHOICES.bass) : pick(r, SAMPLE_CHOICES[role]);
-    if (roll >= odds[role]) continue;
+    if (roll >= odds[role] || !id) continue;
     if (role === "pad") song.pad = { sample: id };
     else if (song.tracks[role]) song.tracks[role].sample = id;
   }

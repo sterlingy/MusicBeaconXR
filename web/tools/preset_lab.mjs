@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 import { kitParams, KIT_READS, TUNE_MAX } from "../src/kitsounds.js";
 import { DRUM_NOTE, BASE_PRESET } from "../src/kit/kitplayer.js";
 import { toSynth } from "../src/kit/parammap.js";
-import { generateSong } from "../src/song.js";
-import { kWeight } from "./render_song.mjs";
+import { generateSong, SAMPLE_CHOICES } from "../src/song.js";
+import { LOW_HZ, FLOOR_HZ, LOW_WAVES } from "../src/ranges.js";
+import { kWeight, sampler, programOf } from "./render_song.mjs";
 
 export const root = new URL("../../", import.meta.url);
 export const path = (rel) => fileURLToPath(new URL(rel, root));
@@ -230,35 +231,45 @@ export function fingerprint(instrument, preset, part) {
 }
 export const distance = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length) * 10;
 
-// ---------------------------------------------------------------- how low a bass sounds
+// ---------------------------------------------------------------- the notes a bass sound can play
 
 /** A tone this far under a sound's loudest one (dB) is still part of what's heard as its pitch and its pulse. */
 const HEARD = -10;
+/** A bass whose lowest tone is above this (G3) stops sounding like a bass. */
+const BASS_TOP = 55;
+/** The notes tried, every third one; what's between is read off the line joining them. */
+const TRIED = Array.from({ length: 21 }, (_, i) => 21 + i * 3);
 const mono = ([L, R]) => L.map((v, i) => (v + R[i]) * 0.5);
 const noteHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
-/** How strong the tones two and one octaves under the note are, against the loudest tone: the average over three notes, as power. */
-function under(make) {
-  const sums = [0, 0], notes = [33, 43, 52], DOWN = 8, sr = SR / DOWN;
-  for (const n of notes) {
-    const s = make(), x = mono(play(s, [[0, n, 0.85, SR]], SR)).slice(SR * 0.05);
-    s.destroy();
-    const y = Float64Array.from({ length: Math.floor(x.length / DOWN) }, (_, i) => { let a = 0; for (let k = 0; k < DOWN; k++) a += x[i * DOWN + k]; return a; });
-    const power = [0.25, 0.5, 1, 1.5, 2, 3, 4].map((k) => {
-      let best = 0;
-      for (let c = -3; c <= 3; c++) { // a detuned oscillator sits a few cents off
-        const w = (2 * Math.PI * noteHz(n) * k * 2 ** ((c * 7) / 1200)) / sr;
-        let a = 0, b = 0;
-        for (let i = 0; i < y.length; i++) { const h = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / y.length); a += h * y[i] * Math.cos(w * i); b += h * y[i] * Math.sin(w * i); }
-        best = Math.max(best, a * a + b * b);
-      }
-      return best;
-    });
-    const top = Math.max(...power, 1e-12);
-    sums[0] += power[0] / top / notes.length;
-    sums[1] += power[1] / top / notes.length;
-  }
-  return sums;
+/** One held note: how strong the tones two and one octaves under it are against the loudest (dB), and how long it sounds (seconds, up to one). */
+function under(make, note) {
+  const DOWN = 8, sr = SR / DOWN, s = make(), whole = mono(play(s, [[0, note, 0.85, SR]], SR));
+  s.destroy();
+  const x = whole.slice(SR * 0.05), y = Float64Array.from({ length: Math.floor(x.length / DOWN) }, (_, i) => { let a = 0; for (let k = 0; k < DOWN; k++) a += x[i * DOWN + k]; return a; });
+  const power = [0.25, 0.5, 1, 1.5, 2, 3, 4].map((k) => {
+    let best = 0;
+    for (let c = -3; c <= 3; c++) { // a detuned oscillator sits a few cents off
+      const w = (2 * Math.PI * noteHz(note) * k * 2 ** ((c * 7) / 1200)) / sr;
+      let a = 0, b = 0;
+      for (let i = 0; i < y.length; i++) { const h = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / y.length); a += h * y[i] * Math.cos(w * i); b += h * y[i] * Math.sin(w * i); }
+      best = Math.max(best, a * a + b * b);
+    }
+    return best;
+  });
+  const top = Math.max(...power, 1e-12), rms = [];
+  for (let f = 0; f + 2400 <= whole.length; f += 2400) rms.push(whole.slice(f, f + 2400).reduce((a, v) => a + v * v, 0));
+  const loud = Math.max(...rms), last = rms.findLastIndex((v) => v > loud / 16); // 12 dB down
+  return { two: 10 * Math.log10(power[0] / top + 1e-9), one: 10 * Math.log10(power[1] / top + 1e-9), rings: (last + 1) * 0.05 };
+}
+
+/** How much of one note is above 2.5 kHz (dB), at the brightest a song can make the sound. */
+function noteBright(make, note) {
+  const s = make(true), x = mono(play(s, [[0, note, 0.85, SR * 0.4]], SR * 0.5)), a = Math.exp((-2 * Math.PI * 2500) / SR), lp = [0, 0, 0, 0];
+  s.destroy();
+  let all = 0, hi = 0;
+  for (let v of x) { all += v * v; for (let k = 0; k < 4; k++) { lp[k] = v + a * (lp[k] - v); v -= lp[k]; } hi += v * v; }
+  return 10 * Math.log10(Math.max(hi, 1e-15) / Math.max(all, 1e-12));
 }
 
 /** Loudness (K-weighted, dB) of a low riff of short and longer notes, `up` octaves higher. */
@@ -269,35 +280,70 @@ function riffLoudness(make, up) {
   return 10 * Math.log10(Math.max(x.reduce((a, v) => a + v * v, 0) / x.length, 1e-15));
 }
 
-/**
- * What the players need to keep a bass sound from playing too low (mixer.js
- * lineLift): [how many octaves under the written note its lowest strong tone
- * is, the level change in dB that keeps it as loud one octave up, and two].
- */
-export function bassDepth(makers) {
-  const low = [0, 0], trims = [0, 0];
-  for (const make of makers) {
-    under(make).forEach((v, i) => { low[i] = Math.max(low[i], v); });
-    const at = riffLoudness(make, 0);
-    [1, 2].forEach((up, i) => { trims[i] += (at - riffLoudness(make, up)) / makers.length; });
-  }
-  const heard = 10 ** (HEARD / 10), down = low[0] > heard ? 2 : low[1] > heard ? 1 : 0;
-  return [down, ...trims.map((v) => Math.round(v * 10) / 10)];
+/** What measureRange() reads its limits from, per note tried: the worst of `makers`. */
+export function rangeData(makers, sampled = false) {
+  return TRIED.map((note) => {
+    const at = makers.map((m) => under(m, note));
+    return { note, two: Math.max(...at.map((a) => a.two)), one: Math.max(...at.map((a) => a.one)), rings: Math.min(...at.map((a) => a.rings)), bright: sampled ? -99 : Math.max(...makers.map((m) => noteBright(m, note))) };
+  });
 }
 
-/** bassDepth() for every bass sound in the lists, and for "": the base sound with the settings of songs that chose none. */
-export function bassDepths({ presets, catalog }) {
-  const out = {};
-  for (const [name, , , , where, on] of catalog.bass) {
-    const inst = on || INSTRUMENT_OF.bass, preset = where === "beacon" ? presets[inst].find((p) => p.name === name) : factory(inst, name);
-    out[name] = bassDepth([() => synth(inst, preset)]);
+/**
+ * The written notes (MIDI) a bass sound can play (src/ranges.js uses them):
+ *   short  the lowest for any note, however short: its lowest strong tone is E1 or higher
+ *   held   the lowest for a note held long enough to be heard as a pitch
+ *   high   the highest before it stops sounding like a bass or gets too bright
+ *   up     dB that keep a line as loud one octave above where basses are written, and two
+ * `makers` make the synth (with true: at the brightest tune a song can give it);
+ * `recorded` is the lowest and highest note recorded, for a sampled bass.
+ */
+export function measureRange(makers, recorded = null) {
+  const data = rangeData(makers, !!recorded), at = (n, k) => { const i = clamp(Math.floor((n - TRIED[0]) / 3), 0, TRIED.length - 2); return lerp(data[i][k], data[i + 1][k], (n - TRIED[i]) / 3); };
+  // Averaged over a few notes, so one odd note doesn't set the limit.
+  const near = (n, k) => { const ns = [-3, 0, 3].map((d) => clamp(n + d, TRIED[0], TRIED.at(-1))); return ns.reduce((a, m) => a + at(m, k), 0) / 3; };
+  const lowest = (n) => (near(n, "two") > HEARD ? n - 24 : near(n, "one") > HEARD ? n - 12 : n);
+  const top = TRIED.at(-1), from = (ok) => { let n = top; while (n > TRIED[0] && ok(n - 1)) n--; return n; };
+  let short = from((n) => noteHz(lowest(n)) >= LOW_HZ), held = from((n) => noteHz(lowest(n)) >= FLOOR_HZ && noteHz(lowest(n)) * at(n, "rings") >= LOW_WAVES), high = short;
+  while (high < top && lowest(high + 1) <= BASS_TOP && at(high + 1, "bright") <= LIMIT.bass + 1) high++;
+  if (recorded) { // a recording played far from its own pitch sounds wrong
+    short = Math.max(short, recorded[0] - 2);
+    held = Math.max(held, recorded[0] - 2);
+    high = Math.min(high, recorded[1] + 3);
   }
+  if (recorded) return { short, held: Math.min(held, short), high, up: [0, 0] }; // recordings are matched note by note already
+  const loud = makers.map((m) => [0, 1, 2].map((up) => riffLoudness(m, up)));
+  return { short, held: Math.min(held, short), high, up: [1, 2].map((k) => Math.round((loud.reduce((a, l) => a + l[0] - l[k], 0) / makers.length) * 10) / 10) };
+}
+
+/** What plays a preset for measureRange(). */
+const maker = (inst, preset, params = null) => (brightest = false) => {
+  const s = synth(inst, preset);
+  if (params) for (const [id, v] of Object.entries(params)) s.setParam(id, v);
+  else if (brightest) {
+    const base = Object.fromEntries(KIT_READS[inst].map((id) => [id, s.getParam(id)]));
+    for (const [id, v] of Object.entries(kitParams(inst, (k) => base[k] ?? 0, { bright: TUNE_MAX, grit: TUNE_MAX, width: TUNE_MAX }))) s.setParam(id, v);
+  }
+  dry(s);
+  return s;
+};
+/** Everything that can play the bass: [name, makers, recorded?]. "" is the base sound with the settings of songs that chose none. */
+export function bassSounds({ presets, catalog }) {
+  const out = catalog.bass.map(([name, , , , where, on]) => {
+    const inst = on || INSTRUMENT_OF.bass;
+    return [name, [maker(inst, where === "beacon" ? presets[inst].find((p) => p.name === name) : factory(inst, name))]];
+  });
   const base = factory(INSTRUMENT_OF.bass, BASE_PRESET.bass);
-  out[""] = bassDepth([0, 1, 2, 3, 4, 5].map((k) => {
-    const params = toSynth("bass", generateSong(`base bass:${k}`).tracks.bass.params);
-    return () => { const s = synth(INSTRUMENT_OF.bass, base); for (const [id, v] of Object.entries(params)) s.setParam(id, v); return s; };
-  }));
+  out.push(["", [0, 1, 2, 3, 4, 5].map((k) => maker(INSTRUMENT_OF.bass, base, toSynth("bass", generateSong(`base bass:${k}`).tracks.bass.params)))]);
+  for (const id of SAMPLE_CHOICES.bass) {
+    const roots = programOf(id)?.zones.map((z) => z.root);
+    out.push([`sample:${id}`, roots && [() => sampler(id).s], roots && [Math.min(...roots), Math.max(...roots)]]);
+  }
   return out;
+}
+/** The note ranges of every sound measured, per part (only the bass so far). Without the sample pack, recorded basses keep the ranges they have. */
+export function noteRanges(lists) {
+  const was = lists.catalog.ranges?.bass || {};
+  return { bass: Object.fromEntries(bassSounds(lists).map(([name, makers, recorded]) => [name, makers ? measureRange(makers, recorded) : was[name]]).filter(([, r]) => r)) };
 }
 
 // ---------------------------------------------------------------- the lists
@@ -305,23 +351,24 @@ export function bassDepths({ presets, catalog }) {
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 const json = (rel) => JSON.parse(readFileSync(path(rel), "utf-8"));
 /**
- * The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...], bassDepth}}.
- * writeLists() measures bassDepth again, so a new or changed bass sound always has one.
+ * The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...], ranges}}.
+ * writeLists() measures the ranges again, so a new or changed bass sound always has one.
  */
 export const readLists = () => ({ presets: json("data/beacon_presets.json").presets, catalog: json("data/kit_catalog.json") });
 export function writeLists({ presets, catalog: lists }) {
-  const catalog = { ...Object.fromEntries(PARTS.map((p) => [p, lists[p]])), bassDepth: bassDepths({ presets, catalog: lists }) };
+  const catalog = { ...Object.fromEntries(PARTS.map((p) => [p, lists[p]])), ranges: noteRanges({ presets, catalog: { ...readLists().catalog, ...lists } }) };
   writeFileSync(path("data/beacon_presets.json"), JSON.stringify({ format: 1, about: "SynthKit presets designed for beacon music (web/tools/design_presets.mjs)", presets }));
   writeFileSync(path("data/kit_catalog.json"), JSON.stringify(catalog, null, 1));
   writeFileSync(path("web/src/kitcatalog.js"), `// What songs choose their SynthKit sounds from, per part: [preset name, family,\n// energy it suits, level trim dB, where it lives ("factory": SynthKit's own\n// presets; "beacon": data/beacon_presets.json), and for sounds added later the\n// synth that plays it and the date it was added]. Written by\n// web/tools/design_presets.mjs and design_new_sounds.mjs, with the app's copy\n// in data/kit_catalog.json.\nexport const KIT_CATALOG = ${JSON.stringify(Object.fromEntries(PARTS.map((p) => [p, catalog[p]])), null, 1)};
 
 /**
- * How low each bass sound plays ("" = the base sound): [octaves under the
- * written note, dB to add when it's moved one octave up, dB for two]. Measured
- * by preset_lab.mjs bassDepth() each time the lists are written.
+ * The written notes (MIDI) each sound can play, per part ("" = the part's base
+ * sound, "sample:<id>" = a recorded one): {short, held, high, up}, explained in
+ * src/ranges.js. Only the bass is measured so far. Measured by preset_lab.mjs
+ * measureRange() each time the lists are written.
  */
-export const BASS_DEPTH = {
-${Object.entries(catalog.bassDepth).map(([n, d]) => ` ${JSON.stringify(n)}: ${JSON.stringify(d).replaceAll(",", ", ")},`).join("\n")}
+export const SOUND_RANGES = {
+${Object.entries(catalog.ranges).map(([part, by]) => ` ${part}: {\n${Object.entries(by).map(([n, r]) => `  ${JSON.stringify(n)}: ${JSON.stringify(r)},`).join("\n")}\n },`).join("\n")}
 };
 `);
   console.log("wrote data/beacon_presets.json, data/kit_catalog.json, web/src/kitcatalog.js");

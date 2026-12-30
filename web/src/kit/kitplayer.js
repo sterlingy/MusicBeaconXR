@@ -12,7 +12,8 @@ import { Channel } from "../synths.js";
 import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
 import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
-import { chooseKit, BASS_SAMPLED } from "../mixer.js";
+import { chooseKit } from "../mixer.js";
+import { sampled } from "../ranges.js";
 import { FX_PARTS, QUALITY } from "../mixfx.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -137,7 +138,7 @@ export class KitPart {
   /** The synth's level: the part's, its preset's trim, and the trim of a line moved up an octave. */
   _gain() { return this.gain * Math.pow(10, ((this.kitName ? kitTrim(this.kitName) : 0) + this.trim) / 20); }
   /** The sound notes play on right now, as stepEvents' `bass` takes it. */
-  get sound() { return this.useSampler ? BASS_SAMPLED : this.kitName; }
+  get sound() { return this.useSampler ? sampled(this.sampler.live) : this.kitName; }
   /** The sampled instrument the blend wants for this part (null = the synth). */
   setSample(id) {
     if (!this.sampler) return;
@@ -169,7 +170,7 @@ export class KitPart {
   }
   chord(notes, t, dur, vel) { for (const n of notes) this.note(n, t, dur, vel); }
   note(n, t, dur, vel, trim = 0) {
-    if (!this.useSampler && trim !== this.trim && this.loading === null) {
+    if (!this.useSampler && trim !== this.trim && this.loading === null) { // (recorded sounds have none)
       this.trim = trim;
       this.channel.input.gain.setTargetAtTime(this._gain(), t, 0.003);
     }

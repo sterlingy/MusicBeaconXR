@@ -13,7 +13,8 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { blend, stepEvents, Harmony, BASS_SAMPLED } from "../src/mixer.js";
+import { blend, stepEvents, Harmony } from "../src/mixer.js";
+import { sampled } from "../src/ranges.js";
 import { songPosition, totalBars } from "../src/form.js";
 import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
 import { BASE_PRESET, DRUM_NOTE, KIT_GAIN_DB, padGain } from "../src/kit/kitplayer.js";
@@ -34,12 +35,13 @@ export function presetFor(inst, name) {
 }
 
 const programs = new Map();
-function programOf(id) {
+/** A sample program's description (null without the pack). */
+export function programOf(id) {
   if (!programs.has(id)) programs.set(id, existsSync(new URL(`${id}/program.json`, SAMPLES)) ? json(new URL(`${id}/program.json`, SAMPLES)) : null);
   return programs.get(id);
 }
 /** A Sampler with a program loaded, and the level that matches it to its synth (null without the pack). */
-function sampler(id) {
+export function sampler(id) {
   const prog = programOf(id);
   if (!prog) return null;
   const s = new SynthKitCore(wasm, SR, { log: () => {}, isolated: true });
@@ -63,7 +65,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   t0 += fromBar;
   const ev = {}, gains = {}, brights = {}, kicks = [];
   let held = null;
-  const b = song.tracks.bass, bass = samples && b?.sample && programOf(b.sample) ? BASS_SAMPLED : b?.kit?.preset || "";
+  const b = song.tracks.bass, bass = samples && b?.sample && programOf(b.sample) ? sampled(b.sample) : b?.kit?.preset || "";
   const push = (role, ...e) => { (ev[role] ||= []).push(e); };
   for (let bar = 0; bar < bars; bar++) {
     const pos = songPosition(song, (t0 + bar) * spb + spb / 2), active = [{ id, w: 1, song, pos }], mix = blend(active);

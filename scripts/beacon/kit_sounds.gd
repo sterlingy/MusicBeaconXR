@@ -12,6 +12,7 @@ extends RefCounted
 ## reference songs (data/beacon_presets.json), in families of one kind of
 ## sound. tests/kit_sound_check.gd keeps this identical to the website.
 
+const NoteRanges := preload("res://scripts/beacon/note_ranges.gd")
 const KIT_INSTRUMENT := {"drums": "Pulsar", "bass": "Undertow", "keys": "Prism", "lead": "Prism", "pluck": "Driftwood", "texture": "Tangle", "pad": "Prism"}
 const KIT_PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 const TUNES := ["bright", "space", "grit", "width"]
@@ -121,13 +122,6 @@ const KIT_READS := {
 }
 
 
-## How low a bass sound plays: [octaves under the written note, dB when it's moved one
-## octave up, dB for two] (web/tools/measure_bass.mjs; "" = the base sound).
-static func bass_depth(preset: String) -> Array:
-	var by: Dictionary = CATALOG.get("bassDepth", {})
-	return by.get(preset, by.get("", [0, 0, 0]))
-
-
 static func trim(preset: String) -> float:
 	return float(KIT_TRIM.get(preset, 0.0))
 
@@ -193,9 +187,18 @@ static func _bass_suits(song: Dictionary, family: String, preset: String) -> flo
 	return _suits_line(song, float(BASS_PACE.get(preset, BASS_PACE.get(family, 0.5))))
 
 
-## The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line.
+## The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line; one
+## whose range the line doesn't fit gives way to one it does, or to the synth ("").
 static func pick_sampled_bass(roll: float, song: Dictionary, ids: Array) -> String:
-	return ids[_weighted(roll, ids.map(func(id): return _suits_line(song, float(SAMPLED_PACE.get(id, 0.5)))))]
+	var suits: Array = ids.map(func(id): return _suits_line(song, float(SAMPLED_PACE.get(id, 0.5))))
+	var lines := NoteRanges.bass_lines(song)
+	var fits: Array = ids.map(func(id): return NoteRanges.lines_fit(lines, NoteRanges.sampled(id)))
+	var i := _weighted(roll, suits)
+	if fits[i]:
+		return ids[i]
+	if not fits.has(true):
+		return ""
+	return ids[_weighted(roll, range(ids.size()).map(func(k): return suits[k] if fits[k] else 0.0))]
 
 
 ## How well a sound that suits lines as busy as `centre` suits a song's bass line: 3 at best, never less than 0.5.
@@ -226,7 +229,8 @@ static func _weighted(roll: float, weights: Array) -> int:
 ## the generator `g` seeded with seed + "|kit", so the notes don't change:
 ## first a family that suits the song's energy (weighted by the square root of
 ## its size), then one of its presets that suits it. The bass leans towards
-## sounds that suit its line.
+## sounds that suit its line, and a sound whose range the line doesn't fit
+## (note_ranges.gd) gives way to one it does.
 static func choose_kits(g: SongGen, song: Dictionary) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
@@ -241,17 +245,22 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 		if fams.is_empty():
 			fams = KIT_FAMILIES[role]
 		var suits := []
-		var weights := []
 		for f in fams:
-			var fit := []
-			var sum := 0.0
-			for x in f.sounds:
-				fit.append(_bass_suits(song, f.family, x[0]) if role == "bass" else 1.0)
-				sum += fit[-1]
-			suits.append(fit)
-			weights.append(sqrt(float(f.sounds.size())) * sum / f.sounds.size())
-		var fi := _weighted(g.r(), weights)
-		var preset: String = fams[fi].sounds[_weighted(g.r(), suits[fi])][0]
+			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else 1.0))
+		var rolls := [g.r(), g.r()]
+		var preset := _draw(fams, suits, rolls)
+		if role == "bass":
+			var lines := NoteRanges.bass_lines(song)
+			if not NoteRanges.lines_fit(lines, preset):
+				var any := false
+				for i in fams.size():
+					for j in fams[i].sounds.size():
+						if NoteRanges.lines_fit(lines, fams[i].sounds[j][0]):
+							any = true
+						else:
+							suits[i][j] = 0.0
+				if any:
+					preset = _draw(fams, suits, rolls)
 		var tune := {}
 		for k in TUNES:
 			tune[k] = SongGen.rnd(g.rng_range(-TUNE_MAX, TUNE_MAX), 2)
@@ -264,6 +273,18 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 			song["pad"] = pad
 		elif song.tracks.has(role):
 			song.tracks[role]["kit"] = kit
+
+
+## The sound two rolls of 0..1 land on: a family, then one of its sounds, by `suits` (a weight per sound).
+static func _draw(fams: Array, suits: Array, rolls: Array) -> String:
+	var weights := []
+	for i in fams.size():
+		var sum := 0.0
+		for w in suits[i]:
+			sum += w
+		weights.append(sqrt(float(fams[i].sounds.size())) * sum / fams[i].sounds.size())
+	var fi := _weighted(rolls[0], weights)
+	return fams[fi].sounds[_weighted(rolls[1], suits[fi])][0]
 
 
 ## True when `preset` is one of the part's SynthKit sounds.

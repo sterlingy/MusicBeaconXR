@@ -4,7 +4,8 @@
 //   node web/tools/export_mixer.mjs
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { blend, Harmony, stepEvents, BASS_FROM_MIX, BASS_SAMPLED } from "../src/mixer.js";
+import { blend, Harmony, stepEvents, BASS_FROM_MIX } from "../src/mixer.js";
+import { sampled } from "../src/ranges.js";
 import { KIT_SOUNDS } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
@@ -17,7 +18,7 @@ for (let i = 0; i < 25; i++) {
   const shares = [[1], [0.6, 0.4], [0.5, 0.3, 0.2]][i % 3];
   const blended = shares.map((w, k) => ({ id: ids[(i + k * 7) % 25], w }));
   // Then every third blend with the bass on other sounds, as after Swap sound or while a new one loads.
-  const active = blended.map((a) => ({ ...a, song: songs[a.id] })), bass = [BASS_FROM_MIX, KIT_SOUNDS.bass[(i * 7) % KIT_SOUNDS.bass.length][0], ["", BASS_SAMPLED][i % 2]][Math.floor(i / 3) % 3];
+  const active = blended.map((a) => ({ ...a, song: songs[a.id] })), bass = [BASS_FROM_MIX, KIT_SOUNDS.bass[(i * 7) % KIT_SOUNDS.bass.length][0], ["", sampled("tuba")][i % 2]][Math.floor(i / 3) % 3];
   const mix = blend(active), harmony = new Harmony(), notes = [], pad = [];
   for (let bar = 0; bar < BARS; bar++) {
     harmony.update(active, bar);

@@ -271,7 +271,7 @@ static func assign_samples(song: Dictionary, seed: String) -> void:
 	for role in SAMPLE_CHOICES:
 		var roll := g.r()
 		var id: String = KitSounds.pick_sampled_bass(g.r(), song, SAMPLE_CHOICES.bass) if role == "bass" else g.pick(SAMPLE_CHOICES[role])
-		if roll >= float(odds[role]):
+		if roll >= float(odds[role]) or id == "":
 			continue
 		if role == "pad":
 			song["pad"] = {"sample": id}

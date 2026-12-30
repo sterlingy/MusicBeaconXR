@@ -4,63 +4,18 @@
 
 import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
-import { bassDepth } from "./kitsounds.js";
+import { foldIntoRange, soundRange, lineNotes, placeLine, noteInRange, lineTrim, sampled } from "./ranges.js";
+export { foldIntoRange };
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
 /** The octave each part's notes count from. */
 const ROLE_OCTAVE = { bass: 2, lead: 4, pluck: 4, texture: 3 };
 /** A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high. */
 export const partOctave = (song, role) => ROLE_OCTAVE[role] - (!song.realOctaves && (role === "lead" || role === "pluck") ? 1 : 0);
-// Lowest and highest MIDI note a part may play; notes outside fold in by
-// octaves. A bass above G3 stops sounding like a bass, and a lead above D6
-// turns piercing.
-const ROLE_RANGE = { bass: [28, 55], lead: [52, 86], pluck: [48, 91] };
-export function foldIntoRange(role, midi) {
-  const r = ROLE_RANGE[role];
-  if (!r) return midi;
-  while (midi > r[1]) midi -= 12;
-  while (midi < r[0]) midi += 12;
-  return midi;
-}
-/**
- * How low a bass may sound. Many bass sounds play one or two octaves under the
- * written note, and there a short note is over after two or three waves: it's
- * heard as a pop, and a riff as a stutter. A note whose lowest strong tone is
- * under LOW_HZ must last LOW_WAVES waves, and none may go under FLOOR_HZ.
- */
-export const LOW_HZ = 41, FLOOR_HZ = 27, LOW_WAVES = 3.5;
-/** stepEvents' `bass`: the sound the mix asks for, or a recorded one (those play the written note). */
-export const BASS_FROM_MIX = "*", BASS_SAMPLED = "sample";
-
-/** How many octaves up a note has to go, on a sound `down` octaves under what's written. */
-export function noteLift(midi, down, seconds) {
-  let up = 0;
-  while (up < down) {
-    const hz = 440 * Math.pow(2, (midi - 69) / 12 + up - down);
-    if (hz >= LOW_HZ || (hz >= FLOOR_HZ && hz * seconds >= LOW_WAVES)) break;
-    up++;
-  }
-  return up;
-}
-
-/**
- * How many octaves up a whole bass line has to go so that none of its notes is
- * too low: the line moves together, so its shape stays. `pattern` and
- * `progression` start at bars `at` and `chordAt`; `stepSec` is a 16th's length.
- */
-export function lineLift(pattern, progression, key, octave, down, stepSec, at = 0, chordAt = 0) {
-  let up = 0;
-  for (let b = 0; b < pattern.length * progression.length && up < down; b++) {
-    const bar = pattern[(at + b) % pattern.length], chord = progression[(chordAt + b) % progression.length];
-    (bar || []).forEach((ev) => {
-      if (ev) up = Math.max(up, noteLift(foldIntoRange("bass", chordTone(key, chord, ev.d, octave + (ev.o || 0))), down, ev.g * 0.95 * stepSec));
-    });
-  }
-  return up;
-}
-
+/** stepEvents' `bass`: the sound the mix asks for. */
+export const BASS_FROM_MIX = "*";
 /** The sound the blend's bass asks for, as stepEvents' `bass`. */
-export const mixBass = (m) => (m.sample ? BASS_SAMPLED : chooseKit(m.kits, "")?.preset ?? "");
+export const mixBass = (m) => (m.sample ? sampled(m.sample) : chooseKit(m.kits, "")?.preset ?? "");
 
 const DRUM_VOICES = ["kick", "snare", "hat", "open", "clap"];
 /** Params that follow a section's energy: brighter in a chorus, darker in a breakdown. */
@@ -194,7 +149,7 @@ export class Harmony {
     this.id = null;
     this.song = null;
     this.changedAtBar = -1;
-    this.bassLift = null; // {song, bar, sound, up}: decided once a bar (stepEvents)
+    this.bassAt = null; // where the bass line sits, {song, bar, sound, range, up, trim}: decided once a bar (stepEvents)
   }
 
   update(active, bar) {
@@ -254,8 +209,8 @@ export function pickSource(sources, bar, salt) {
  * from the step itself, late in steps after it (swing). Every part is late by
  * the same amount, so the parts stay together between a swung song and a
  * straight one. `bass` is the sound the bass is playing right now (a preset
- * name, or BASS_SAMPLED): when it would sound too low, the line comes up by
- * octaves (lift), with the level change that keeps it as loud (trim, dB).
+ * name, or ranges.js sampled()): the line moves by octaves into that sound's
+ * range (lift), with the level change that keeps it as loud (trim, dB).
  */
 export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX) {
   const byId = new Map(active.map((a) => [a.id, a.song]));
@@ -287,17 +242,22 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
       const oct = Math.round(m.params.octave ?? 4);
       events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
     } else {
-      const midi = foldIntoRange(role, chordTone(key, chordDeg, ev.d, partOctave(song, role) + (ev.o || 0) + lift));
-      const e = { role, id, notes: [midi], vel: ev.v, gate: ev.g };
-      events.push(e);
-      if (role !== "bass") return;
-      const sound = bass === BASS_FROM_MIX ? mixBass(m) : bass, depth = sound === BASS_SAMPLED ? [0, 0, 0] : bassDepth(sound), was = harmony.bassLift;
-      if (was?.song !== song || was.bar !== bar || was.sound !== sound) {
-        const up = lineLift(pat, harmony.pos?.progression || harmony.song.progression, key, partOctave(song, role), depth[0], 15 / targetTempo(active), pos ? pos.barInSection : bar, harmony.pos ? harmony.pos.barInSection : bar);
-        harmony.bassLift = { song, bar, sound, up };
+      const written = chordTone(key, chordDeg, ev.d, partOctave(song, role) + (ev.o || 0) + lift);
+      if (role !== "bass") {
+        events.push({ role, id, notes: [foldIntoRange(role, written)], vel: ev.v, gate: ev.g });
+        return;
       }
-      const up = harmony.bassLift.up;
-      if (up) { e.notes[0] += 12 * up; e.lift = up; e.trim = depth[up]; }
+      const sound = bass === BASS_FROM_MIX ? mixBass(m) : bass, stepSec = 15 / targetTempo(active);
+      let at = harmony.bassAt;
+      if (at?.song !== song || at.bar !== bar || at.sound !== sound) {
+        const range = soundRange(role, sound), line = lineNotes(pat, harmony.pos?.progression || harmony.song.progression, key, partOctave(song, role), stepSec, pos ? pos.barInSection : bar, harmony.pos ? harmony.pos.barInSection : bar);
+        const { up } = placeLine(line, range);
+        at = harmony.bassAt = { song, bar, sound, range, up, trim: lineTrim(line, up, range) };
+      }
+      const e = { role, id, notes: [noteInRange(at.range, written + 12 * at.up, ev.g * 0.95 * stepSec)], vel: ev.v, gate: ev.g };
+      if (at.up) e.lift = at.up;
+      if (at.trim) e.trim = at.trim;
+      events.push(e);
     }
   });
   const late = step % 2 ? swingOf(active) : 0;

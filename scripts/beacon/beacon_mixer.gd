@@ -317,54 +317,15 @@ static func pick_source(sources: Array, bar: int, salt: int):
 	return null
 
 
-## How low a bass may sound. Many bass sounds play one or two octaves under the
-## written note, and there a short note is over after two or three waves: it's
-## heard as a pop, and a riff as a stutter. A note whose lowest strong tone is
-## under LOW_HZ must last LOW_WAVES waves, and none may go under FLOOR_HZ.
-const LOW_HZ := 41.0
-const FLOOR_HZ := 27.0
-const LOW_WAVES := 3.5
-## step_events' `bass`: the sound the mix asks for, or a recorded one (those play the written note).
+## step_events' `bass`: the sound the mix asks for.
 const BASS_FROM_MIX := "*"
-const BASS_SAMPLED := "sample"
-
-
-## How many octaves up a note has to go, on a sound `down` octaves under what's written.
-static func note_lift(midi: int, down: int, seconds: float) -> int:
-	var up := 0
-	while up < down:
-		var hz := 440.0 * pow(2.0, (midi - 69) / 12.0 + up - down)
-		if hz >= LOW_HZ or (hz >= FLOOR_HZ and hz * seconds >= LOW_WAVES):
-			break
-		up += 1
-	return up
-
-
-## How many octaves up a whole bass line has to go so that none of its notes is
-## too low: the line moves together, so its shape stays. `pattern` and
-## `progression` start at bar `at`; `step_sec` is a 16th's length.
-static func line_lift(pattern: Array, progression: Array, key: Dictionary, octave: int, down: int, step_sec: float, at := 0) -> int:
-	var up := 0
-	for b in pattern.size() * progression.size():
-		if up >= down:
-			break
-		var bar_pat = pattern[(at + b) % pattern.size()]
-		var chord = progression[(at + b) % progression.size()]
-		if typeof(chord) != TYPE_DICTIONARY:
-			chord = int(chord)
-		if not bar_pat:
-			continue
-		for ev in bar_pat:
-			if ev:
-				var midi := fold_into_range("bass", chord_tone(key, chord, int(ev.d), octave + int(ev.get("o", 0))))
-				up = maxi(up, note_lift(midi, down, float(ev.g) * 0.95 * step_sec))
-	return up
+const NoteRanges := preload("res://scripts/beacon/note_ranges.gd")
 
 
 ## The sound the blend's bass asks for, as step_events' `bass`.
 static func mix_bass(m: Dictionary) -> String:
-	if str(m.get("sample", "") if m.get("sample") != null else "") != "":
-		return BASS_SAMPLED
+	if str(m.get("sample", "")) != "":
+		return NoteRanges.sampled(m.sample)
 	var kit = choose_kit(m.get("kits", []), "")
 	return str(kit.preset) if kit != null else ""
 
@@ -373,8 +334,8 @@ static func mix_bass(m: Dictionary) -> String:
 ## steps from the step itself, late in steps after it (swing). Every part is
 ## late by the same amount, so the parts stay together between a swung song and
 ## a straight one. `bass` is the sound the bass is playing right now (a preset
-## name, or BASS_SAMPLED): when it would sound too low, the line comes up by
-## octaves (lift), with the level change that keeps it as loud (trim, dB).
+## name, or NoteRanges.sampled()): the line moves by octaves into that sound's
+## range (lift), with the level change that keeps it as loud (trim, dB).
 static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: int, step: int, bass := BASS_FROM_MIX) -> Array:
 	var by_id := {}
 	for a in active:
@@ -406,21 +367,25 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		if role == "keys":
 			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
 		else:
-			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0))))
-			var e := {"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)}
-			events.append(e)
+			var written := chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0)))
 			if role != "bass":
+				events.append({"role": role, "id": sid, "notes": [fold_into_range(role, written)], "vel": float(ev.v), "gate": float(ev.g)})
 				continue
-			var sound := mix_bass(m) if bass == BASS_FROM_MIX else bass
-			var depth: Array = [0, 0, 0] if sound == BASS_SAMPLED else KitSounds.bass_depth(sound)
-			var turn := [sid, bar, sound]
+			var step_sec := 15.0 / target_tempo(active)
+			var turn := [sid, bar, mix_bass(m) if bass == BASS_FROM_MIX else bass]
 			if harmony.bass_turn != turn:
 				harmony.bass_turn = turn
-				harmony.bass_lift = line_lift(t.pattern, harmony.song.progression, key, part_octave(by_id[sid], role), int(depth[0]), 15.0 / target_tempo(active), bar)
-			if harmony.bass_lift > 0:
-				e.notes[0] += 12 * harmony.bass_lift
-				e.lift = harmony.bass_lift
-				e.trim = float(depth[harmony.bass_lift])
+				var r := NoteRanges.sound_range(role, turn[2])
+				var line := NoteRanges.line_notes(t.pattern, harmony.song.progression, key, part_octave(by_id[sid], role), step_sec, bar)
+				var up: int = NoteRanges.place_line(line, r).up
+				harmony.bass_at = {"range": r, "up": up, "trim": NoteRanges.line_trim(line, up, r)}
+			var at: Dictionary = harmony.bass_at
+			var e := {"role": role, "id": sid, "notes": [NoteRanges.note_in_range(at.range, written + 12 * int(at.up), float(ev.g) * 0.95 * step_sec)], "vel": float(ev.v), "gate": float(ev.g)}
+			if at.up != 0:
+				e.lift = at.up
+			if at.trim != 0.0:
+				e.trim = at.trim
+			events.append(e)
 	var late := swing_of(active) if step % 2 else 0.0
 	if late > 0.0:
 		for e in events:
@@ -435,8 +400,8 @@ class Harmony:
 	var phrase_bars := 1
 	var id = null
 	var song: Dictionary = {}
-	var bass_turn := [] # [song id, bar, sound] the bass line's octave was decided for, once a bar (step_events)
-	var bass_lift := 0
+	var bass_turn := [] # [song id, bar, sound] the bass line's place was decided for, once a bar (step_events)
+	var bass_at := {} # {range, up, trim}
 
 	func update(active: Array, bar: int) -> bool:
 		if active.is_empty():

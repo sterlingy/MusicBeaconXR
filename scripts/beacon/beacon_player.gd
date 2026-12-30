@@ -601,7 +601,7 @@ func _play_step(index: int, beat: float) -> void:
 			Transport.set_tempo(Transport.bpm + (target - Transport.bpm) * 0.35)
 	if step == 0:
 		_play_pad(bar, beat)
-	var bass: String = BeaconMixer.BASS_SAMPLED if _use_sampler.get("bass", false) else str(kit_loaded.get("bass", ""))
+	var bass: String = BeaconMixer.NoteRanges.sampled(sample_playing("bass")) if _use_sampler.get("bass", false) else str(kit_loaded.get("bass", ""))
 	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, bass):
 		if ev.role == "bass":
 			_bass_trim = float(ev.get("trim", 0.0))

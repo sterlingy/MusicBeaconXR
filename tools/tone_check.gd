@@ -153,9 +153,12 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 	var pending := {} # frame -> notes to release
 	var frame := 0
 	var progression: Array = song.sections.chorus.progression if chorus else song.progression
-	var up := 0 # a bass that would sound too low plays higher (BeaconMixer.line_lift)
+	var bass_range := {} # the bass plays inside its sound's range (note_ranges.gd)
+	var up := 0
+	var step_sec := 15.0 / float(song.bpm)
 	if role == "bass":
-		up = BeaconMixer.line_lift(t.patternB if chorus else t.pattern, progression, song.key, BeaconMixer.part_octave(song, role), int(KitSounds.bass_depth(kit.preset if kit is Dictionary else "")[0]), 15.0 / float(song.bpm))
+		bass_range = BeaconMixer.NoteRanges.sound_range("bass", kit.preset if kit is Dictionary else "")
+		up = BeaconMixer.NoteRanges.place_line(BeaconMixer.NoteRanges.line_notes(t.patternB if chorus else t.pattern, progression, song.key, BeaconMixer.part_octave(song, role), step_sec), bass_range).up
 	for bar in 4:
 		var bar_pat
 		if role == "drums":
@@ -184,7 +187,8 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 				elif role == "keys":
 					notes = BeaconMixer.voiced_chord(song.key, progression, bar, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
 				else:
-					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0)))) + 12 * up]
+					var written: int = BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0)))
+					notes = [BeaconMixer.NoteRanges.note_in_range(bass_range, written + 12 * up, float(ev.g) * 0.95 * step_sec) if role == "bass" else BeaconMixer.fold_into_range(role, written)]
 				for n in notes:
 					s.note_on(n, float(ev.v))
 				var off := frame + int(step_frames * float(ev.g) * 0.95)

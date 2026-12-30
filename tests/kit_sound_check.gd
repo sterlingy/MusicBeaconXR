@@ -18,8 +18,9 @@ func _init() -> void:
 	_same("families", KitSounds.KIT_FAMILIES, fx.families)
 	_same("synths", KitSounds.OTHER_SYNTH, fx.synths)
 	_same("later families", KitSounds.LATER_FAMILIES, fx.later)
-	for n in fx.depths:
-		_same("depth of " + n, KitSounds.bass_depth(n), fx.depths[n])
+	for part in fx.ranges:
+		for n in fx.ranges[part]:
+			_same("range of " + n, KitSounds.NoteRanges.sound_range(part, n), fx.ranges[part][n])
 	for c in fx.params:
 		var got := KitSounds.kit_params(c.instrument, c.base, c.tune)
 		_same("%s %s %s" % [c.instrument, c.base, c.tune], got, c.out)
