@@ -137,7 +137,7 @@ export class KitPart {
   }
   /** The synth's level: the part's, its preset's trim, and the trim of a line moved up an octave. */
   _gain() { return this.gain * Math.pow(10, ((this.kitName ? kitTrim(this.kitName) : 0) + this.trim) / 20); }
-  /** The sound notes play on right now, as stepEvents' `bass` takes it. */
+  /** The sound notes play on right now, as stepEvents' `sounds` takes it. */
   get sound() { return this.useSampler ? sampled(this.sampler.live) : this.kitName; }
   /** The sampled instrument the blend wants for this part (null = the synth). */
   setSample(id) {

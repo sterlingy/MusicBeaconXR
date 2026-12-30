@@ -414,5 +414,5 @@ if (!DRY) {
   const now = readLists();
   for (const [instrument, list] of Object.entries(now.presets)) for (const p of list) if (p.added) (presets[instrument] ||= []).push(p);
   for (const part of PARTS) catalog[part].push(...now.catalog[part].filter((e) => e[6]));
-  writeLists({ presets, catalog });
+  await writeLists({ presets, catalog });
 }

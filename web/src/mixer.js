@@ -4,18 +4,14 @@
 
 import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
-import { changesAt, changedStep, everyStage, foldIntoRange, soundRange, lineNotes, placeLine, noteInRange, lineTrim, sampled } from "./ranges.js";
-export { foldIntoRange };
+import { changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
+export { foldIntoRange, homeStep, partOctave };
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
-/** The octave each part's notes count from. */
-const ROLE_OCTAVE = { bass: 2, lead: 4, pluck: 4, texture: 3 };
-/** A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high. */
-export const partOctave = (song, role) => ROLE_OCTAVE[role] - (!song.realOctaves && (role === "lead" || role === "pluck") ? 1 : 0);
-/** stepEvents' `bass`: the sound the mix asks for. */
-export const BASS_FROM_MIX = "*";
-/** The sound the blend's bass asks for, as stepEvents' `bass`. */
-export const mixBass = (m) => (m.sample ? sampled(m.sample) : chooseKit(m.kits, "")?.preset ?? "");
+/** A sound in stepEvents' `sounds`: whichever the mix asks for. */
+export const FROM_MIX = "*";
+/** The sound a part of the blend asks for, as in stepEvents' `sounds`. */
+export const mixSound = (m) => (m.sample ? sampled(m.sample) : chooseKit(m.kits, "")?.preset ?? "");
 
 const DRUM_VOICES = ["kick", "snare", "hat", "open", "clap"];
 /** Params that follow a section's energy: brighter in a chorus, darker in a breakdown. */
@@ -149,7 +145,7 @@ export class Harmony {
     this.id = null;
     this.song = null;
     this.changedAtBar = -1;
-    this.bassAt = null; // where the bass line sits, {song, bar, sound, range, up, trim}: decided once a bar (stepEvents)
+    this.lines = {}; // where each part's line sits, {part: {of, range, up, trim}}: decided again when anything in `of` changes (placed)
     this.parts = {}; // which song each part is playing, {part: {id, phrase, from}}: kept until its phrase ends (partSource)
   }
 
@@ -212,12 +208,6 @@ function patternOf(track, pos) {
   return track.patternLast && pos.type === "chorus" && pos.isLast && pos.count > 1 ? track.patternLast : track.patternB;
 }
 
-/** A free part's note (scale steps from the key's home note) as steps from the chord's root, moved to the nearest note of that chord: a step at most. */
-export function homeStep(d, chord) {
-  const x = d - (chord && typeof chord === "object" ? chord.d : chord);
-  return x + [0, -1, 0, -1, 0, -1, 1][((x % 7) + 7) % 7];
-}
-
 /** How long a song's phrases are, in bars: eight when any part is written longer than four. */
 export const phraseBars = (song) => (ROLES.some((role) => role !== "drums" && Math.max(song.tracks[role]?.pattern?.length || 0, song.tracks[role]?.patternB?.length || 0) > PHRASE_BARS) ? 2 * PHRASE_BARS : PHRASE_BARS);
 
@@ -240,15 +230,40 @@ export function partSource(harmony, part, sources, active, bar, salt) {
 }
 
 /**
+ * Where a part's line sits on `sound`: how many octaves it moves (up) and the
+ * level change that needs (trim; only the bass's, whose sounds differ most).
+ * `line()` gives its notes; it's asked again only when something in `of` changes.
+ */
+function placed(harmony, part, of, sound, line) {
+  const was = harmony.lines[part];
+  if (was && was.of.length === of.length && was.of.every((x, i) => x === of[i])) return was;
+  const range = soundRange(part, sound), notes = range ? line() : [], up = range ? settle(part, notes, range).up : 0;
+  return (harmony.lines[part] = { of, range, up, trim: part === "bass" ? lineTrim(notes, up, range) : 0 });
+}
+
+/** This bar's chord for the keys or the pad on `sound`: a progression's chords all move by the same octaves, so each keeps its voicing and they lead into each other. */
+function placedChord(harmony, part, bar, octave, size, sound) {
+  const progression = harmony.pos?.progression || harmony.song.progression, { key } = harmony.song;
+  const { up } = placed(harmony, part, [progression, key, octave, size, sound, bar >> 2], sound, () => chordLine(key, progression, octave, size));
+  return { notes: harmony.chordVoices(bar, octave, size).map((n) => n + 12 * up), up };
+}
+/** The chord the pad holds this bar, on the sound it's playing (as stepEvents' `sounds`; by default the one the harmony's song asks for). */
+export function padChord(harmony, bar, sound = FROM_MIX) {
+  const { pad } = harmony.song;
+  return placedChord(harmony, "pad", bar, ...PAD_VOICING, sound !== FROM_MIX ? sound : pad?.sample ? sampled(pad.sample) : pad?.kit?.preset || "").notes;
+}
+
+/**
  * The notes for one 16th step.
  * Returns [{role, id, voice?, notes: [midi], vel, gate, late?}]: gate in steps
  * from the step itself, late in steps after it (swing). Every part is late by
  * the same amount, so the parts stay together between a swung song and a
- * straight one. `bass` is the sound the bass is playing right now (a preset
- * name, or ranges.js sampled()): the line moves by octaves into that sound's
- * range (lift), with the level change that keeps it as loud (trim, dB).
+ * straight one. `sounds` is what the parts are playing right now, {part: a
+ * preset name, or ranges.js sampled()}: a part's line moves whole, by octaves,
+ * into that sound's range (lift), the bass with the level change that keeps it
+ * as loud (trim, dB).
  */
-export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX) {
+export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
   const byId = new Map(active.map((a) => [a.id, a.song]));
   const posOf = new Map(active.map((a) => [a.id, a.pos]));
   const key = harmony.song.key;
@@ -274,24 +289,20 @@ export function stepEvents(active, mix, harmony, bar, step, bass = BASS_FROM_MIX
     const ev = barPat && barPat[step];
     if (!ev) return;
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
+    const asked = sounds[role] ?? FROM_MIX, sound = asked === FROM_MIX ? mixSound(m) : asked;
     if (role === "keys") {
-      const oct = Math.round(m.params.octave ?? 4);
-      events.push({ role, id, notes: harmony.chordVoices(bar, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });
+      const { notes, up } = placedChord(harmony, role, bar, Math.round(m.params.octave ?? 4), Math.round(m.params.voicing ?? 3), sound), e = { role, id, notes, vel: ev.v, gate: ev.g };
+      if (up) e.lift = up;
+      events.push(e);
     } else {
       const own = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d), d = t.free ? homeStep(own, chordDeg) : own;
       const written = chordTone(key, chordDeg, d, partOctave(song, role) + (ev.o || 0) + lift);
-      if (role !== "bass") {
-        events.push({ role, id, notes: [foldIntoRange(role, written)], vel: ev.v, gate: ev.g });
-        return;
-      }
-      const sound = bass === BASS_FROM_MIX ? mixBass(m) : bass, stepSec = 15 / targetTempo(active);
-      let at = harmony.bassAt;
-      if (at?.song !== song || at.bar !== bar || at.sound !== sound) {
-        const range = soundRange(role, sound), line = everyStage(t, pat).flatMap((p) => lineNotes(p, harmony.pos?.progression || harmony.song.progression, key, partOctave(song, role), stepSec, pos ? pos.barInSection : bar, harmony.pos ? harmony.pos.barInSection : bar));
-        const { up } = placeLine(line, range);
-        at = harmony.bassAt = { song, bar, sound, range, up, trim: lineTrim(line, up, range) };
-      }
-      const e = { role, id, notes: [noteInRange(at.range, written + 12 * at.up, ev.g * 0.95 * stepSec)], vel: ev.v, gate: ev.g };
+      const stepSec = 15 / targetTempo(active), progression = harmony.pos?.progression || harmony.song.progression, chordAt = harmony.pos ? harmony.pos.barInSection : bar;
+      // Where a line sits depends on how its bars meet the chords'. The bass asks every bar, since its tempo may be moving; the others every fourth, in case the song is being edited.
+      const turn = role === "bass" ? bar : (((patBar - chordAt) % gcd(pat.length, progression.length)) + pat.length * progression.length) % gcd(pat.length, progression.length);
+      const at = placed(harmony, role, [t, pat, progression, key, partOctave(song, role) + lift, sound, turn, role === "bass" ? 0 : bar >> 2], sound, () => partLine(role, t, pat, progression, key, partOctave(song, role) + lift, stepSec, patBar, chordAt));
+      const heard = (role === "bass" ? written : foldIntoRange(role, written)) + 12 * at.up;
+      const e = { role, id, notes: [role === "bass" ? noteInRange(at.range, heard, ev.g * 0.95 * stepSec) : heard], vel: ev.v, gate: ev.g };
       if (at.up) e.lift = at.up;
       if (at.trim) e.trim = at.trim;
       events.push(e);

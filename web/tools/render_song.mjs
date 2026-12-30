@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { blend, stepEvents, Harmony } from "../src/mixer.js";
+import { blend, padChord, stepEvents, Harmony } from "../src/mixer.js";
 import { sampled } from "../src/ranges.js";
 import { songPosition, totalBars } from "../src/form.js";
 import { kitParams, KIT_READS, kitTrim, kitInstrument } from "../src/kitsounds.js";
@@ -65,7 +65,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   t0 += fromBar;
   const ev = {}, gains = {}, brights = {}, kicks = [];
   let held = null;
-  const b = song.tracks.bass, bass = samples && b?.sample && programOf(b.sample) ? sampled(b.sample) : b?.kit?.preset || "";
+  const playing = (t) => (samples && t?.sample && programOf(t.sample) ? sampled(t.sample) : t?.kit?.preset || ""), sounds = Object.fromEntries(Object.entries(song.tracks).map(([role, t]) => [role, playing(t)]));
   const push = (role, ...e) => { (ev[role] ||= []).push(e); };
   for (let bar = 0; bar < bars; bar++) {
     const pos = songPosition(song, (t0 + bar) * spb + spb / 2), active = [{ id, w: 1, song, pos }], mix = blend(active);
@@ -74,13 +74,13 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     for (const [r, m] of Object.entries(mix.roles)) { (gains[r] ||= []).push(m.gain); (brights[r] ||= []).push(m.bright); }
     (gains.pad ||= []).push(padGain(active));
     (brights.pad ||= []).push(1);
-    const c = h.chordVoices(bar, 3, 4), at = bar * 16 * step;
+    const c = padChord(h, bar, playing(song.pad)), at = bar * 16 * step;
     if (!held || c.some((n, i) => n !== held[i])) {
       for (const n of held || []) push("pad", at, 0, n);
       for (const n of c) push("pad", at, 1, n, 0.7);
       held = c;
     }
-    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s, bass)) {
+    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s, sounds)) {
       const f0 = (bar * 16 + s) * step, f = f0 + Math.round((e.late || 0) * step), drum = e.role === "drums";
       if (drum && e.voice === "kick") kicks.push({ frame: f, vel: e.vel });
       for (const n of drum ? [DRUM_NOTE[e.voice]] : e.notes) {

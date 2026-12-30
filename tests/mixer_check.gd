@@ -19,11 +19,12 @@ func _init() -> void:
 		var got := []
 		for bar in int(fx.bars):
 			harmony.update(active, bar)
-			if not _same(harmony.chord_voices(bar, 3, 4), c.pad[bar]):
+			var pad := BeaconMixer.pad_chord(harmony, bar, c.sounds.pad)
+			if not _same(pad, c.pad[bar]):
 				failures += 1
-				printerr("FAIL: blend %d bar %d: pad %s, website %s" % [k, bar, harmony.chord_voices(bar, 3, 4), c.pad[bar]])
+				printerr("FAIL: blend %d bar %d: pad %s, website %s" % [k, bar, pad, c.pad[bar]])
 			for step in 16:
-				for e in BeaconMixer.step_events(active, mix, harmony, bar, step, c.bass):
+				for e in BeaconMixer.step_events(active, mix, harmony, bar, step, c.sounds):
 					got.append([bar, step, e.role, e.id, e.get("voice", ""), e.notes, e.vel, e.gate, e.get("late", 0.0), e.get("lift", 0), e.get("trim", 0.0)])
 		count += got.size()
 		if got.size() != c.notes.size():

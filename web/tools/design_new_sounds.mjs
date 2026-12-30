@@ -155,4 +155,4 @@ for (const f of wanted) {
   });
 }
 console.log(`\n${kept} new sounds kept, ${out} turned away`);
-if (!DRY) writeLists({ presets, catalog });
+if (!DRY) await writeLists({ presets, catalog });

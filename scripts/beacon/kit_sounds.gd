@@ -191,12 +191,12 @@ static func _bass_suits(song: Dictionary, family: String, preset: String) -> flo
 	return _suits_line(song, float(BASS_PACE.get(preset, BASS_PACE.get(family, 0.5))))
 
 
-## The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line; one
-## whose range the line doesn't fit gives way to one it does, or to the synth ("").
-static func pick_sampled_bass(roll: float, song: Dictionary, ids: Array) -> String:
-	var suits: Array = ids.map(func(id): return _suits_line(song, float(SAMPLED_PACE.get(id, 0.5))))
-	var lines := NoteRanges.bass_lines(song)
-	var fits: Array = ids.map(func(id): return NoteRanges.lines_fit(lines, NoteRanges.sampled(id)))
+## The recorded instrument a roll of 0..1 lands on for a part, a bass leaning towards those that suit the
+## song's line; one whose range the part's lines don't fit gives way to one they do, or to the synth ("").
+static func pick_sampled(role: String, roll: float, song: Dictionary, ids: Array) -> String:
+	var suits: Array = ids.map(func(id): return _suits_line(song, float(SAMPLED_PACE.get(id, 0.5))) if role == "bass" else 1.0)
+	var lines := [] if role == "drums" else NoteRanges.part_lines(song, role)
+	var fits: Array = ids.map(func(id): return NoteRanges.lines_fit(role, lines, NoteRanges.sampled(id)))
 	var i := _weighted(roll, suits)
 	if fits[i]:
 		return ids[i]
@@ -233,8 +233,8 @@ static func _weighted(roll: float, weights: Array) -> int:
 ## the generator `g` seeded with seed + "|kit", so the notes don't change:
 ## first a family that suits the song's energy (weighted by the square root of
 ## its size), then one of its presets that suits it. The bass leans towards
-## sounds that suit its line, and a sound whose range the line doesn't fit
-## (note_ranges.gd) gives way to one it does.
+## sounds that suit its line, and a sound whose range the part's lines don't fit
+## (note_ranges.gd) gives way to one they do.
 static func choose_kits(g: SongGen, song: Dictionary) -> void:
 	var e := float(song.get("energy", 0.5))
 	for role in KIT_PARTS:
@@ -254,13 +254,13 @@ static func choose_kits(g: SongGen, song: Dictionary) -> void:
 			suits.append(f.sounds.map(func(x): return _bass_suits(song, f.family, x[0]) if role == "bass" else float(FAMILY_LEAN.get(role, {}).get(f.family, 1.0))))
 		var rolls := [g.r(), g.r()]
 		var preset := _draw(fams, suits, rolls)
-		if role == "bass":
-			var lines := NoteRanges.bass_lines(song)
-			if not NoteRanges.lines_fit(lines, preset):
+		if role != "drums":
+			var lines := NoteRanges.part_lines(song, role)
+			if not NoteRanges.lines_fit(role, lines, preset):
 				var any := false
 				for i in fams.size():
 					for j in fams[i].sounds.size():
-						if NoteRanges.lines_fit(lines, fams[i].sounds[j][0]):
+						if NoteRanges.lines_fit(role, lines, fams[i].sounds[j][0]):
 							any = true
 						else:
 							suits[i][j] = 0.0

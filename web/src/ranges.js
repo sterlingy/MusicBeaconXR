@@ -1,6 +1,6 @@
 // Which written notes each sound can play, and how a part's line is kept
 // inside them. A sound's range (SOUND_RANGES in kitcatalog.js, measured by
-// web/tools/preset_lab.mjs measureRange) is {short, held, high, up}:
+// web/tools/preset_lab.mjs) is {short, held, high, up}. The bass's:
 //   short  the lowest note at any length. Many bass sounds play an octave or
 //          two under the written note, where a short note is over in two or
 //          three waves and is heard as a pop, and a riff as a stutter.
@@ -8,12 +8,14 @@
 //   high   the highest before the sound stops working in its part or glares
 //   up     dB that keep a line as loud an octave above where the part is
 //          written, and two
-// The generators choose sounds whose range a song's line fits, and the players
-// move a line by octaves to the range of the sound that's loaded. Only the
-// bass has ranges so far; a part without one plays as before. The app's twin
-// is scripts/beacon/note_ranges.gd.
+// The other parts' limits don't depend on a note's length (short = held) and
+// need no level change (up is 0). A part playing its base sound has none.
+// The generators choose sounds whose range a song's lines fit, and the players
+// move a line by octaves to the range of the sound that's loaded: a bass line
+// always, note by note if it must; another part's only whole, and only if it
+// then fits (settle). The app's twin is scripts/beacon/note_ranges.gd.
 
-import { chordTone } from "./song.js";
+import { chordTone, voicedChord } from "./song.js";
 import { SOUND_RANGES } from "./kitcatalog.js";
 
 /** At `short`, a sound's lowest strong tone is LOW_HZ (E1) or higher; at `held`, FLOOR_HZ. A tone between them must last LOW_WAVES waves. */
@@ -33,7 +35,14 @@ export function foldIntoRange(role, midi) {
   return midi;
 }
 
-/** The range of the sound a part plays ("" and unknown names = its base sound), or null when the part has none measured. */
+/** The octave each part's notes count from. */
+const ROLE_OCTAVE = { bass: 2, lead: 4, pluck: 4, texture: 3 };
+/** A song's octave for a part: older songs (no realOctaves) wrote lead and pluck notes one octave high. */
+export const partOctave = (song, role) => ROLE_OCTAVE[role] - (!song.realOctaves && (role === "lead" || role === "pluck") ? 1 : 0);
+/** The pad's chords: the octave they're voiced in and how many notes. */
+export const PAD_VOICING = [3, 4];
+
+/** The range of the sound a part plays ("" and unknown names = its base sound), or null when it has none measured. */
 export const soundRange = (role, sound) => SOUND_RANGES[role]?.[sound] ?? SOUND_RANGES[role]?.[""] ?? null;
 
 /** Whether a note this long (seconds) is too low for the range. */
@@ -47,14 +56,20 @@ export const inRange = (range, midi, seconds) => midi <= range.high && !tooLow(r
  * Every note a line plays, as [midi, seconds]: `pattern` and `progression` from
  * bars `at` and `chordAt` until both come round together. `stepSec` is a 16th's length.
  */
-export function lineNotes(pattern, progression, key, octave, stepSec, at = 0, chordAt = 0) {
+export function lineNotes(pattern, progression, key, octave, stepSec, at = 0, chordAt = 0, free = false) {
   const out = [];
   for (let b = 0; b < pattern.length * progression.length; b++) {
     if (b && b % pattern.length === 0 && b % progression.length === 0) break;
     const chord = progression[(chordAt + b) % progression.length];
-    for (const ev of pattern[(at + b) % pattern.length] || []) if (ev) out.push([chordTone(key, chord, ev.d, octave + (ev.o || 0)), ev.g * 0.95 * stepSec]);
+    for (const ev of pattern[(at + b) % pattern.length] || []) if (ev) out.push([chordTone(key, chord, free ? homeStep(ev.d, chord) : ev.d, octave + (ev.o || 0)), ev.g * 0.95 * stepSec]);
   }
   return out;
+}
+
+/** A free part's note (scale steps from the key's home note) as steps from the chord's root, moved to the nearest note of that chord: a step at most. */
+export function homeStep(d, chord) {
+  const x = d - (chord && typeof chord === "object" ? chord.d : chord);
+  return x + [0, -1, 0, -1, 0, -1, 1][((x % 7) + 7) % 7];
 }
 
 /** The changes a part has made `bar` bars into its song (track.evolve), as [[at, d], ...], or null while it plays as written. */
@@ -117,8 +132,55 @@ export function bassLines(song) {
   }
   return lines.map(([pat, prog]) => everyStage(song.tracks.bass, pat).flatMap((p) => lineNotes(p, prog, song.key, 2, 15 / song.bpm)));
 }
-/** Whether every line (bassLines) fits a bass sound's range without splitting. */
-export function linesFit(lines, sound) {
-  const range = soundRange("bass", sound);
-  return !range || lines.every((l) => placeLine(l, range).out === 0);
+/** The notes a lead, pluck or texture line plays (lineNotes), each where it's heard before the line is placed; the bass's as written. */
+export function partLine(role, track, pattern, progression, key, octave, stepSec, at = 0, chordAt = 0) {
+  const line = everyStage(track, pattern).flatMap((p) => lineNotes(p, progression, key, octave, stepSec, at, chordAt, !!track.free));
+  return role === "bass" ? line : line.map(([m, sec]) => [foldIntoRange(role, m), sec]);
+}
+/** Every note of a progression's chords as they're voiced (song.js voicedChord), as lineNotes(). */
+export const chordLine = (key, progression, octave, size) => progression.flatMap((_, i) => voicedChord(key, progression, i, octave, size).map((m) => [m, 1]));
+
+/**
+ * The lines a song's sound has to fit, for any part: the verse loop the app
+ * plays, and each section of the form where the part is heard (not the outro,
+ * as bassLines). The keys' and the pad's are the notes of their chords.
+ */
+export function partLines(song, role) {
+  if (role === "bass") return bassLines(song);
+  const heard = [...new Set((song.form || []).filter((f) => f.section !== "outro" && ((role === "pad" ? f.pad : f.layers?.[role]) ?? 1) > 0).map((f) => f.section))], own = (type) => song.sections?.[type]?.progression || song.progression;
+  const t = song.tracks[role];
+  if (role === "pad" || role === "keys") {
+    const [octave, size] = role === "pad" ? PAD_VOICING : [Math.round(t.params?.octave ?? 4), Math.round(t.params?.voicing ?? 3)];
+    return [...new Set([song.progression, ...heard.map(own)])].map((p) => chordLine(song.key, p, octave, size));
+  }
+  const lines = [[t.pattern, song.progression, 0]];
+  for (const type of heard) {
+    const B = (song.sections?.[type]?.material || (type === "chorus" ? "B" : "A")) === "B" && t.patternB && !t.free;
+    lines.push([B ? t.patternB : t.pattern, own(type), 0]);
+    if (type === "chorus" && song.form.filter((f) => f.section === type).length > 1) lines.push([(B && t.patternLast) || lines.at(-1)[0], own(type), role === "lead" && (t.lift ?? 1) ? 1 : 0]);
+  }
+  return lines.map(([pattern, progression, lift]) => {
+    // A free part's loop can meet the chords from any bar of either.
+    const turns = t.free ? gcd(pattern.length, progression.length) : 1;
+    return Array.from({ length: turns }, (_, at) => partLine(role, t, pattern, progression, song.key, partOctave(song, role) + lift, 15 / song.bpm, at)).flat();
+  });
+}
+export const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+/**
+ * The octaves a part's line may move by, nearest first. Tunes and chords only
+ * go up: a lead an octave down is in among the chords, and a chord down there
+ * is mud. The drums have no line, and the bass has its own rule (placeLine).
+ */
+const MOVES = { keys: [0, 1], lead: [0, 1], pad: [0, 1], pluck: [0, 1, -1], texture: [0, 1, -1] };
+/** Where a part's line goes on a sound, as placeLine(). One that fits nowhere whole stays as it's written, so its tune keeps its shape. */
+export function settle(role, notes, range) {
+  if (role === "bass") return placeLine(notes, range);
+  const outside = (up) => notes.filter(([m, sec]) => !inRange(range, m + 12 * up, sec)).length, up = MOVES[role].find((u) => !outside(u));
+  return up === undefined ? { up: 0, out: outside(0) } : { up, out: 0 };
+}
+/** Whether every line of a part (partLines) fits a sound's range whole. */
+export function linesFit(role, lines, sound) {
+  const range = soundRange(role, sound);
+  return !range || lines.every((l) => settle(role, l, range).out === 0);
 }

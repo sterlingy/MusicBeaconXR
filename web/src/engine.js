@@ -6,7 +6,7 @@
 
 import { weigh } from "./beacons.js";
 import { generateSong, ROLES } from "./song.js";
-import { blend, Harmony, stepEvents, targetTempo } from "./mixer.js";
+import { blend, Harmony, padChord, stepEvents, targetTempo } from "./mixer.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
 import { makeKitInstruments, padGain } from "./kit/kitplayer.js";
@@ -365,7 +365,7 @@ export class BeaconEngine {
       this._setTempo(this.bpm);
       // SynthKit's pad holds the harmony's chord (root, third, fifth, seventh).
       if (this.inst.pad && this.harmony.song && padGain(this.active) > 0.001) {
-        this.inst.pad.hold(this.harmony.chordVoices(bar, 3, 4), t);
+        this.inst.pad.hold(padChord(this.harmony, bar, this.inst.pad.sound), t);
       }
     }
     const stepDur = 60 / this.bpm / 4;
@@ -375,7 +375,8 @@ export class BeaconEngine {
       const a = this.mix.roles[role].automation;
       if (a && (a["reverb.send"] || a["delay.send"] || a["chorus.mix"] || a["master.drive"] || a.drive)) this.inst[role].applyChannel(t, 0.03);
     }
-    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s, this.inst.bass.sound ?? "") : []) {
+    const sounds = Object.fromEntries(ROLES.map((role) => [role, this.inst[role].sound ?? ""]));
+    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s, sounds) : []) {
       const inst = this.inst[ev.role];
       // A swung note starts late but ends where it's written, so it can't cut off the same note played next.
       const late = ev.late || 0, at = t + late * stepDur, dur = (ev.gate * 0.95 - late) * stepDur;

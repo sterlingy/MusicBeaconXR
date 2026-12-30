@@ -14,7 +14,7 @@
 // and the tune can darken a part more than it can brighten it.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
-import { bassLines, linesFit, sampled } from "./ranges.js";
+import { partLines, linesFit, sampled } from "./ranges.js";
 
 /** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -127,9 +127,9 @@ function suitsLine(song, centre) {
   return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - centre) / 0.5);
 }
 const bassSuits = (song, family, preset) => suitsLine(song, BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5);
-/** The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line; one whose range the line doesn't fit gives way to one it does, or to the synth (null). */
-export function pickSampledBass(roll, song, ids) {
-  const suits = ids.map((id) => suitsLine(song, SAMPLED_PACE[id] ?? 0.5)), lines = bassLines(song), fits = (id) => linesFit(lines, sampled(id));
+/** The recorded instrument a roll of 0..1 lands on for a part, a bass leaning towards those that suit the song's line; one whose range the part's lines don't fit gives way to one they do, or to the synth (null). */
+export function pickSampled(role, roll, song, ids) {
+  const suits = ids.map((id) => (role === "bass" ? suitsLine(song, SAMPLED_PACE[id] ?? 0.5) : 1)), lines = role === "drums" ? [] : partLines(song, role), fits = (id) => linesFit(role, lines, sampled(id));
   const id = ids[weighted(roll, suits)];
   if (fits(id)) return id;
   return !ids.some(fits) ? null : ids[weighted(roll, suits.map((s, i) => (fits(ids[i]) ? s : 0)))];
@@ -162,7 +162,8 @@ function weighted(roll, weights) {
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
  * presets that suits it. The pad leans towards the warm family (FAMILY_LEAN), the
- * bass towards sounds that suit its line, and a sound whose range the line doesn't fit (src/ranges.js) gives way to one it does.
+ * bass towards sounds that suit its line, and a sound whose range the part's
+ * lines don't fit (src/ranges.js) gives way to one they do.
  * Ambient songs keep their hats dark, as the generator always has.
  */
 export function chooseKits(r, song, pick, range) {
@@ -183,10 +184,10 @@ export function chooseKits(r, song, pick, range) {
       return fams[fi].sounds[weighted(rolls[1], by[fi])][0];
     };
     let preset = draw(suits);
-    if (role === "bass") {
-      const lines = bassLines(song);
-      if (!linesFit(lines, preset)) {
-        const fit = fams.map((f, i) => f.sounds.map(([n], j) => (linesFit(lines, n) ? suits[i][j] : 0)));
+    if (role !== "drums") {
+      const lines = partLines(song, role);
+      if (!linesFit(role, lines, preset)) {
+        const fit = fams.map((f, i) => f.sounds.map(([n], j) => (linesFit(role, lines, n) ? suits[i][j] : 0)));
         if (fit.some((f) => f.some(Boolean))) preset = draw(fit);
       }
     }

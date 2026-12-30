@@ -601,8 +601,10 @@ func _play_step(index: int, beat: float) -> void:
 			Transport.set_tempo(Transport.bpm + (target - Transport.bpm) * 0.35)
 	if step == 0:
 		_play_pad(bar, beat)
-	var bass: String = BeaconMixer.NoteRanges.sampled(sample_playing("bass")) if _use_sampler.get("bass", false) else str(kit_loaded.get("bass", ""))
-	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, bass):
+	var sounds := {}
+	for role in BeaconMixer.ROLES:
+		sounds[role] = _sound_of(role)
+	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, sounds):
 		if ev.role == "bass":
 			_bass_trim = float(ev.get("trim", 0.0))
 		var synth: JamSynth = _synth_for(ev.role)
@@ -619,6 +621,11 @@ func _play_step(index: int, beat: float) -> void:
 				synth.note_off(n, off)
 		played[ev.role] += 1
 		note_played.emit(ev.role, ev.id)
+
+
+## The sound a part's notes play on right now, as in BeaconMixer.step_events' `sounds`.
+func _sound_of(role: String) -> String:
+	return BeaconMixer.NoteRanges.sampled(sample_playing(role)) if _use_sampler.get(role, false) else str(kit_loaded.get(role, ""))
 
 
 func transport_stopped() -> void:
@@ -642,7 +649,7 @@ static func pad_level(song: Dictionary) -> float:
 func _play_pad(bar: int, beat: float) -> void:
 	if mix.get("pad", {}).get("gain", 0.0) <= 0.001 or harmony.song.is_empty():
 		return
-	var chord: Array = harmony.chord_voices(bar, 3, 4)
+	var chord := BeaconMixer.pad_chord(harmony, bar, _sound_of("pad"))
 	if chord == _pad_notes:
 		return
 	var synth: JamSynth = _synth_for("pad")

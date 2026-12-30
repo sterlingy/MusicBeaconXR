@@ -8,8 +8,8 @@ import { kitParams, KIT_READS, TUNE_MAX } from "../src/kitsounds.js";
 import { DRUM_NOTE, BASE_PRESET } from "../src/kit/kitplayer.js";
 import { toSynth } from "../src/kit/parammap.js";
 import { generateSong, SAMPLE_CHOICES } from "../src/song.js";
-import { LOW_HZ, FLOOR_HZ, LOW_WAVES } from "../src/ranges.js";
-import { kWeight, sampler, programOf } from "./render_song.mjs";
+import { LOW_HZ, FLOOR_HZ, LOW_WAVES, sampled } from "../src/ranges.js";
+import { kWeight, sampler, programOf, inParallel } from "./render_song.mjs";
 
 export const root = new URL("../../", import.meta.url);
 export const path = (rel) => fileURLToPath(new URL(rel, root));
@@ -263,9 +263,9 @@ function under(make, note) {
   return { two: 10 * Math.log10(power[0] / top + 1e-9), one: 10 * Math.log10(power[1] / top + 1e-9), rings: (last + 1) * 0.05 };
 }
 
-/** How much of one note is above 2.5 kHz (dB), at the brightest a song can make the sound. */
+/** How much of one note (or chord) is above 2.5 kHz (dB), at the brightest a song can make the sound. */
 function noteBright(make, note) {
-  const s = make(true), x = mono(play(s, [[0, note, 0.85, SR * 0.4]], SR * 0.5)), a = Math.exp((-2 * Math.PI * 2500) / SR), lp = [0, 0, 0, 0];
+  const s = make(true), x = mono(play(s, [note].flat().map((n) => [0, n, 0.85, SR * 0.4]), SR * 0.5)), a = Math.exp((-2 * Math.PI * 2500) / SR), lp = [0, 0, 0, 0];
   s.destroy();
   let all = 0, hi = 0;
   for (let v of x) { all += v * v; for (let k = 0; k < 4; k++) { lp[k] = v + a * (lp[k] - v); v -= lp[k]; } hi += v * v; }
@@ -316,14 +316,14 @@ export function measureRange(makers, recorded = null) {
 }
 
 /** What plays a preset for measureRange(). */
-const maker = (inst, preset, params = null) => (brightest = false) => {
+const maker = (inst, preset, params = null) => (brightest = false, reverb = false) => {
   const s = synth(inst, preset);
   if (params) for (const [id, v] of Object.entries(params)) s.setParam(id, v);
   else if (brightest) {
     const base = Object.fromEntries(KIT_READS[inst].map((id) => [id, s.getParam(id)]));
     for (const [id, v] of Object.entries(kitParams(inst, (k) => base[k] ?? 0, { bright: TUNE_MAX, grit: TUNE_MAX, width: TUNE_MAX }))) s.setParam(id, v);
   }
-  dry(s);
+  if (!reverb) dry(s);
   return s;
 };
 /** Everything that can play the bass: [name, makers, recorded?]. "" is the base sound with the settings of songs that chose none. */
@@ -340,10 +340,98 @@ export function bassSounds({ presets, catalog }) {
   }
   return out;
 }
-/** The note ranges of every sound measured, per part (only the bass so far). Without the sample pack, recorded basses keep the ranges they have. */
-export function noteRanges(lists) {
-  const was = lists.catalog.ranges?.bass || {};
-  return { bass: Object.fromEntries(bassSounds(lists).map(([name, makers, recorded]) => [name, makers ? measureRange(makers, recorded) : was[name]]).filter(([, r]) => r)) };
+
+// ------------------------------------------- the notes the other parts' sounds can play
+
+/**
+ * Where the other parts' sounds stop working, in written notes (MIDI):
+ *   low, high  the ends of the part's own register. The lead's low end keeps it
+ *              out of the chords; its high end and the pluck's are the ones
+ *              foldIntoRange() has always kept.
+ *   floor      the lowest a sound's lowest strong tone may be, whatever note is
+ *              written: E2, 82 Hz. Under it is the bass's octave, where a second
+ *              part is mud. The lead's is its low end: no lead sounds an octave under.
+ */
+export const PART_LIMITS = {
+  keys: { low: 48, high: 84, floor: 40 }, lead: { low: 52, high: 86, floor: 52 }, pluck: { low: 48, high: 91, floor: 40 },
+  texture: { low: 36, high: 84, floor: 40 }, pad: { low: 48, high: 79, floor: 40 },
+};
+/** The middle of each part's register, for how loud a sound is when it's at its best. */
+const MIDDLE = { keys: [55, 72], lead: [62, 79], pluck: [62, 82], texture: [52, 70], pad: [55, 72] };
+/** A note this much quieter (dB, K-weighted) than the sound's middle is thin: less than half as loud to the ear. */
+const THIN = 12;
+/** A recording may be played this far (semitones) above or below its own pitch: a fourth. Between two of its recordings an instrument already goes further (the horn's, a fifth). */
+const STRETCH = 5;
+const NOTES = Array.from({ length: 23 }, (_, i) => 33 + i * 3);
+/** A chord as the keys and the pad play it, from its lowest note. */
+const CHORD = [0, 4, 7];
+
+/** The range of one sound of a part other than the bass, as measureRange(). `make` as there; `recorded`: the lowest and highest note recorded. */
+export function partRange(role, make, recorded = null) {
+  const lim = PART_LIMITS[role], chords = role === "keys" || role === "pad";
+  const data = NOTES.map((note) => {
+    const s = make(), x = kWeight(Float32Array.from(mono(play(s, [[0, note, 0.8, SR * 0.5]], SR * 0.6))));
+    s.destroy();
+    return { ...(recorded ? {} : under(make, note)), loud: 10 * Math.log10(x.reduce((a, v) => a + v * v, 0) / x.length + 1e-15), bright: recorded ? -99 : noteBright(make, chords ? CHORD.map((c) => note + c) : note) };
+  });
+  const at = (n, k) => { const i = clamp(Math.floor((n - NOTES[0]) / 3), 0, NOTES.length - 2); return lerp(data[i][k], data[i + 1][k], (n - NOTES[i]) / 3); };
+  const near = (n, k) => [-3, 0, 3].reduce((a, d) => a + at(clamp(n + d, NOTES[0], NOTES.at(-1)), k), 0) / 3;
+  const lowest = (n) => (recorded ? n : near(n, "two") > HEARD ? n - 24 : near(n, "one") > HEARD ? n - 12 : n);
+  const [a, b] = MIDDLE[role], mids = data.filter((_, i) => NOTES[i] >= a && NOTES[i] <= b).map((d) => d.loud).sort((x, y) => x - y), full = mids[mids.length >> 1] - THIN;
+  const lows = (n) => n >= lim.low && lowest(n) >= lim.floor && near(n, "loud") > full;
+  // A chord's top note is seven above the note its brightness was measured from.
+  const highs = (n) => n <= lim.high && at(n - (chords ? 7 : 0), "bright") <= LIMIT[role] + NOTE_SLACK[role] && near(n, "loud") > full;
+  let low = Math.round((a + b) / 2), high = low;
+  while (!lows(low) && low < lim.high) low++;
+  while (lows(low - 1)) low--;
+  high = Math.max(high, low);
+  while (highs(high + 1)) high++;
+  if (recorded) { low = Math.max(low, recorded[0] - STRETCH); high = Math.min(high, recorded[1] + STRETCH); }
+  return { short: low, held: low, high, up: [0, 0] };
+}
+
+/**
+ * How a sound of the keys, plucks or textures lives on, from one note in the
+ * middle of its part (the keys: a chord) held two seconds with the sound's own
+ * reverb: [seconds until it's within 3 dB of its loudest, dB under that at the
+ * end of the hold, seconds from the release until it's 20 dB down (5 = longer)].
+ * One that is still near its loudest at the end of the hold, or takes its time
+ * to get there, fills a song as a pad does. Only stored: nothing uses it yet.
+ */
+export function soundTail(role, make) {
+  const mid = { keys: 60, pluck: 72, texture: 60 }[role], s = make(false, true);
+  const x = mono(play(s, (role === "keys" ? CHORD.map((c) => mid + c) : [mid]).map((m) => [0, m, 0.8, SR * 2]), SR * 7)), F = SR / 20;
+  s.destroy();
+  const env = Array.from({ length: 140 }, (_, i) => { let a = 0; for (let k = i * F; k < (i + 1) * F; k++) a += x[k] ** 2; return 10 * Math.log10(a / F + 1e-15); });
+  const top = Math.max(...env.slice(0, 40)), gone = env.findIndex((v, i) => i >= 40 && v < top - 20), r2 = (v) => Math.round(v * 100) / 100;
+  return [r2(env.findIndex((v) => v > top - 3) / 20), Math.round(env.slice(34, 40).reduce((a, v) => a + v, 0) / 6 - top), r2(gone < 0 ? 5 : (gone - 40) / 20)];
+}
+
+/** The parts whose sounds have a tail measured (soundTail). */
+const TAILS = ["keys", "pluck", "texture"];
+let bassMakers = null;
+/** Measures one sound, {part, name}: {range, tail}. measure_ranges.mjs runs these side by side. */
+export function measureSound({ part, name }, lists) {
+  const id = name.startsWith("sample:") && name.slice(7), roots = id && programOf(id)?.zones.map((z) => z.root), recorded = roots && [Math.min(...roots), Math.max(...roots)];
+  if (id && !roots) return null; // no sample pack here
+  if (part === "bass") {
+    bassMakers ??= new Map(bassSounds(lists).map(([n, ...how]) => [n, how]));
+    return { range: measureRange(...bassMakers.get(name)) };
+  }
+  const [, , , , where, on] = lists.catalog[part].find((e) => e[0] === name) || [], inst = on || INSTRUMENT_OF[part];
+  const make = id ? () => sampler(id).s : maker(inst, where === "beacon" ? lists.presets[inst].find((p) => p.name === name) : factory(inst, name));
+  return { range: partRange(part, make, recorded || null), tail: TAILS.includes(part) ? soundTail(part, make) : undefined };
+}
+/** The note range of every sound of every part but the drums ("" = the bass's base sound), and the tails: {ranges, tails}. Without the sample pack, recorded instruments keep what they have. */
+export async function measureSounds(lists) {
+  const jobs = PARTS.slice(1).flatMap((part) => [...lists.catalog[part].map((e) => e[0]), ...(part === "bass" ? [""] : []), ...new Set((SAMPLE_CHOICES[part] || []).map(sampled))].map((name) => ({ part, name })));
+  const got = await inParallel(new URL("measure_ranges.mjs", import.meta.url), jobs, { tool: "measure_ranges", lists }), ranges = {}, tails = {};
+  jobs.forEach(({ part, name }, i) => {
+    const range = got[i] ? got[i].range : lists.catalog.ranges?.[part]?.[name], tail = got[i] ? got[i].tail : lists.catalog.tails?.[part]?.[name];
+    if (range) (ranges[part] ||= {})[name] = range;
+    if (tail) (tails[part] ||= {})[name] = tail;
+  });
+  return { ranges, tails };
 }
 
 // ---------------------------------------------------------------- the lists
@@ -351,24 +439,33 @@ export function noteRanges(lists) {
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 const json = (rel) => JSON.parse(readFileSync(path(rel), "utf-8"));
 /**
- * The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...], ranges}}.
- * writeLists() measures the ranges again, so a new or changed bass sound always has one.
+ * The presets and the catalog as they are now: {presets: {instrument: [...]}, catalog: {part: [...], ranges, tails}}.
+ * writeLists() measures the ranges again, so a new or changed sound always has one.
  */
 export const readLists = () => ({ presets: json("data/beacon_presets.json").presets, catalog: json("data/kit_catalog.json") });
-export function writeLists({ presets, catalog: lists }) {
-  const catalog = { ...Object.fromEntries(PARTS.map((p) => [p, lists[p]])), ranges: noteRanges({ presets, catalog: { ...readLists().catalog, ...lists } }) };
+export async function writeLists({ presets, catalog: lists }) {
+  const catalog = { ...Object.fromEntries(PARTS.map((p) => [p, lists[p]])), ...(await measureSounds({ presets, catalog: { ...readLists().catalog, ...lists } })) };
   writeFileSync(path("data/beacon_presets.json"), JSON.stringify({ format: 1, about: "SynthKit presets designed for beacon music (web/tools/design_presets.mjs)", presets }));
   writeFileSync(path("data/kit_catalog.json"), JSON.stringify(catalog, null, 1));
   writeFileSync(path("web/src/kitcatalog.js"), `// What songs choose their SynthKit sounds from, per part: [preset name, family,\n// energy it suits, level trim dB, where it lives ("factory": SynthKit's own\n// presets; "beacon": data/beacon_presets.json), and for sounds added later the\n// synth that plays it and the date it was added]. Written by\n// web/tools/design_presets.mjs and design_new_sounds.mjs, with the app's copy\n// in data/kit_catalog.json.\nexport const KIT_CATALOG = ${JSON.stringify(Object.fromEntries(PARTS.map((p) => [p, catalog[p]])), null, 1)};
 
 /**
- * The written notes (MIDI) each sound can play, per part ("" = the part's base
+ * The written notes (MIDI) each sound can play, per part ("" = the bass's base
  * sound, "sample:<id>" = a recorded one): {short, held, high, up}, explained in
- * src/ranges.js. Only the bass is measured so far. Measured by preset_lab.mjs
- * measureRange() each time the lists are written.
+ * src/ranges.js. Measured by preset_lab.mjs measureRange() and partRange() each
+ * time the lists are written.
  */
 export const SOUND_RANGES = {
 ${Object.entries(catalog.ranges).map(([part, by]) => ` ${part}: {\n${Object.entries(by).map(([n, r]) => `  ${JSON.stringify(n)}: ${JSON.stringify(r)},`).join("\n")}\n },`).join("\n")}
+};
+
+/**
+ * How each sound of the keys, plucks and textures lives on when it's held two
+ * seconds: [seconds to its loudest, dB under that at the end, seconds to fade
+ * after the release] (preset_lab.mjs soundTail). Not used by the choices yet.
+ */
+export const SOUND_TAILS = {
+${Object.entries(catalog.tails).map(([part, by]) => ` ${part}: {\n${Object.entries(by).map(([n, r]) => `  ${JSON.stringify(n)}: ${JSON.stringify(r)},`).join("\n")}\n },`).join("\n")}
 };
 `);
   console.log("wrote data/beacon_presets.json, data/kit_catalog.json, web/src/kitcatalog.js");

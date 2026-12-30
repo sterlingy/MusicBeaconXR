@@ -4,13 +4,22 @@ extends RefCounted
 ## web/tools/preset_lab.mjs and kept in data/kit_catalog.json "ranges", is
 ## {short, held, high, up}: the lowest note at any length, the lowest for a note
 ## held long enough to be heard as a pitch, the highest, and the dB that keep a
-## line as loud one and two octaves up. Only the bass has ranges so far.
+## line as loud one and two octaves up. Those are the bass's; the other parts'
+## limits don't depend on a note's length and need no level change, and a part
+## playing its base sound has none. A bass line always moves into its sound's
+## range, note by note if it must; another part's only whole, and only if it
+## then fits (settle).
 
 const LOW_HZ := 41.0
 const FLOOR_HZ := 27.0
 const LOW_WAVES := 3.5
 ## The average note of the riff `up` is measured on.
 const LEVEL_FROM := 38.5
+## The pad's chords: the octave they're voiced in and how many notes.
+const PAD_VOICING := [3, 4]
+## The octaves a part's line may move by, nearest first. Tunes and chords only go up: a lead an octave
+## down is in among the chords, and a chord down there is mud. The bass has its own rule (place_line).
+const MOVES := {"keys": [0, 1], "lead": [0, 1], "pad": [0, 1], "pluck": [0, 1, -1], "texture": [0, 1, -1]}
 
 
 ## How a recorded instrument is named among a part's sounds.
@@ -18,7 +27,7 @@ static func sampled(id: String) -> String:
 	return "sample:" + id
 
 
-## The range of the sound a part plays ("" and unknown names = its base sound), or {} when the part has none measured.
+## The range of the sound a part plays ("" and unknown names = its base sound), or {} when it has none measured.
 static func sound_range(role: String, sound: String) -> Dictionary:
 	var by: Dictionary = KitSounds.CATALOG.get("ranges", {}).get(role, {})
 	return by.get(sound, by.get("", {}))
@@ -35,13 +44,13 @@ static func in_range(r: Dictionary, midi: int, seconds: float) -> bool:
 	return midi <= int(r.high) and not too_low(r, midi, seconds)
 
 
-## Every note a line plays, as [midi, seconds]: `pattern` and `progression` from bar `at` until both come round together.
-static func line_notes(pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0) -> Array:
+## Every note a line plays, as [midi, seconds]: `pattern` and `progression` from bars `at` and `chord_at` until both come round together.
+static func line_notes(pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0, chord_at := 0, free := false) -> Array:
 	var out := []
 	for b in pattern.size() * progression.size():
 		if b > 0 and b % pattern.size() == 0 and b % progression.size() == 0:
 			break
-		var chord = progression[(at + b) % progression.size()]
+		var chord = progression[(chord_at + b) % progression.size()]
 		if typeof(chord) != TYPE_DICTIONARY:
 			chord = int(chord)
 		var bar_pat = pattern[(at + b) % pattern.size()]
@@ -49,7 +58,7 @@ static func line_notes(pattern: Array, progression: Array, key: Dictionary, octa
 			continue
 		for ev in bar_pat:
 			if ev:
-				out.append([BeaconMixer.chord_tone(key, chord, int(ev.d), octave + int(ev.get("o", 0))), float(ev.g) * 0.95 * step_sec])
+				out.append([BeaconMixer.chord_tone(key, chord, BeaconMixer.home_step(int(ev.d), chord) if free else int(ev.d), octave + int(ev.get("o", 0))), float(ev.g) * 0.95 * step_sec])
 	return out
 
 
@@ -71,8 +80,9 @@ static func changed_step(changes: Array, b: int, step: int, d: int) -> int:
 
 
 ## line_notes for a pattern as written and after each set of changes, so a line keeps its octave through all of them.
-static func every_stage(track: Dictionary, pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0) -> Array:
-	var out := line_notes(pattern, progression, key, octave, step_sec, at)
+static func every_stage(track: Dictionary, pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0, chord_at := 0) -> Array:
+	var free: bool = track.get("free", false)
+	var out := line_notes(pattern, progression, key, octave, step_sec, at, chord_at, free)
 	var e = track.get("evolve")
 	if e == null:
 		return out
@@ -87,7 +97,7 @@ static func every_stage(track: Dictionary, pattern: Array, progression: Array, k
 					ev.d = changed_step(changes, b, s, int(ev.d))
 				bar.append(ev)
 			changed.append(bar)
-		out.append_array(line_notes(changed, progression, key, octave, step_sec, at))
+		out.append_array(line_notes(changed, progression, key, octave, step_sec, at, chord_at, free))
 	return out
 
 
@@ -148,10 +158,83 @@ static func bass_lines(song: Dictionary) -> Array:
 		var s: Dictionary = song.get("sections", {}).get(type, {})
 		var material: String = s.get("material", "B" if type == "chorus" else "A")
 		lines.append([bass.patternB if material == "B" and bass.get("patternB") != null else bass.pattern, s.get("progression", song.progression)])
-	return lines.map(func(l): return every_stage(bass, l[0], l[1], song.key, 2, 15.0 / float(song.bpm)))
+	return _once(lines).map(func(l): return every_stage(bass, l[0], l[1], song.key, 2, 15.0 / float(song.bpm)))
 
 
-## Whether every line (bass_lines) fits a bass sound's range without splitting.
-static func lines_fit(lines: Array, sound: String) -> bool:
-	var r := sound_range("bass", sound)
-	return r.is_empty() or lines.all(func(l): return place_line(l, r).out == 0)
+## The notes a lead, pluck or texture line plays (line_notes), each where it's heard before the line is placed; the bass's as written.
+static func part_line(role: String, track: Dictionary, pattern: Array, progression: Array, key: Dictionary, octave: int, step_sec: float, at := 0, chord_at := 0) -> Array:
+	var line := every_stage(track, pattern, progression, key, octave, step_sec, at, chord_at)
+	return line if role == "bass" else line.map(func(n): return [BeaconMixer.fold_into_range(role, n[0]), n[1]])
+
+
+## Every note of a progression's chords as they're voiced (BeaconMixer.voiced_chord), as line_notes().
+static func chord_line(key: Dictionary, progression: Array, octave: int, size: int) -> Array:
+	var out := []
+	for chord in BeaconMixer.voiced_chords(key, progression, progression.size(), octave, size):
+		for m in chord:
+			out.append([m, 1.0])
+	return out
+
+
+## The lines a song's sound has to fit, for any part: the verse loop the app plays, and each section of
+## the form where the part is heard (not the outro, as bass_lines). The keys' and the pad's are the
+## notes of their chords.
+static func part_lines(song: Dictionary, role: String) -> Array:
+	if role == "bass":
+		return bass_lines(song)
+	var form: Array = song.get("form", [])
+	var heard := []
+	for f in form:
+		var on = f.get("pad") if role == "pad" else f.get("layers", {}).get(role)
+		if f.section != "outro" and not heard.has(f.section) and (on == null or float(on) > 0.0):
+			heard.append(f.section)
+	var own := func(type: String) -> Array: return song.get("sections", {}).get(type, {}).get("progression", song.progression)
+	var t: Dictionary = song.tracks.get(role, {})
+	if role == "pad" or role == "keys":
+		var p: Dictionary = t.get("params", {})
+		var octave: int = PAD_VOICING[0] if role == "pad" else int(round(p.get("octave", 4)))
+		var size: int = PAD_VOICING[1] if role == "pad" else int(round(p.get("voicing", 3)))
+		return _once([song.progression] + heard.map(own)).map(func(x): return chord_line(song.key, x, octave, size))
+	var free: bool = t.get("free", false)
+	var lines := [[t.pattern, song.progression, 0]]
+	for type: String in heard:
+		var b: bool = song.get("sections", {}).get(type, {}).get("material", "B" if type == "chorus" else "A") == "B" and t.get("patternB") != null and not free
+		lines.append([t.patternB if b else t.pattern, own.call(type), 0])
+		if type == "chorus" and form.filter(func(f): return f.section == type).size() > 1:
+			var last: Array = t.patternLast if b and t.get("patternLast") != null else lines[-1][0]
+			lines.append([last, own.call(type), 1 if role == "lead" and t.get("lift", 1) else 0])
+	return _once(lines).map(func(l):
+		# A free part's loop can meet the chords from any bar of either.
+		var out := []
+		for at in _gcd(l[0].size(), l[1].size()) if free else 1:
+			out.append_array(part_line(role, t, l[0], l[1], song.key, BeaconMixer.part_octave(song, role) + l[2], 15.0 / float(song.bpm), at))
+		return out)
+
+
+## A list without its repeats: most sections share their notes and chords.
+static func _once(list: Array) -> Array:
+	var out := []
+	for x in list:
+		if not out.has(x):
+			out.append(x)
+	return out
+
+
+static func _gcd(a: int, b: int) -> int:
+	return a if b == 0 else _gcd(b, a % b)
+
+
+## Where a part's line goes on a sound, as place_line(). One that fits nowhere whole stays as it's written, so its tune keeps its shape.
+static func settle(role: String, notes: Array, r: Dictionary) -> Dictionary:
+	if role == "bass":
+		return place_line(notes, r)
+	for up: int in MOVES[role]:
+		if notes.all(func(n): return in_range(r, n[0] + 12 * up, n[1])):
+			return {"up": up, "out": 0}
+	return {"up": 0, "out": notes.filter(func(n): return not in_range(r, n[0], n[1])).size()}
+
+
+## Whether every line of a part (part_lines) fits a sound's range whole.
+static func lines_fit(role: String, lines: Array, sound: String) -> bool:
+	var r := sound_range(role, sound)
+	return r.is_empty() or lines.all(func(l): return settle(role, l, r).out == 0)

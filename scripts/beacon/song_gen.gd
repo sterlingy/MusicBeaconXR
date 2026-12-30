@@ -263,15 +263,19 @@ const SAMPLE_ODDS := {
 
 ## Picks the song's sampled parts from its own seed (seed + "|samples"), so the
 ## notes and synth sounds stay the same. The bass leans towards the recorded
-## basses that suit its line. A player without the sample plays the synth.
+## basses that suit its line, and a part whose lines don't fit the instrument it
+## drew takes one they do fit, or keeps its synth. A player without the sample plays the synth.
 static func assign_samples(song: Dictionary, seed: String) -> void:
 	var g := SongGen.new()
 	g._a = hash_string(seed + "|samples")
 	var odds: Dictionary = SAMPLE_ODDS.get(song.get("family", "song"), SAMPLE_ODDS.song)
 	for role in SAMPLE_CHOICES:
 		var roll := g.r()
-		var id: String = KitSounds.pick_sampled_bass(g.r(), song, SAMPLE_CHOICES.bass) if role == "bass" else g.pick(SAMPLE_CHOICES[role])
-		if roll >= float(odds[role]) or id == "":
+		var which := g.r()
+		if roll >= float(odds[role]):
+			continue
+		var id: String = KitSounds.pick_sampled(role, which, song, SAMPLE_CHOICES[role])
+		if id == "":
 			continue
 		if role == "pad":
 			song["pad"] = {"sample": id}
