@@ -345,7 +345,7 @@ func _process(delta: float) -> void:
 
 
 func _apply_fx() -> void:
-	mix_fx.apply(BeaconMixFx.settings(active, mix, _use_sampler, effects_on, pumping_on, quality.settings().mix_quality))
+	mix_fx.apply(BeaconMixFx.settings(active, mix, _use_sampler, effects_on, pumping_on and audible("drums"), quality.settings().mix_quality))
 	if mix_fx.fx:
 		mix_fx.fx.set_tempo(Transport.bpm)
 

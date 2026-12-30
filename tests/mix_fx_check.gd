@@ -30,10 +30,7 @@ func _parity() -> void:
 	var values := 0
 	var bad := []
 	for c in data.cases:
-		var mix := {}
-		for role in c.params:
-			mix[role] = {"params": c.params[role]}
-		var got := BeaconMixFx.settings(c.active, mix, c.sampled, c.effects, c.pumping, int(c.quality))
+		var got := BeaconMixFx.settings(c.active, c.mix, c.sampled, c.effects, c.pumping, int(c.quality))
 		if got.size() != c.out.size():
 			bad.append("different settings")
 		for id in c.out:

@@ -24,14 +24,15 @@ const GLUE := {"comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "comp.attac
 
 const FAMILY_FX := {
 	"song": {"reverb": 2.0, "echo": 0.75, "feedback": 0.3, "duck": 0.0},
-	"groove": {"reverb": 1.0, "echo": 0.75, "feedback": 0.3, "duck": 0.0},
-	"journey": {"reverb": 2.5, "echo": 0.75, "feedback": 0.35, "duck": 0.0},
+	"groove": {"reverb": 1.0, "echo": 0.75, "feedback": 0.3, "duck": 3.0},
+	"journey": {"reverb": 2.5, "echo": 0.75, "feedback": 0.35, "duck": 2.5},
 	"ambient": {"reverb": 5.0, "echo": 1.5, "feedback": 0.35, "duck": 0.0},
 }
 const REVERB_SEND := {"synth": 0.0, "sampled": 0.0, "drums": 0.0, "bass": 0.0}
 const ECHO_SEND := {"synth": 0.0, "sampled": 0.0, "drums": 0.0, "bass": 0.0}
 const PAD_SEND := {"reverb.send": 0.4, "delay.send": 0.0}
 const DUCKED := ["keys", "lead", "pluck", "texture", "pad"]
+const DUCK_DRUMS := 0.04
 const ECHO_BEATS := [0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
 
 
@@ -91,7 +92,7 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 		w = 1.0
 		time = log(FAMILY_FX.song.reverb)
 		top = song_fx({})
-	out["duck.depth"] = duck / w if effects and pumping else 0.0
+	out["duck.depth"] = duck / w * minf(1.0, float(_dict(mix.get("drums")).get("gain", 0.0)) / DUCK_DRUMS) if effects and pumping else 0.0
 	out["reverb.time"] = exp(time / w)
 	out["echo.time"] = top.echo_time
 	out["echo.feedback"] = fb / w

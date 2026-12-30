@@ -19,11 +19,12 @@ export function cases() {
     [[[0.6, groove], [0.3, ambient], [0.1, song]], { keys: true, pad: true }],
     [[[0.3, journey], [0.2, ambient]], { lead: true, drums: true }],
     [[[0.5, custom], [0.5, bad]]], [[[1, old]]], [[]],
+    [[[1, { ...groove, tracks: { ...groove.tracks, drums: { ...groove.tracks.drums, level: 0.01 } } }]]],
     [[[1, groove]], { keys: true }, false], [[[1, groove]], {}, true, false, 2],
   ];
   return list.map(([songs, sampled = {}, effects = true, pumping = true, quality = 0]) => {
     const active = songs.map(([w, s], i) => ({ id: `s${i}`, w, song: JSON.parse(JSON.stringify(s)) })), mix = blend(active);
-    return { active, params: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, m.params])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
+    return { active, mix: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, { gain: m.gain, params: m.params }])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
   });
 }
 export const FIXTURE = new URL("../../tests/fixtures/mix_fx.json", import.meta.url);

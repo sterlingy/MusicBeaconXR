@@ -651,7 +651,7 @@ $("vol").addEventListener("input", (e) => engine.setVolume(+e.target.value));
   });
 }
 // The mix's effects (src/mixfx.js); remembered.
-for (const [id, key, set] of [["effectsOn", "beacon.effects", (on) => engine.setEffects(on)]]) {
+for (const [id, key, set] of [["effectsOn", "beacon.effects", (on) => engine.setEffects(on)], ["pumpingOn", "beacon.pumping", (on) => engine.setPumping(on)]]) {
   let on = true;
   try { on = localStorage.getItem(key) !== "0"; } catch {}
   set(on);

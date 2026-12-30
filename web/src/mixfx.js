@@ -27,8 +27,8 @@ export const GLUE = { "comp.on": 1, "comp.threshold": -18, "comp.ratio": 2, "com
 /** Each family's room, echo and pumping: reverb seconds, echo beats and feedback, duck dB. */
 export const FAMILY_FX = {
   song: { reverb: 2, echo: 0.75, feedback: 0.3, duck: 0 },
-  groove: { reverb: 1, echo: 0.75, feedback: 0.3, duck: 0 },
-  journey: { reverb: 2.5, echo: 0.75, feedback: 0.35, duck: 0 },
+  groove: { reverb: 1, echo: 0.75, feedback: 0.3, duck: 3 },
+  journey: { reverb: 2.5, echo: 0.75, feedback: 0.35, duck: 2.5 },
   ambient: { reverb: 5, echo: 1.5, feedback: 0.35, duck: 0 },
 };
 /**
@@ -42,6 +42,8 @@ export const ECHO_SEND = { synth: 0, sampled: 0, drums: 0, bass: 0 };
 export const PAD_SEND = { "reverb.send": 0.4, "delay.send": 0 };
 /** Parts that dip after the kick: the synths, not the bass or the drums. */
 export const DUCKED = ["keys", "lead", "pluck", "texture", "pad"];
+/** Drums quieter than this in the mix duck less, down to nothing when they're silent. */
+const DUCK_DRUMS = 0.04;
 
 /** The echo times SynthKit offers, in beats (echo.time is the index). */
 export const ECHO_BEATS = [0.25, 0.5, 0.75, 1, 1.5, 2];
@@ -84,7 +86,7 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
     if (a.w > best) { best = a.w; top = f; }
   }
   if (!(w > 0)) { w = 1; time = Math.log(FAMILY_FX.song.reverb); top = songFx(null); }
-  out["duck.depth"] = effects && pumping ? duck / w : 0;
+  out["duck.depth"] = effects && pumping ? (duck / w) * Math.min(1, (mix.roles.drums?.gain || 0) / DUCK_DRUMS) : 0;
   out["reverb.time"] = Math.exp(time / w);
   out["echo.time"] = top.echoTime;
   out["echo.feedback"] = fb / w;

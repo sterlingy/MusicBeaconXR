@@ -26,6 +26,7 @@ var _quality: Label
 var _quality_btn: Button
 var _samples: CheckButton
 var _effects: CheckButton
+var _pumping: CheckButton
 var _click: CheckButton # the metronome (M too)
 var _remix: CheckButton # Remix on or off
 ## The Remix window (scripts/beacon/remix_ui.gd), opened from the song panel.
@@ -202,6 +203,13 @@ func _ready() -> void:
 	_effects.add_theme_font_size_override("font_size", 13)
 	_effects.toggled.connect(func(on): player.set_effects_on(on))
 	left.add_child(_effects)
+	_pumping = CheckButton.new()
+	_pumping.text = "Pumping"
+	_pumping.tooltip_text = "Groove and journey songs: the synths dip a little after each kick (part of Effects)"
+	_pumping.focus_mode = Control.FOCUS_NONE
+	_pumping.add_theme_font_size_override("font_size", 13)
+	_pumping.toggled.connect(func(on): player.set_pumping_on(on))
+	left.add_child(_pumping)
 	_click = CheckButton.new()
 	_click.text = "Metronome click"
 	_click.tooltip_text = "A click on every beat (M too)"
@@ -385,6 +393,8 @@ func _process(delta: float) -> void:
 		_samples.set_pressed_no_signal(player.samples_on)
 	if _effects.button_pressed != player.effects_on:
 		_effects.set_pressed_no_signal(player.effects_on)
+	if _pumping.button_pressed != player.pumping_on:
+		_pumping.set_pressed_no_signal(player.pumping_on)
 	if _remix.button_pressed != bool(player.remix.on):
 		_remix.set_pressed_no_signal(bool(player.remix.on))
 	if _click.button_pressed != Transport.metronome_on:
