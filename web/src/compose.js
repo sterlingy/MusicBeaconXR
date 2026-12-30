@@ -22,6 +22,7 @@ export function compose(song, stream) {
   composeBass(stream("bass"), song);
   makeRoom(song);
   shapeForm(stream("form"), song);
+  fillOpening(stream("opening"), song);
   // A groove leans: its off-beat 16ths come a little late (8 to 16% of a 16th, about 10 to 20 ms). The other families stay straight.
   if (song.family === "groove") song.swing = round2(0.08 + stream("swing")() * 0.08);
 }
@@ -368,7 +369,8 @@ const SECTION_PAD = { intro: 0.6, verse: 0.7, pre: 0.85, chorus: 1, bridge: 0.7,
 const STEADY_LEVEL = { ...SECTION_LEVEL, intro: 0.7, verse: 0.85, pre: 0.9, break: 0.7 };
 
 /**
- * Gives a song somewhere to go. It opens with one part and a second one joins;
+ * Gives a song somewhere to go. It opens with one part and a second one joins
+ * (fillOpening then lets some song and ambient pieces open fuller);
  * the first verse adds the others one at a time; choruses play nearly
  * everything; and once in the song it all drops to one part over a quiet pad
  * before building back up. Uses the parts the arrangement already chose.
@@ -413,6 +415,29 @@ function shapeForm(r, song) {
     }
     f.layers = Object.fromEntries(Object.keys(song.tracks).map((x) => [x, on.includes(x) ? round2(k * (0.9 + 0.1 * r())) : 0]));
   });
+}
+
+/** How often a piece opens fuller, in the families that may. Journeys build slowly from almost nothing, and grooves are better opening thin. */
+const FULL_OPENING_ODDS = 0.4, FULL_OPENERS = ["song", "ambient"];
+
+/**
+ * Lets some song and ambient pieces open with three or more parts, all from the first bar. The
+ * extra ones come from the section that follows, so the opening leads into it
+ * and never empties out. Has its own random stream, so the rest of the song
+ * stays as it was.
+ */
+function fillOpening(r, song) {
+  const [intro, next] = song.form;
+  if (!FULL_OPENERS.includes(song.family) || intro.section !== "intro" || r() >= FULL_OPENING_ODDS) return;
+  const spare = Object.keys(song.tracks).filter((x) => next.layers[x] > 0 && !(intro.layers[x] > 0));
+  if (!spare.length) return;
+  const level = Math.max(...Object.values(intro.layers));
+  for (let n = 1 + Math.floor(r() * spare.length); n > 0; n--) {
+    const [x] = spare.splice(Math.floor(r() * spare.length), 1);
+    intro.layers[x] = round2(level * (0.9 + 0.1 * r()));
+    if (next.enter) delete next.enter[x]; // it's already playing
+  }
+  delete intro.enter;
 }
 
 /** Which form entry is the drop: the last breakdown or bridge. A form without one gets a breakdown cut from the end of the section before the last chorus. */
