@@ -811,6 +811,60 @@
    "beacon",
    "Undertow",
    "2026-12-30"
+  ],
+  [
+   "Black Tar",
+   "Tar",
+   0.3,
+   2.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "River Tar",
+   "Tar",
+   0.42,
+   4.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Warm Tar",
+   "Tar",
+   0.54,
+   5.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Heavy Tar",
+   "Tar",
+   0.66,
+   -0.2,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Street Tar",
+   "Tar",
+   0.78,
+   -0.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Molten Tar",
+   "Tar",
+   0.9,
+   5.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
   ]
  ],
  "keys": [
@@ -1175,6 +1229,150 @@
    "beacon",
    "Prism",
    "2026-12-30"
+  ],
+  [
+   "Violet Dusk",
+   "Dusk Lead",
+   0.18,
+   -4.2,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Rainlit Dusk",
+   "Dusk Lead",
+   0.3,
+   -4.6,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Copper Dusk",
+   "Dusk Lead",
+   0.42,
+   -6.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Skyline Dusk",
+   "Dusk Lead",
+   0.54,
+   -6.6,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Beacon Dusk",
+   "Dusk Lead",
+   0.66,
+   -5.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Cavern Hollow",
+   "Hollow Lead",
+   0.28,
+   -7.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Birch Hollow",
+   "Hollow Lead",
+   0.4,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Tidal Hollow",
+   "Hollow Lead",
+   0.52,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Neon Hollow",
+   "Hollow Lead",
+   0.64,
+   -7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Voltage Hollow",
+   "Hollow Lead",
+   0.88,
+   -5.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Meadow Whistle",
+   "Whistle Lead",
+   0.15,
+   -8,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Night Whistle",
+   "Whistle Lead",
+   0.27,
+   -7.6,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Hillside Whistle",
+   "Whistle Lead",
+   0.39,
+   -8.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Ferry Whistle",
+   "Whistle Lead",
+   0.51,
+   -10,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Rooftop Whistle",
+   "Whistle Lead",
+   0.63,
+   -7.8,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Station Whistle",
+   "Whistle Lead",
+   0.75,
+   -9.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
   ]
  ],
  "pluck": [
@@ -1499,6 +1697,60 @@
    0.55,
    2,
    "beacon"
+  ],
+  [
+   "Moss Bead",
+   "Bead",
+   0.2,
+   -9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Clay Bead",
+   "Bead",
+   0.33,
+   -2.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Tin Bead",
+   "Bead",
+   0.46,
+   -3.5,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Marble Bead",
+   "Bead",
+   0.59,
+   -4.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Amber Bead",
+   "Bead",
+   0.72,
+   -0.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Spark Bead",
+   "Bead",
+   0.85,
+   -3.8,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
   ]
  ],
  "texture": [
@@ -2039,6 +2291,60 @@
    -6,
    "beacon",
    "Prism",
+   "2026-12-30"
+  ],
+  [
+   "Frost Veil",
+   "Veil Pad",
+   0.18,
+   -5.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "River Veil",
+   "Veil Pad",
+   0.31,
+   -3.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Lilac Veil",
+   "Veil Pad",
+   0.44,
+   -4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Paper Veil",
+   "Veil Pad",
+   0.57,
+   -5.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Silver Veil",
+   "Veil Pad",
+   0.7,
+   -5,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Sunrise Veil",
+   "Veil Pad",
+   0.83,
+   -6.5,
+   "beacon",
+   "Lumen",
    "2026-12-30"
   ]
  ]

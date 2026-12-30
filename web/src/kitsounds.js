@@ -86,6 +86,11 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
   } else if (instrument === "Driftwood") {
     add("model.brightness", (base("model.brightness") + t("bright") * 1.5) * Math.sqrt(bright), 0, 9);
     add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
+  } else if (instrument === "Lumen") {
+    add("filter.cutoff", base("filter.cutoff") * Math.pow(2, oct(t("bright"))) * bright, 60, Math.max(3000, base("filter.cutoff")));
+    add("filter.resonance", base("filter.resonance") + t("grit") * 1.5, 0, Math.max(4, base("filter.resonance")));
+    add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
+    add("chorus.mix", base("chorus.mix") + t("width") * 2, 0, 10);
   }
   return out;
 }
@@ -96,6 +101,7 @@ export const KIT_READS = {
   Undertow: ["filter.cutoff", "filter.emphasis"],
   Pulsar: ["chat.tone", "ohat.tone", "master.drive"],
   Driftwood: ["model.brightness", "reverb.mix"],
+  Lumen: ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
   Tangle: [],
 };
 

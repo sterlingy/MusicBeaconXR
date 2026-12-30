@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { toSynth } from "../src/kit/parammap.js";
-import { changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
+import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { chordNotes, generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_INSTRUMENT, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -195,12 +195,41 @@ test("a part keeps its sound until another is clearly louder", () => {
   assert.deepEqual(k.map((e) => [e.preset, e.share]), [["", 0.6], [x.tracks.bass.kit.preset, 0.4]]);
 });
 
+test("a part changes synth when its preset plays on another one, one load at a time", async () => {
+  const log = [], wait = () => new Promise((r) => setTimeout(r, 5));
+  const synth = {
+    instrument: "Prism", context: { currentTime: 0 },
+    // As SynthKit's web Synth: the instrument is only known to have changed once the audio thread answers.
+    async applyPreset(p) { const from = this.instrument; await wait(); this.instrument = p.instrument; log.push(`${from}>${p.instrument} ${p.name}`); },
+    getParam: () => 1, setParam() {}, noteOn: (n) => log.push(`on ${n}`), noteOff() {}, allNotesOff() {},
+  };
+  const gain = { value: 1, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} };
+  const part = new KitPart("pad", synth, { input: { gain } }, null, { presetFor: async (instrument, name) => ({ instrument, name }) });
+  const [lumen] = Object.entries(OTHER_SYNTH).find(([n, s]) => s === "Lumen" && KIT_SOUNDS.pad.some(([x]) => x === n));
+  part.hold([57, 60], 0);
+  part.setKit([{ preset: lumen, share: 1 }]);
+  await part.loads;
+  assert.equal(part.kitName, lumen);
+  assert.equal(part.instrument, "Lumen");
+  assert.deepEqual(log.slice(-3), [`Prism>Lumen ${lumen}`, "on 57", "on 60"], "the held chord carries on in the new synth");
+  assert.ok(gain.value > 0, "and is heard again");
+  // Changing its mind mid-load ends on what was asked for last.
+  part.setKit([{ preset: "Aurora Pad", share: 1 }]);
+  part.setKit([{ preset: lumen, share: 1 }]);
+  await part.loads;
+  assert.equal(part.kitName, lumen);
+  assert.equal(synth.instrument, "Lumen");
+  assert.ok(gain.value > 0);
+});
+
 test("the tune can darken a part more than brighten it", () => {
   const base = (id) => ({ "f1.cutoff": 2000, "filter.cutoff": 800 })[id] ?? 2;
   assert.equal(kitParams("Prism", base, { bright: 1 })["f1.cutoff"], Math.round(2000 * Math.SQRT2 * 1e4) / 1e4);
   assert.equal(kitParams("Prism", (id) => (id === "f1.cutoff" ? 3600 : 2), { bright: 1 })["f1.cutoff"], 3600, "bright presets don't get brighter");
   assert.equal(kitParams("Prism", base, { bright: -1 })["f1.cutoff"], 1000);
   assert.equal(kitParams("Undertow", base, {}, 2)["filter.cutoff"], 1600);
+  assert.equal(kitParams("Lumen", (id) => (id === "filter.cutoff" ? 1000 : 2), { bright: 1 })["filter.cutoff"], Math.round(1000 * Math.SQRT2 * 1e4) / 1e4);
+  assert.equal(kitParams("Lumen", (id) => (id === "filter.cutoff" ? 3600 : 2), { bright: 1 })["filter.cutoff"], 3600);
   assert.deepEqual(kitParams("Tangle", base, { bright: 1 }), {});
   assert.equal(KIT_INSTRUMENT.pad, INSTRUMENT.pad);
 });

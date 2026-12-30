@@ -17,6 +17,7 @@ const BASES = {
   Undertow: [{ "filter.cutoff": 900, "filter.emphasis": 2.5 }, { "filter.cutoff": 330, "filter.emphasis": 8 }],
   Pulsar: [{ "chat.tone": 5, "ohat.tone": 5, "master.drive": 2 }, { "chat.tone": 8, "ohat.tone": 2, "master.drive": 9 }],
   Driftwood: [{ "model.brightness": 6, "reverb.mix": 2 }, { "model.brightness": 9, "reverb.mix": 5 }],
+  Lumen: [{ "filter.cutoff": 700, "filter.resonance": 2, "reverb.mix": 1, "chorus.mix": 3 }, { "filter.cutoff": 3600, "filter.resonance": 6, "reverb.mix": 8, "chorus.mix": 9 }],
   Tangle: [{}],
 };
 const TUNES = [{}, { bright: 0.4, space: -0.4, grit: 0.4, width: -0.4 }, { bright: -1, space: 1, grit: -1, width: 1 }, { bright: 1, grit: 1 }, { bright: 0.13, space: 0.27, grit: -0.31, width: 0.05 }];

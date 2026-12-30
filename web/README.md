@@ -151,12 +151,12 @@ A song can set its own, all optional: `"fx": {"duck": 3, "reverb": {"time": 2, "
 
 ## Synths page
 
-`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each SynthKit instrument the beacon songs play: Pulsar (drums), Undertow (bass), Prism (keys, lead and pad), Driftwood (pluck) and Tangle (texture). It runs on SynthKit's web module, the same engine and preset files as the app and the beacon player. Every control comes from the synth itself, in groups; Tangle's knobs are its patch's modules.
+`synths.html` (the **Synths ↗** button in Music Beacon XR's header) has a front panel for each SynthKit instrument the beacon songs play: Pulsar (drums), Undertow (bass), Prism (keys, lead and pad), Lumen (some leads, pads, basses and plucks), Driftwood (pluck) and Tangle (texture). It runs on SynthKit's web module, the same engine and preset files as the app and the beacon player. Every control comes from the synth itself, in groups; Tangle's knobs are its patch's modules.
 
-- **Presets:** the beacon presets by part and family, SynthKit's factory presets (the ones songs use first), and your own, saved in this browser. Prism has Keys, Lead and Pad buttons to show each part's presets.
+- **Presets:** the beacon presets by part and family, SynthKit's factory presets (the ones songs use first), and your own, saved in this browser. Prism and Lumen have buttons for their parts, to show each part's presets.
 - **Playing:** an on-screen keyboard (or eight drum pads for Pulsar), a computer-keyboard row (A W S E D F T G Y H U J K; Z and X change octave), a 4-bar demo loop with tempo, and a waveform scope.
 - **Tools:** Back to the preset, and Copy JSON and Paste JSON (SynthKit preset files).
-- **Links:** go straight to one with `synths.html#Undertow` or `synths.html#Prism-lead`; old `#Lumen` and `#Comet` links open Prism's keys and lead. Clicking an instrument under **Instruments** in Music Beacon XR opens it here with the exact sound that part is playing.
+- **Links:** go straight to one with `synths.html#Undertow` or `synths.html#Prism-lead`; `#Lumen` opens Lumen, and old `#Comet` links open Prism's lead. Clicking an instrument under **Instruments** in Music Beacon XR opens it here with the exact sound that part is playing.
 
 The old browser synths (Lumen and Comet among them) only play when the main page's Sound setting is "Old browser synths".
 

@@ -61,7 +61,7 @@ export function changedParams(done, target) {
   return out;
 }
 
-class KitPart {
+export class KitPart {
   constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1 } = {}) {
     this.role = role;
     this.synth = synth;

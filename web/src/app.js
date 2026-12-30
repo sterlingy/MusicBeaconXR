@@ -1402,7 +1402,7 @@ function openSynth(role) {
     hand.name = part.kitName || "";
   }
   try { localStorage.setItem("beacon.synthHandoff", JSON.stringify(hand)); } catch {}
-  window.open(`synths.html#${instrument}${instrument === "Prism" ? `-${role}` : ""}`, "_blank", "noopener");
+  window.open(`synths.html#${instrument}-${role}`, "_blank", "noopener");
 }
 $("tracks").addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".inst[data-role]");

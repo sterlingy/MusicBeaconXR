@@ -116,6 +116,7 @@ const KIT_READS := {
 	"Undertow": ["filter.cutoff", "filter.emphasis"],
 	"Pulsar": ["chat.tone", "ohat.tone", "master.drive"],
 	"Driftwood": ["model.brightness", "reverb.mix"],
+	"Lumen": ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
 	"Tangle": [],
 }
 
@@ -160,6 +161,11 @@ static func kit_params(instrument: String, base: Dictionary, tune: Dictionary, b
 		"Driftwood":
 			add.call("model.brightness", (b.call("model.brightness") + t.call("bright") * 1.5) * sqrt(bright), 0.0, 9.0)
 			add.call("reverb.mix", b.call("reverb.mix") + t.call("space") * 2.0, 0.0, 9.0)
+		"Lumen":
+			add.call("filter.cutoff", b.call("filter.cutoff") * pow(2.0, _oct(t.call("bright"))) * bright, 60.0, maxf(3000.0, b.call("filter.cutoff")))
+			add.call("filter.resonance", b.call("filter.resonance") + t.call("grit") * 1.5, 0.0, maxf(4.0, b.call("filter.resonance")))
+			add.call("reverb.mix", b.call("reverb.mix") + t.call("space") * 2.0, 0.0, 9.0)
+			add.call("chorus.mix", b.call("chorus.mix") + t.call("width") * 2.0, 0.0, 10.0)
 	return out
 
 

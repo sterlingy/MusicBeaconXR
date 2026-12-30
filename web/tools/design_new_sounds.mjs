@@ -10,7 +10,7 @@
 //
 //   node web/tools/design_new_sounds.mjs --dry   # report only
 //   node web/tools/design_new_sounds.mjs         # and write the lists
-//   ... --skip=Prism                             # leave a synth's families out
+//   ... --skip=Lumen                             # leave a synth's families out
 //
 // Running it again replaces the sounds it added before (those with a date).
 
@@ -49,6 +49,40 @@ const FAMILIES = [
     design: (rr, t) => ({ "osc1.wave": 5, "osc1.range": 2, "osc2.wave": 2, "osc2.range": 1, "osc2.freq": rr(0.05, 0.12), "osc3.wave": 4, "osc3.freq": rr(-0.12, -0.05), "mix.osc1": 8, "mix.osc2": rr(6, 8), "mix.osc3": rr(3, 5), "mix.ext_on": 1, "mix.ext": lerp(2, 5, t),
       "filter.cutoff": lerp(320, 640, t) * rr(0.9, 1.1), "filter.emphasis": rr(3, 5), "filter.contour": rr(1.5, 3), "fenv.attack": rr(0.005, 0.03), "fenv.decay": rr(0.08, 0.2), "fenv.sustain": rr(4, 6), "lenv.decay": rr(0.2, 0.5), "lenv.sustain": rr(6, 8) }) },
 
+  // Lumen: waves 0 Saw 1 Square 2 Pulse 3 Triangle 4 Sine; filter 0 LP24 1 LP12; LFO 0 Sine 1 Triangle 4 Random.
+  // Its own reverb stays low: the mix has a shared one. Leads and basses need few voices.
+  { family: "Dusk Lead", part: "lead", instrument: "Lumen", description: "A brassy lead that swells open slowly and fades long, for slow tunes",
+    sounds: [["Violet Dusk", 0.18], ["Rainlit Dusk", 0.3], ["Copper Dusk", 0.42], ["Skyline Dusk", 0.54], ["Beacon Dusk", 0.66], ["Afterglow Dusk", 0.78]],
+    design: (rr, t) => ({ "osc1.wave": 0, "osc2.wave": rr(0, 1) < 0.5 ? 0 : 1, "osc2.semi": 0, "osc2.fine": rr(6, 13), "osc1.level": 6.5, "osc2.level": rr(4, 6), "mix.noise": rr(0, 0.25), "mix.drift": rr(3, 6), "filter.mode": 0,
+      "filter.cutoff": lerp(420, 640, t) * rr(0.9, 1.1), "filter.resonance": rr(1.5, 3.5), "filter.env": rr(2.2, 3.6), "filter.keytrack": rr(4.5, 6.5), "filter.velocity": rr(2, 4), "fenv.attack": lerp(0.3, 0.05, t), "fenv.decay": rr(0.8, 1.8), "fenv.sustain": rr(4, 6), "fenv.release": rr(0.6, 1.2),
+      "aenv.attack": lerp(0.16, 0.02, t), "aenv.decay": 1.5, "aenv.sustain": rr(7, 8.5), "aenv.release": lerp(1.6, 0.6, t), "lfo.rate": rr(4.4, 5.4), "lfo.pitch": rr(0.05, 0.12), "lfo.filter": rr(0, 0.5), "voice.spread": rr(2, 4), "voice.polyphony": 3,
+      "chorus.rate": rr(0.3, 0.6), "chorus.depth": rr(3, 5.5), "chorus.mix": rr(2.5, 4), "reverb.mix": lerp(2, 0.8, t), "reverb.decay": 3 }) },
+  { family: "Hollow Lead", part: "lead", instrument: "Lumen", description: "A hollow pulse lead whose width keeps moving, with a pure octave above",
+    sounds: [["Cavern Hollow", 0.28], ["Birch Hollow", 0.4], ["Tidal Hollow", 0.52], ["Neon Hollow", 0.64], ["Cobalt Hollow", 0.76], ["Voltage Hollow", 0.88]],
+    design: (rr, t) => ({ "osc1.wave": 2, "osc1.pw": rr(0.3, 0.42), "osc2.wave": 4, "osc2.semi": 12, "osc2.fine": rr(-6, 6), "osc1.level": 7, "osc2.level": rr(1.5, 4), "mix.drift": rr(1.5, 4), "filter.mode": 1,
+      "filter.cutoff": lerp(660, 900, t) * rr(0.9, 1.1), "filter.resonance": rr(1, 3), "filter.env": rr(0.8, 2), "filter.keytrack": rr(3.5, 5.5), "filter.velocity": rr(1.5, 3), "fenv.attack": rr(0.005, 0.03), "fenv.decay": rr(0.25, 0.6), "fenv.sustain": rr(3, 5), "fenv.release": 0.4,
+      "aenv.attack": lerp(0.03, 0.006, t), "aenv.decay": rr(0.6, 1.2), "aenv.sustain": rr(6, 8), "aenv.release": lerp(0.6, 0.22, t), "lfo.rate": rr(0.3, 1.1), "lfo.shape": 1, "lfo.pwm": rr(3.5, 6.5), "voice.spread": rr(2, 4), "voice.polyphony": 3,
+      "chorus.rate": rr(0.4, 0.8), "chorus.depth": rr(2, 4), "chorus.mix": rr(1, 3), "reverb.mix": lerp(1.8, 0.5, t), "reverb.decay": 2 }) },
+  { family: "Whistle Lead", part: "lead", instrument: "Lumen", description: "A nearly pure whistle that wanders a little in pitch, like someone humming outside",
+    sounds: [["Meadow Whistle", 0.15], ["Night Whistle", 0.27], ["Hillside Whistle", 0.39], ["Ferry Whistle", 0.51], ["Rooftop Whistle", 0.63], ["Station Whistle", 0.75]],
+    design: (rr, t) => ({ "osc1.wave": 4, "osc2.wave": rr(0, 1) < 0.5 ? 3 : 1, "osc2.semi": 0, "osc2.fine": rr(3, 8), "osc1.level": 8.5, "osc2.level": lerp(1, 3.2, t) * rr(0.6, 1.8), "mix.noise": rr(0.2, 0.7), "mix.drift": rr(5, 8), "filter.mode": 1,
+      "filter.cutoff": lerp(1000, 1700, t) * rr(0.9, 1.1), "filter.resonance": rr(0.5, 2), "filter.env": rr(0.3, 1.2), "filter.keytrack": rr(5, 7), "filter.velocity": rr(1, 3), "aenv.attack": lerp(0.09, 0.02, t) * rr(0.6, 1.4), "aenv.decay": rr(0.4, 1.5), "aenv.sustain": rr(5.5, 9), "aenv.release": lerp(0.8, 0.35, t),
+      "lfo.rate": rr(4.2, 5.8), "lfo.pitch": rr(0.1, 0.22), "voice.spread": rr(1, 3), "voice.polyphony": 3, "chorus.rate": rr(0.5, 1), "chorus.depth": rr(1.5, 3.5), "chorus.mix": rr(1, 2.5), "reverb.mix": lerp(2.5, 1, t), "reverb.decay": 3 }) },
+  { family: "Veil Pad", part: "pad", instrument: "Lumen", description: "A thin, silvery pad: a moving pulse under a quiet high triangle, in a wide chorus",
+    sounds: [["Frost Veil", 0.18], ["River Veil", 0.31], ["Lilac Veil", 0.44], ["Paper Veil", 0.57], ["Silver Veil", 0.7], ["Sunrise Veil", 0.83]],
+    design: (rr, t) => ({ "osc1.wave": rr(0, 1) < 0.6 ? 2 : 0, "osc1.pw": rr(0.25, 0.4), "osc2.wave": 3, "osc2.semi": rr(0, 1) < 0.5 ? 12 : 19, "osc2.fine": rr(4, 11), "osc1.level": 6, "osc2.level": rr(3.5, 6), "mix.noise": rr(0.1, 0.6), "mix.drift": rr(3, 6), "filter.mode": 1,
+      "filter.cutoff": lerp(800, 1500, t) * rr(0.9, 1.1), "filter.resonance": rr(0.5, 2), "filter.env": rr(-1.2, 1), "filter.keytrack": rr(1.5, 3.5), "filter.velocity": 2, "fenv.attack": rr(0.3, 1), "fenv.decay": rr(1, 2.5), "fenv.sustain": 6, "aenv.attack": lerp(1.4, 0.25, t), "aenv.decay": 2, "aenv.sustain": rr(7, 8.5), "aenv.release": lerp(3, 1.4, t),
+      "lfo.rate": rr(0.12, 0.45), "lfo.filter": rr(0.5, 1.8), "lfo.pwm": rr(2, 5), "voice.spread": rr(6, 9), "chorus.rate": rr(0.4, 1.2), "chorus.depth": rr(4, 6), "chorus.mix": rr(4.5, 6.5), "reverb.mix": lerp(3, 1.5, t), "reverb.decay": 4 }) },
+  { family: "Tar", part: "bass", instrument: "Lumen", description: "A thick, dark low line whose filter closes as each note starts, then lets it through",
+    sounds: [["Black Tar", 0.3], ["River Tar", 0.42], ["Warm Tar", 0.54], ["Heavy Tar", 0.66], ["Street Tar", 0.78], ["Molten Tar", 0.9]],
+    design: (rr, t) => ({ "osc1.wave": 0, "osc2.wave": rr(0, 1) < 0.5 ? 3 : 1, "osc2.semi": rr(0, 1) < 0.35 ? -12 : 0, "osc2.fine": rr(-9, -3), "osc1.level": rr(4, 6), "osc2.level": rr(6.5, 8.5), "mix.drift": rr(2, 5), "filter.mode": 0,
+      "filter.cutoff": lerp(520, 1000, t) * rr(0.9, 1.1), "filter.resonance": rr(1, 3), "filter.env": rr(-3.6, -1.8), "filter.keytrack": rr(1, 3), "filter.velocity": rr(1, 2.5), "fenv.attack": 0.002, "fenv.decay": rr(0.1, 0.25), "fenv.sustain": rr(3, 5.5), "fenv.release": 0.15, "aenv.attack": rr(0.004, 0.02), "aenv.decay": rr(0.3, 0.8), "aenv.sustain": rr(7, 9), "aenv.release": rr(0.08, 0.2),
+      "voice.spread": 0, "voice.polyphony": 2, "chorus.on": 0, "reverb.mix": 0 }) },
+  { family: "Bead", part: "pluck", instrument: "Lumen", description: "A small electronic pluck: a rounded blip with a pure octave inside",
+    sounds: [["Moss Bead", 0.2], ["Clay Bead", 0.33], ["Tin Bead", 0.46], ["Marble Bead", 0.59], ["Amber Bead", 0.72], ["Spark Bead", 0.85]],
+    design: (rr, t) => ({ "osc1.wave": rr(0, 1) < 0.5 ? 0 : 1, "osc2.wave": 4, "osc2.semi": 12, "osc2.fine": rr(0, 4), "osc1.level": rr(5, 7), "osc2.level": rr(3.5, 6.5), "mix.noise": rr(0, 0.4), "mix.drift": rr(1, 2.5), "filter.mode": rr(0, 1) < 0.5 ? 0 : 1,
+      "filter.cutoff": lerp(420, 900, t) * rr(0.9, 1.1), "filter.resonance": rr(1, 3.5), "filter.env": rr(3, 5), "filter.keytrack": rr(3.5, 5.5), "filter.velocity": rr(2, 5), "fenv.attack": 0.001, "fenv.decay": rr(0.12, 0.3), "fenv.sustain": rr(0, 1), "fenv.release": 0.2, "aenv.attack": 0.002, "aenv.decay": lerp(0.9, 0.35, t), "aenv.sustain": rr(0, 1), "aenv.release": lerp(0.7, 0.25, t),
+      "voice.spread": rr(4, 7), "voice.polyphony": 6, "chorus.rate": 0.6, "chorus.depth": rr(2, 4), "chorus.mix": rr(1, 3), "reverb.mix": rr(1, 2.5), "reverb.decay": 2.5 }) },
 ];
 
 // ----------------------------------------------------------------
