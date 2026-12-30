@@ -90,6 +90,8 @@ Parts land in `analysis/stems-scnet/<song>/<part>.wav`, with `parts.json` giving
 - **Demucs is still there:** `tools/separate.py --model htdemucs_6s` also splits out guitar and piano, into `analysis/stems/`; `tools/analyze.py --demucs` measures those. The beacon presets were designed from the Demucs measurements, so the two are kept apart.
 - **Licences:** SCNet's model code (`tools/third_party/scnet/`) is MIT. Its weights are downloaded on first use and their licence isn't stated, so they're for private analysis only: never ship them or the stems they make.
 
+To copy one synth sound from a recording onto SynthKit, following how it moves over time, use `tools/match_sound.py`: see [docs/sound-matching.md](docs/sound-matching.md).
+
 ## SynthKit song sounds
 
 Every part of a song plays a SynthKit preset chosen for the song's energy: drums on Pulsar, bass on Undertow, keys, lead and pad on Prism, pluck on Driftwood and texture on Tangle. On top of the preset, each song has a small **tune** of its own (bright, space, grit, width; each -0.4..0.4), so no two beacons sound quite alike. Songs store it as `track.kit = {preset, tune}` (and `song.pad.kit`), chosen from the seed's own random stream, so the notes are the same as before.
