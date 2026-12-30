@@ -18,6 +18,7 @@
 //       automation?: { <param id>: { shape, bars, depth, phase } },  // params that move over time
 //       preset?: "name",                  // the factory preset the sound started from
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
+//       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
 //       pattern: [...]                    // see below
 //     }
 //   },
@@ -43,6 +44,7 @@ export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "brea
 import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
 import { chooseKits, checkKit } from "./kitsounds.js";
+import { compose } from "./compose.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -310,6 +312,8 @@ export function generateSong(seedString, hint = {}) {
   }
   for (const role of ROLES) song.morph[role] = defaultMorph(role);
   addStructure(r, song, e);
+  // The parts' notes, over the first sketches above (src/compose.js), each from its own stream.
+  compose(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // Part levels are mixed for SynthKit, the instruments every platform plays.
   for (const role of ROLES) song.tracks[role].level = round(song.tracks[role].level * MIX[role], 3);
   assignSamples(song, seedString);
@@ -714,7 +718,8 @@ function genKeys(r, e, fam = "song") {
 }
 
 function genLead(r, e, fam = "song") {
-  // A 2-bar motif with a call and a varied answer (ambient: a few long notes).
+  // Only a sketch: compose.js writes the tune. It still draws the same random
+  // numbers, so everything drawn after it (form, levels, other parts) stays put.
   const motif = Array(16).fill(null);
   let d = pick(r, [0, 2, 4, 7]);
   const notes = fam === "ambient" ? 2 + Math.floor(2 * r()) : 3 + Math.floor(e * 6 * r());

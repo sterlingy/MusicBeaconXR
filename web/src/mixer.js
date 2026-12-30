@@ -219,7 +219,7 @@ export function stepEvents(active, mix, harmony, bar, step) {
     const barPat = pat[(pos ? pos.barInSection : bar) % pat.length];
     const ev = barPat && barPat[step];
     if (!ev) return;
-    const lift = role === "lead" && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
+    const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
     if (role === "keys") {
       const oct = Math.round(m.params.octave ?? 4);
       events.push({ role, id, notes: chordNotes(key, chordDeg, oct, Math.round(m.params.voicing ?? 3)), vel: ev.v, gate: ev.g });

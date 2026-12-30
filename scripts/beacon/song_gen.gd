@@ -65,6 +65,7 @@ const NAME_A := ["Amber", "Cobalt", "Salt", "Cedar", "Neon", "Paper", "Velvet", 
 const NAME_B := ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "Circuit", "Meadow", "Station", "Shore", "Ridge", "Hollow", "Bloom", "Current", "Atlas", "Field"]
 const PLAY_ODDS := {"verse": 0.7, "pre": 0.8, "chorus": 0.9, "bridge": 0.55, "break": 0.4}
 const TABLES := "res://songs/gen_tables.json"
+const Compose := preload("res://scripts/beacon/song_compose.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -226,6 +227,13 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var g := SongGen.new()
 	g._a = hash_string(seed)
 	var song := g._song(hint)
+	# The parts' notes (song_compose.gd), each from its own stream; then the levels, mixed for SynthKit.
+	Compose.compose(song, func(part: String) -> SongGen:
+		var c := SongGen.new()
+		c._a = hash_string("%s|%s" % [seed, part])
+		return c)
+	for role in ROLES:
+		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
 	assign_samples(song, seed)
 	# Each part's SynthKit sound (KitSounds), from the seed's own stream so the notes don't change.
 	var k := SongGen.new()
@@ -300,8 +308,6 @@ func _song(hint := {}) -> Dictionary:
 	for role in ROLES:
 		song.morph[role] = _morph(role)
 	_structure(song, e)
-	for role in ROLES:
-		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
 	return song
 
 
@@ -838,6 +844,8 @@ func _keys(e: float, fam := "song") -> Dictionary:
 	return {"instrument": "Lumen", "level": level, "params": params, "pattern": [bar, bar, bar, bar]}
 
 
+## Only a sketch: song_compose.gd writes the tune. It still draws the same
+## random numbers, so everything drawn after it stays put.
 func _lead(e: float, fam := "song") -> Dictionary:
 	var motif := _rests()
 	var d: int = pick([0, 2, 4, 7])

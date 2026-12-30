@@ -112,7 +112,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
       for (const [k, v] of Object.entries(target)) s.setParam(k, v);
       for (const k of ["send.space", "send.echo", "reverb.mix"]) s.setParam(k, 0); // the dry part
       const ons = []; // [frame, note, vel, offFrame]
-      for (let bar = 0; bar < 2; bar++) {
+      for (let bar = 0; bar < 4; bar++) {
         if (role === "pad") {
           const f = bar * 16 * stepFrames;
           for (const n of chordNotes(song.key, harmony.chordDegree(bar), 3, 4)) ons.push([f, n, 0.7, f + 16 * stepFrames - 1]);
@@ -127,7 +127,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
           }
         }
       }
-      const total = 32 * stepFrames;
+      const total = 64 * stepFrames;
       const L = new Float32Array(total), R = new Float32Array(total);
       const BLOCK = 512;
       for (let f = 0; f < total; f += BLOCK) {
@@ -142,7 +142,7 @@ test("every grid song (and every family) stays mellow on SynthKit's web engine",
       }
       s.destroy();
       if (!ons.length) continue;
-      const db = hfDb(L, R);
+      const half = total / 2, db = Math.max(...[0, 1].filter((k) => ons.some(([f]) => f >= k * half && f < (k + 1) * half)).map((k) => hfDb(L.subarray(k * half, (k + 1) * half), R.subarray(k * half, (k + 1) * half)))); // two bars at a time
       if (!(role in worst) || db > worst[role][0]) worst[role] = [db, id];
       if (db > LIMIT[role]) over.push(`${id} ${role} ${db.toFixed(1)} dB (limit ${LIMIT[role]})`);
     }

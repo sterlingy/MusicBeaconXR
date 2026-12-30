@@ -128,6 +128,12 @@ The **Walks** panel (every field):
 - **Sources:** `keyboardSource` (WASD / arrows, gamepad stick and d-pad; Space, T and 1–9 as actions; ignores typing in form fields), `pointerSource` (press to walk there, drag to steer, tap to select; or `mode: "explore"`: drag pans the view through `onOrbit`, tap selects, long press or right-click sends `point`), `ListenerInput.travelTo` (Move: an eased glide along the space's own path, great circles on the globe; `travelSeconds` picks the time), `geolocationSource` (follows the device; stops on a hand move), `poseSource` (a WebXR or other tracked pose).
 - Music Beacon XR (`app.js`) and the AR page (`ar.js`) both walk through it. Tests: `web/tests/input.test.mjs`.
 
+## How the songs are written
+
+`src/song.js` picks a song's family, key, chords, form and sounds from its seed; `src/compose.js` then writes the notes, each part from its own random stream, so a change to one part leaves everything else as it was. The app has the same rules in `scripts/beacon/song_compose.gd`. After changing either, change both and run `export_songs`, `export_kit`, `export_remix` and `export_drafts` in `web/tools/`; `tests/song_gen_check.gd` compares them song by song.
+
+- **Lead:** four-bar phrases. A short motif with a shape, the same motif moved up to the phrase's one highest note, and a closing bar that lands on a held chord note. Notes on beats 1 and 3 are chord notes. Verses leave a bar free; the chorus sings every bar, a little higher.
+
 ## Sound: SynthKit
 
 The songs play on SynthKit's own instruments through its web module (`addons/synthkit/web/`, the same C++ engine as the Godot app compiled to WebAssembly), with Prism on keys, lead and a pad, like the app. The songs' part levels are mixed for SynthKit (`MIX` in `src/song.js`; `KIT_GAIN_DB` and `PAD_MIX` in `src/kit/kitplayer.js` and `scripts/beacon/beacon_player.gd`). The **Sound** menu can still switch to the **Old browser synths** (`src/synths.js`) for comparing until they're retired; they no longer match the mix. `?synth=kit` or `?synth=web` in the address picks one too, and the choice is remembered. There's no fallback: if SynthKit can't load, Start says why. **Orchestral samples** (in the Instruments panel here, and in the app's song panel) turns the songs' sampled instruments off: every part then plays its own synth sound, and no samples are downloaded. The choice is remembered.

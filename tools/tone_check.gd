@@ -52,10 +52,17 @@ func _init() -> void:
 	for role in roles:
 		var results := []
 		for id in songs:
-			var buf := render(role, songs[id])
-			if buf.is_empty():
-				continue
-			results.append([hf_db(buf), id, buf])
+			# Two bars at a time through the verse, and the chorus for the parts that write one of their own: the worst counts.
+			var worst := []
+			for chorus in ([false, true] if role in ["bass", "lead", "pluck"] else [false]):
+				var buf := render(role, songs[id], chorus)
+				for half in 2:
+					var part := buf.slice(buf.size() / 2 * half, buf.size() / 2 * (half + 1))
+					var db := hf_db(part)
+					if db > -200.0 and (worst.is_empty() or db > worst[0]):
+						worst = [db, id, part]
+			if not worst.is_empty():
+				results.append(worst)
 		results.sort_custom(func(a, b): return a[0] > b[0])
 		dump[role] = {}
 		for r in results:
@@ -108,8 +115,8 @@ func check_presets() -> int:
 	return bad
 
 
-## Plays two bars of a song's part like BeaconPlayer: same notes, same settings.
-func render(role: String, song: Dictionary) -> PackedVector2Array:
+## Plays four bars of a song's part like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
+func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Array:
 	var t: Dictionary = song.tracks.get(role, {})
 	var kit = t.get("kit")
 	if role == "pad":
@@ -145,14 +152,15 @@ func render(role: String, song: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var pending := {} # frame -> notes to release
 	var frame := 0
-	for bar in 2:
+	var progression: Array = song.sections.chorus.progression if chorus else song.progression
+	for bar in 4:
 		var bar_pat
 		if role == "drums":
-			bar_pat = t.pattern if bar == 0 or not t.has("patternB") else t.patternB
+			bar_pat = t.pattern if bar % 2 == 0 or not t.has("patternB") else t.patternB
 		else:
-			var pat: Array = t.pattern
+			var pat: Array = t.patternB if chorus else t.pattern
 			bar_pat = pat[bar % pat.size()]
-		var chord: Variant = song.progression[bar % song.progression.size()] # a degree or a borrowed chord {d, m}
+		var chord: Variant = progression[bar % progression.size()] # a degree or a borrowed chord {d, m}
 		if typeof(chord) != TYPE_DICTIONARY:
 			chord = int(chord)
 		for step in 16:
@@ -205,6 +213,8 @@ static func hf_db(buf: PackedVector2Array) -> float:
 			lp[i] = x + a * (lp[i] - x)
 			x -= lp[i]
 		e_hi += x * x
+	if e_all < 1e-6 * buf.size(): # silence, or a note's last breath
+		return -300.0
 	return 10.0 * log(maxf(e_hi, 1e-15) / maxf(e_all, 1e-12)) / log(10.0)
 
 
