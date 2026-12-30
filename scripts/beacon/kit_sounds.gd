@@ -185,15 +185,28 @@ const BASS_PACE := {
 }
 
 
-## How well a bass sound suits a song's bass line: 3 at best, never less than 0.5.
+## The same for the recorded basses: a plucked string takes quick lines, a bowed one held notes.
+const SAMPLED_PACE := {"contrabass_pizz": 0.9, "tuba": 0.7, "bassoon": 0.5, "contrabass": 0.2}
+
+
 static func _bass_suits(song: Dictionary, family: String, preset: String) -> float:
+	return _suits_line(song, float(BASS_PACE.get(preset, BASS_PACE.get(family, 0.5))))
+
+
+## The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line.
+static func pick_sampled_bass(roll: float, song: Dictionary, ids: Array) -> String:
+	return ids[_weighted(roll, ids.map(func(id): return _suits_line(song, float(SAMPLED_PACE.get(id, 0.5)))))]
+
+
+## How well a sound that suits lines as busy as `centre` suits a song's bass line: 3 at best, never less than 0.5.
+static func _suits_line(song: Dictionary, centre: float) -> float:
 	var bass: Dictionary = song.tracks.bass
 	var bars: Array = bass.pattern + (bass.patternB if bass.get("patternB") != null else [])
 	var n := 0
 	for b in bars:
 		n += b.filter(func(x): return x != null).size()
 	var pace := minf(1.0, float(n) / bars.size() / 6.0)
-	return 0.5 + 2.5 * maxf(0.0, 1.0 - absf(pace - float(BASS_PACE.get(preset, BASS_PACE.get(family, 0.5)))) / 0.5)
+	return 0.5 + 2.5 * maxf(0.0, 1.0 - absf(pace - centre) / 0.5)
 
 
 ## Which of `weights` a roll of 0..1 lands on.

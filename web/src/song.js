@@ -47,7 +47,7 @@ export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "brea
 
 import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
-import { chooseKits, checkKit } from "./kitsounds.js";
+import { chooseKits, checkKit, pickSampledBass } from "./kitsounds.js";
 import { compose } from "./compose.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
@@ -374,7 +374,8 @@ export const SAMPLE_ODDS = {
 
 /**
  * Picks the song's sampled parts from its own seed (seed + "|samples"), so the
- * notes and synth sounds are the same as without them. A player that doesn't
+ * notes and synth sounds are the same as without them. The bass leans towards
+ * the recorded basses that suit its line. A player that doesn't
  * have a sample (still loading, or not in its pack) plays the part's synth.
  */
 function assignSamples(song, seedString) {
@@ -382,7 +383,7 @@ function assignSamples(song, seedString) {
   const odds = SAMPLE_ODDS[song.family] || SAMPLE_ODDS.song;
   for (const role of Object.keys(SAMPLE_CHOICES)) {
     const roll = r();
-    const id = pick(r, SAMPLE_CHOICES[role]);
+    const id = role === "bass" ? pickSampledBass(r(), song, SAMPLE_CHOICES.bass) : pick(r, SAMPLE_CHOICES[role]);
     if (roll >= odds[role]) continue;
     if (role === "pad") song.pad = { sample: id };
     else if (song.tracks[role]) song.tracks[role].sample = id;

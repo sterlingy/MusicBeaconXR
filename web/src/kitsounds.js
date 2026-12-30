@@ -119,12 +119,18 @@ const BASS_PACE = {
   "Riptide Pluck": 0.9, "Acid Tide": 0.9, "Deep Current": 0.6, "Sub Floor": 0.5, "Hollow Reed": 0.4, "Wobble Deep": 0.2,
 };
 
-/** How well a bass sound suits a song's bass line: 3 at best, never less than 0.5, so any sound can still turn up. */
-function bassSuits(song, family, preset) {
+/** The same for the recorded basses: a plucked string takes quick lines, a bowed one held notes. */
+const SAMPLED_PACE = { contrabass_pizz: 0.9, tuba: 0.7, bassoon: 0.5, contrabass: 0.2 };
+
+/** How well a sound that suits lines as busy as `centre` suits a song's bass line: 3 at best, never less than 0.5, so any sound can still turn up. */
+function suitsLine(song, centre) {
   const { pattern, patternB } = song.tracks.bass, bars = [...pattern, ...(patternB || [])];
   const pace = Math.min(1, bars.reduce((n, b) => n + b.filter(Boolean).length, 0) / bars.length / 6);
-  return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - (BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5)) / 0.5);
+  return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - centre) / 0.5);
 }
+const bassSuits = (song, family, preset) => suitsLine(song, BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5);
+/** The recorded bass a roll of 0..1 lands on, leaning towards those that suit the song's line. */
+export const pickSampledBass = (roll, song, ids) => ids[weighted(roll, ids.map((id) => suitsLine(song, SAMPLED_PACE[id] ?? 0.5)))];
 
 /** Which of `weights` a roll of 0..1 lands on. */
 function weighted(roll, weights) {

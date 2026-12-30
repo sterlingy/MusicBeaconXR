@@ -40,3 +40,16 @@ test("every sample id is in the web pack when it's built", { skip: !existsSync(n
   const have = new Set(idx.programs.map((p) => p.id));
   for (const id of SAMPLE_IDS) assert.ok(have.has(id), `missing ${id}`);
 });
+
+test("recorded basses suit the line: plucked ones take the busy lines, the bowed one the held notes", () => {
+  const busy = {}, all = {};
+  for (let i = 0; i < 1500; i++) {
+    const { pattern, patternB, sample } = generateSong(`samples:bass:${i}`).tracks.bass;
+    if (!sample) continue;
+    const bars = [...pattern, ...(patternB || [])];
+    (all[sample] ||= []).push(bars.reduce((n, b) => n + b.filter(Boolean).length, 0) / bars.length);
+  }
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  for (const id of SAMPLE_CHOICES.bass) { assert.ok(all[id].length > 20, `${id} still turns up`); busy[id] = mean(all[id]); }
+  assert.ok(busy.contrabass_pizz > busy.bassoon && busy.bassoon > busy.contrabass && busy.contrabass_pizz > busy.contrabass * 1.3, JSON.stringify(busy));
+});
