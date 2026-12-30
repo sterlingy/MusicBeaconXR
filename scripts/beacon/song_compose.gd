@@ -59,31 +59,46 @@ static func _bar() -> Array:
 
 # ---------------------------------------------------------------- the tune
 
+## What a tune is made of (see compose.js TUNE_KINDS).
+const TUNE_KINDS := {
+	"song": ["moving", "moving", "moving", "moving", "repeated", "held"],
+	"groove": ["moving", "moving", "moving", "repeated"],
+	"journey": ["moving", "moving", "held"],
+	"ambient": ["moving"],
+}
+const HELD_RHYTHMS := [[0, 8], [0, 12], [0, 10], [0, 6]]
+const HELD_CLOSINGS := [[0], [4], [0, 8]]
+## The one unusual thing in each tune: a wide leap up to its high point, a note struck four times, or a quick run into a note.
+const SURPRISES := {"moving": ["leap", "repeats", "run"], "repeated": ["leap", "run"], "held": ["leap", "run", "repeats"]}
+
+
 static func _compose_lead(g: SongGen, song: Dictionary) -> void:
 	var t: Dictionary = song.tracks.lead
 	var fam: String = song.family if LEAD_RHYTHMS.has(song.family) else "song"
-	var verse := _lead_motif(g, fam, song.energy)
-	var chorus := _lead_motif(g, fam, float(song.energy) + 0.2)
-	if g.r() < 0.5:
+	var kind: String = g.pick(TUNE_KINDS[fam])
+	var verse := _lead_motif(g, fam, song.energy, kind)
+	var chorus := _lead_motif(g, fam, float(song.energy) + 0.2, kind if g.r() < 0.5 else "moving")
+	if g.r() < 0.5 and chorus.kind == kind:
 		chorus.at = verse.at
 	if chorus.at.size() != chorus.steps.size():
-		chorus.steps = _lead_contour(g, chorus.at.size())
+		chorus.steps = _lead_contour(g, chorus.at.size(), chorus.kind)
 	var short := fam != "ambient" and g.r() < 0.25
 	var hold: int = 2 if short else LEAD_HOLD[fam]
 	var verse_top := 76 + int(floorf(g.r() * 4))
 	var chorus_top := verse_top + 2 + int(floorf(g.r() * 3))
-	var plans: Dictionary = TUNES["build" if fam != "ambient" and g.r() < BUILD_ODDS[fam] else "answer"]
+	var plans: Dictionary = TUNES["build" if fam != "ambient" and g.r() < BUILD_ODDS[fam] and kind != "held" else "answer"]
 	t.pattern = _lead_tune(g, song.key, song.progression, g.pick(AMBIENT_PLANS if fam == "ambient" else plans.verse), verse, verse_top, hold)
 	t.patternB = _lead_tune(g, song.key, song.sections.chorus.progression, g.pick(plans.chorus), chorus, chorus_top, hold)
 	t.lift = 0
 
 
-static func _lead_motif(g: SongGen, fam: String, energy: float) -> Dictionary:
-	var at: Array = g.pick(LEAD_RHYTHMS[fam][0 if energy < 0.5 else 1])
-	return {"at": at, "steps": _lead_contour(g, at.size())}
+static func _lead_motif(g: SongGen, fam: String, energy: float, kind: String) -> Dictionary:
+	var at: Array = g.pick(HELD_RHYTHMS if kind == "held" else LEAD_RHYTHMS[fam][0 if energy < 0.5 and kind != "repeated" else 1])
+	return {"kind": kind, "at": at, "steps": _lead_contour(g, at.size(), kind)}
 
 
-static func _lead_contour(g: SongGen, n: int) -> Array:
+static func _lead_contour(g: SongGen, n: int, kind: String) -> Array:
+	var stay := 0.8 if kind == "repeated" else 0.12
 	var shape: String = g.pick(["arch", "arch", "rise", "fall", "dip"])
 	var out := [0]
 	for i in range(1, n):
@@ -92,7 +107,7 @@ static func _lead_contour(g: SongGen, n: int) -> Array:
 		if shape == "fall" or (shape != "rise" and (shape == "arch") != early):
 			dir = -1
 		var size := 0
-		if g.r() >= 0.12:
+		if g.r() >= stay:
 			size = 1 if g.r() < 0.7 else 2
 		out.append(out[i - 1] + dir * size)
 	return out
@@ -128,10 +143,10 @@ static func _nearest_degree(x: int, d: int) -> int:
 	return x + up if up <= 3 else x + up - 7
 
 
-## The idea's first half: its notes before the middle of the bar, two at least.
+## The idea's first half: its notes before the middle of the bar, two at least unless they're held.
 static func _first_half(motif: Dictionary) -> Dictionary:
 	var n: int = motif.at.filter(func(s): return s < 8).size()
-	if n > 1:
+	if n > 1 or motif.kind == "held":
 		return {"at": motif.at.slice(0, n), "steps": motif.steps.slice(0, n)}
 	return {"at": [motif.at[0], motif.at[0] + 2], "steps": motif.steps.slice(0, 2)}
 
@@ -175,8 +190,11 @@ static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Ar
 		peak -= 1
 	var under: int = g.pick([2, 3])
 	var low := peak - high - under
-	var ends := {"o": g.pick(CLOSINGS)}
-	ends.c = g.pick(CLOSINGS)
+	var closings := HELD_CLOSINGS if motif.kind == "held" else CLOSINGS
+	var ends := {"o": g.pick(closings)}
+	ends.c = g.pick(closings)
+	if motif.kind == "held":
+		hold = maxi(hold, 12)
 	var bars := []
 	var last := peak - under - 1
 	for b in plan.size():
@@ -189,7 +207,7 @@ static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Ar
 			continue
 		var what: String = plan[b]
 		if what == "":
-			bars.append({"at": [], "notes": [], "gate": []})
+			bars.append({"c": c, "at": [], "notes": [], "gate": [], "firm": [], "top": -1, "end": -1})
 			continue
 		var ending := what == "o" or what == "c"
 		var at: Array
@@ -204,7 +222,7 @@ static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Ar
 				end = end + 2 if end + 2 < peak else end - 3
 			end += -7 if end >= peak else (7 if end < peak - 8 else 0)
 			for i in at.size():
-				notes.append(end if i == at.size() - 1 else last + int(float((end - last) * (i + 1)) / at.size()))
+				notes.append(end if i == at.size() - 1 else last if motif.kind == "repeated" else last + int(float((end - last) * (i + 1)) / at.size()))
 		elif what == "2":
 			var h: int = half.steps.max()
 			var to: Array = half.steps.map(func(s): return peak - h + int(s))
@@ -258,11 +276,14 @@ static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Ar
 				continue
 			var from: int = notes[i - 1] if i > 0 else last
 			var to: int = notes[i + 1]
-			if absi(notes[i] - from) > 2 or absi(notes[i] - to) > 2 or (notes[i] == from and from == to):
+			if absi(notes[i] - from) > 2 or absi(notes[i] - to) > 2 or (motif.kind != "repeated" and notes[i] == from and from == to):
 				notes[i] = from - 1 if to == from else from + signi(to - from)
 			notes[i] = clampi(notes[i], peak - 8, peak - 1)
 		last = notes[n - 1]
-		bars.append({"at": at, "notes": notes, "gate": gate})
+		bars.append({"c": c, "at": at.duplicate(), "notes": notes, "gate": gate, "firm": firm, "top": top, "end": n - 1 if ending else -1})
+	_settle(bars, peak, motif.kind)
+	if plan.size() == 8:
+		_surprise(g, bars, plan, peak, motif.kind)
 	var out := []
 	for b in bars.size():
 		var bar := _bar()
@@ -272,6 +293,141 @@ static func _lead_tune(g: SongGen, key: Dictionary, progression: Array, plan: Ar
 			bar[s] = {"d": bars[b].notes[i] - chord[b], "o": 0, "v": SongGen.rnd(0.6 + (0.1 if s % 8 == 0 else (0.05 if s % 4 == 0 else 0.0)) + 0.2 * height), "g": bars[b].gate[i]}
 		out.append(bar)
 	return out
+
+
+## Every note of a tune in the order it's heard, as [bar, index]. A bar that comes back is the same Dictionary.
+static func _in_order(bars: Array) -> Array:
+	var out := []
+	for bar in bars:
+		for i in bar.at.size():
+			out.append([bar, i])
+	return out
+
+
+## Moves note `n` ([bar, index]) to the nearest one `ok` allows in the tune's range, if there is one.
+static func _move_note(n: Array, peak: int, ok: Callable) -> void:
+	var bar: Dictionary = n[0]
+	var x: int = bar.notes[n[1]]
+	for k in range(1, 9):
+		for y: int in [x - k, x + k]:
+			if y >= peak - 8 and y < peak and (not bar.firm[n[1]] or _is_chord_tone(y, bar.c)) and ok.call(y):
+				bar.notes[n[1]] = y
+				return
+
+
+## Smooths a tune as a whole (see compose.js settle).
+static func _settle(bars: Array, peak: int, kind: String) -> void:
+	var seq := _in_order(bars)
+	var middle := peak - 4
+	var at := func(k: int) -> int: return seq[k][0].notes[seq[k][1]]
+	var fixed := func(k: int) -> bool: return seq[k][1] == seq[k][0].top or seq[k][1] == seq[k][0].end
+	for _pass in 4:
+		var jump := 0
+		for k in range(1, seq.size()):
+			if absi(at.call(k) - at.call(k - 1)) > 5:
+				if not fixed.call(k):
+					_move_note(seq[k], peak, func(y): return absi(y - at.call(k - 1)) <= 5)
+				elif not fixed.call(k - 1):
+					_move_note(seq[k - 1], peak, func(y): return absi(at.call(k) - y) <= 5)
+			if kind != "repeated" and k > 1 and at.call(k) == at.call(k - 1) and at.call(k) == at.call(k - 2):
+				var mid: int = k if fixed.call(k - 1) else k - 1
+				if not fixed.call(mid):
+					_move_note(seq[mid], peak, func(y): return absi(y - at.call(k - 2)) <= 3)
+			if at.call(k) == at.call(k - 1):
+				continue
+			if jump != 0 and (at.call(k) - at.call(k - 1)) * jump > 0:
+				var from: int = at.call(k - 1)
+				var was := jump
+				if not fixed.call(k):
+					_move_note(seq[k], peak, func(y): return (y - from) * was < 0 and absi(y - from) <= 5)
+				elif not fixed.call(k - 1):
+					_move_note(seq[k - 1], peak, func(y): return absi(y - middle) < 2 and absi(at.call(k) - y) <= 5)
+			var by: int = at.call(k) - at.call(k - 1)
+			jump = by if absi(by) >= 3 and absi(at.call(k) - middle) >= 2 and (at.call(k) - middle) * by > 0 else 0
+
+
+## Puts one surprise in a tune, in a bar that's heard only once in it.
+static func _surprise(g: SongGen, bars: Array, plan: Array, peak: int, kind: String) -> void:
+	var once := [6, 5, 4, 2, 3, 7].filter(func(b): return plan[b] is String and plan[b] != "" and not plan.any(func(p): return p is int and p == b))
+	var first: String = g.pick(SURPRISES[kind])
+	for what in [first] + SURPRISES[kind].filter(func(x): return x != first):
+		var done: bool
+		if what == "leap":
+			done = _leap_to_top(bars, peak)
+		elif what == "run":
+			done = once.any(func(b): return _run_into(bars[b], peak))
+		else:
+			done = once.any(func(b): return _strike_again(bars[b]))
+		if done:
+			return
+
+
+## Drops the note before the high point as low as it goes, so the tune leaps up a seventh or more.
+static func _leap_to_top(bars: Array, peak: int) -> bool:
+	var seq := _in_order(bars)
+	var k := -1
+	for j in seq.size():
+		if seq[j][1] == seq[j][0].top:
+			k = j
+			break
+	if k < 2 or seq[k - 1][0].end == seq[k - 1][1]:
+		return false
+	var bar: Dictionary = seq[k - 1][0]
+	var i: int = seq[k - 1][1]
+	var before: int = seq[k - 2][0].notes[seq[k - 2][1]]
+	for y in range(peak - 8, peak - 5):
+		if not _is_chord_tone(y, bar.c) or absi(y - before) > 5:
+			continue
+		if bars.filter(func(b): return is_same(b, bar)).size() > 1: # a bar heard twice: only this time
+			var last := bars.size() - 1
+			while not is_same(bars[last], seq[k][0]): # back from the high point
+				last -= 1
+			while not is_same(bars[last], bar):
+				last -= 1
+			bar = bar.duplicate()
+			bar.notes = bar.notes.duplicate()
+			bars[last] = bar
+		bar.notes[i] = y
+		return true
+	return false
+
+
+## Leads into a note with three quick ones, from the side the tune comes from.
+static func _run_into(bar: Dictionary, peak: int) -> bool:
+	for i in range(bar.at.size() - 1, 0, -1):
+		var to: int = bar.notes[i]
+		var from: int = bar.at[i] - 3
+		if from - bar.at[i - 1] < 1 or from % 8 == 0 or from % 8 > 5:
+			continue
+		var way := -1 if bar.notes[i - 1] < to else 1
+		if to + 3 * way >= peak or to + 3 * way < peak - 8:
+			way = -way
+		if to + 3 * way >= peak or to + 3 * way < peak - 8 or absi(to + 3 * way - bar.notes[i - 1]) > 5:
+			continue
+		bar.gate[i - 1] = mini(bar.gate[i - 1], from - bar.at[i - 1])
+		for j in 3:
+			bar.at.insert(i + j, from + j)
+			bar.notes.insert(i + j, to + (3 - j) * way)
+			bar.gate.insert(i + j, 1)
+		return true
+	return false
+
+
+## Strikes a chord note four times in place of holding it.
+static func _strike_again(bar: Dictionary) -> bool:
+	for i in range(bar.at.size() - 1, -1, -1):
+		var s: int = bar.at[i]
+		var room: int = (bar.at[i + 1] if i + 1 < bar.at.size() else 16) - s
+		var gap := 2 if room >= 8 else 1
+		if room < 4 or i == bar.top or i == bar.end or not _is_chord_tone(bar.notes[i], bar.c):
+			continue
+		bar.gate[i] = gap
+		for j in range(1, 4):
+			bar.at.insert(i + j, s + j * gap)
+			bar.notes.insert(i + j, bar.notes[i])
+			bar.gate.insert(i + j, gap)
+		return true
+	return false
 
 
 # ---------------------------------------------------------------- the bass

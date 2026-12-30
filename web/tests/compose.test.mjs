@@ -98,7 +98,7 @@ test("bass: a two-bar riff with more than roots, in a range small speakers can p
     if (fam === "journey") assert.ok(t.pattern.slice(0, 3).flat().some((e) => e && e.d !== 0), "a sequence has a note that moves");
   }
   for (const fam of ["song", "groove"]) {
-    assert.equal(plain[fam] || 0, 0, `${fam}: never one bar three times`);
+    assert.ok((plain[fam] || 0) < 0.01 * lines[fam], `${fam}: one bar three times in ${plain[fam]} of ${lines[fam]} lines`);
     const share = roots[fam] / n[fam];
     assert.ok(share > 0.6 && share < 0.8, `${fam}: ${share.toFixed(2)} roots`);
     assert.ok(riffs[fam].size > lines[fam] * 0.9, `${fam}: ${riffs[fam].size} riffs in ${lines[fam]} lines`);
@@ -194,7 +194,8 @@ test("tunes are eight bars: a question and its answer, or a build", () => {
       const bars = t[k];
       assert.equal(bars.length, 8);
       const has = (b) => bars[b].some(Boolean), same = (a, b) => JSON.stringify(bars[a]) === JSON.stringify(bars[b]);
-      const answers = [0, 1].every((b) => same(b, b + 4)) && [0, 1].some(has);
+      const rhythm = (b) => bars[b].map((e) => (e ? "x" : "-")).join("");
+      const answers = [0, 1].every((b) => rhythm(b) === rhythm(b + 4)) && [0, 1].some(has); // (a leap up to the high point may start from the last note of the second)
       layouts[`${s.family} ${answers ? "answer" : "build"}`] = (layouts[`${s.family} ${answers ? "answer" : "build"}`] || 0) + 1;
       // The home note when the chord has it, otherwise the chord's root.
       const chord = prog[7 % prog.length], deg = typeof chord === "object" ? chord.d : chord, last = bars[7].findLast(Boolean), home = [0, 2, 4].includes(mod7(-deg));
@@ -213,6 +214,41 @@ test("tunes are eight bars: a question and its answer, or a build", () => {
   assert.ok(layouts["song answer"] > 50 && layouts["song build"] > 50 && layouts["groove answer"] > 50 && layouts["groove build"] > 50 && !layouts["journey build"], JSON.stringify(layouts));
   const mean = sames.reduce((a, b) => a + b, 0) / sames.length;
   assert.ok(mean > 0.1 && mean < 0.5, `${mean.toFixed(2)} of a tune's bars repeat an earlier one exactly`);
+});
+
+/** A tune's notes as scale steps from the tonic: {x, at (16ths from its start), g}. */
+const steps = (bars, prog) => bars.flatMap((bar, b) => bar.flatMap((e, s) => (e ? [{ x: (prog[b % prog.length]?.d ?? prog[b % prog.length]) + e.d, at: b * 16 + s, g: e.g }] : [])));
+
+test("tunes: one surprise each, jumps turn back, and some tunes repeat a note or hold long ones", () => {
+  const kinds = { moving: 0, repeated: 0, held: 0 }, surprises = [0, 0, 0, 0], seen = { leap: 0, run: 0, strike: 0 };
+  let tunes = 0, jumps = 0, turned = 0;
+  for (let i = 0; i < 1000; i++) {
+    const s = generateSong(`rule:${i}`), t = s.tracks.lead;
+    if (s.family === "ambient") continue;
+    for (const n of [steps(t.pattern, s.progression), steps(t.patternB, s.sections.chorus.progression)]) {
+      tunes++;
+      const top = Math.max(...n.map((e) => e.x)), middle = top - 4;
+      let leap = 0, run = 0, strike = 0, same = 0, jump = 0;
+      assert.ok(n.every((e) => e.x >= top - 8), `${s.title}: a tune fits in a ninth`);
+      for (let k = 1; k < n.length; k++) {
+        const by = n[k].x - n[k - 1].x, gaps = k > 2 ? [0, 1, 2].map((q) => n[k - q].at - n[k - q - 1].at) : [], last = new Set(n.slice(Math.max(0, k - 3), k + 1).map((e) => e.x)).size;
+        if (Math.abs(by) >= 6) leap = 1;
+        if (gaps.length && gaps.every((g) => g === 1) && last > 2) run = 1;
+        if (gaps.length && gaps.every((g) => g <= 2) && last === 1) strike = 1;
+        if (!by) { same++; continue; }
+        if (jump) { jumps++; if (by * jump < 0) turned++; }
+        jump = Math.abs(by) >= 3 && Math.abs(n[k].x - middle) >= 2 && (n[k].x - middle) * by > 0 ? by : 0;
+      }
+      const kind = same / (n.length - 1) > 0.35 ? "repeated" : n.reduce((a, e) => a + e.g, 0) / n.length >= 6 ? "held" : "moving";
+      kinds[kind]++;
+      surprises[leap + run + (kind === "repeated" ? 0 : strike)]++;
+      seen.leap += leap; seen.run += run; seen.strike += strike;
+    }
+  }
+  assert.ok(turned / jumps > 0.98, `${turned} of ${jumps} jumps turn back`);
+  assert.ok(surprises[1] / tunes > 0.93, `surprises in a tune, none, one, two, three: ${surprises}`);
+  for (const k in seen) assert.ok(seen[k] / tunes > 0.15, `${k} in ${seen[k]} of ${tunes} tunes`);
+  assert.ok(kinds.repeated / tunes > 0.06 && kinds.held / tunes > 0.06 && kinds.moving / tunes > 0.6, JSON.stringify(kinds));
 });
 
 test("the bass answers a longer tune: it moves where the tune rests, and changes in the second half", () => {

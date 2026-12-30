@@ -65,35 +65,51 @@ const BUILD_ODDS = { song: 0.4, groove: 0.4, journey: 0 };
 const AMBIENT_PLANS = [["a", "", "^", "o"], ["a", "^", "o", ""], ["^", "", "o", ""]];
 const CLOSINGS = [[0, 4, 8], [0, 2, 4], [4, 8], [0, 6, 8]];
 
+/**
+ * What a tune is made of: "moving" steps about, "repeated" stays on a note
+ * before it moves on, "held" has a few long notes. A chorus is as its verse or moves.
+ */
+const TUNE_KINDS = {
+  song: ["moving", "moving", "moving", "moving", "repeated", "held"],
+  groove: ["moving", "moving", "moving", "repeated"],
+  journey: ["moving", "moving", "held"],
+  ambient: ["moving"],
+};
+const HELD_RHYTHMS = [[0, 8], [0, 12], [0, 10], [0, 6]], HELD_CLOSINGS = [[0], [4], [0, 8]];
+/** The one unusual thing in each tune: a wide leap up to its high point, a note struck four times, or a quick run into a note. */
+const SURPRISES = { moving: ["leap", "repeats", "run"], repeated: ["leap", "run"], held: ["leap", "run", "repeats"] };
+
 function composeLead(r, song) {
   const t = song.tracks.lead, fam = LEAD_RHYTHMS[song.family] ? song.family : "song";
-  const verse = leadMotif(r, fam, song.energy);
-  const chorus = leadMotif(r, fam, song.energy + 0.2);
-  if (r() < 0.5) chorus.at = verse.at; // the chorus answers the verse in the same rhythm...
-  if (chorus.at.length !== chorus.steps.length) chorus.steps = leadContour(r, chorus.at.length);
+  const kind = pick(r, TUNE_KINDS[fam]);
+  const verse = leadMotif(r, fam, song.energy, kind);
+  const chorus = leadMotif(r, fam, song.energy + 0.2, r() < 0.5 ? kind : "moving");
+  if (r() < 0.5 && chorus.kind === kind) chorus.at = verse.at; // the chorus answers the verse in the same rhythm...
+  if (chorus.at.length !== chorus.steps.length) chorus.steps = leadContour(r, chorus.at.length, chorus.kind);
   const short = fam !== "ambient" && r() < 0.25; // ...and some tunes are played short
   const hold = short ? 2 : LEAD_HOLD[fam];
   const verseTop = 76 + Math.floor(r() * 4), chorusTop = verseTop + 2 + Math.floor(r() * 3);
-  const plans = TUNES[fam !== "ambient" && r() < BUILD_ODDS[fam] ? "build" : "answer"];
+  const plans = TUNES[fam !== "ambient" && r() < BUILD_ODDS[fam] && kind !== "held" ? "build" : "answer"];
   t.pattern = leadTune(r, song.key, song.progression, pick(r, fam === "ambient" ? AMBIENT_PLANS : plans.verse), verse, verseTop, hold);
   t.patternB = leadTune(r, song.key, song.sections.chorus.progression, pick(r, plans.chorus), chorus, chorusTop, hold);
   t.lift = 0; // the chorus already sits as high as stays mellow; an octave more would fold its top notes back down
 }
 
 /** A short idea: when its notes start (`at`), and how it moves from its first note (`steps`, in scale steps). */
-function leadMotif(r, fam, energy) {
-  const at = pick(r, LEAD_RHYTHMS[fam][energy < 0.5 ? 0 : 1]);
-  return { at, steps: leadContour(r, at.length) };
+function leadMotif(r, fam, energy, kind) {
+  const at = pick(r, kind === "held" ? HELD_RHYTHMS : LEAD_RHYTHMS[fam][energy < 0.5 && kind !== "repeated" ? 0 : 1]);
+  return { kind, at, steps: leadContour(r, at.length, kind) };
 }
 
-/** A shape with a direction: mostly steps, now and then a small leap. */
-function leadContour(r, n) {
+/** A shape with a direction: mostly steps, now and then a small leap; or mostly the same note. */
+function leadContour(r, n, kind) {
+  const stay = kind === "repeated" ? 0.8 : 0.12;
   const shape = pick(r, ["arch", "arch", "rise", "fall", "dip"]);
   const out = [0];
   for (let i = 1; i < n; i++) {
     const early = i <= n / 2;
     const dir = shape === "rise" ? 1 : shape === "fall" ? -1 : (shape === "arch") === early ? 1 : -1;
-    out.push(out[i - 1] + dir * (r() < 0.12 ? 0 : r() < 0.7 ? 1 : 2));
+    out.push(out[i - 1] + dir * (r() < stay ? 0 : r() < 0.7 ? 1 : 2));
   }
   return out;
 }
@@ -113,10 +129,10 @@ function chordToneAbove(x, c) {
   return x;
 }
 
-/** The idea's first half: its notes before the middle of the bar, two at least. */
-function firstHalf({ at, steps }) {
+/** The idea's first half: its notes before the middle of the bar, two at least unless they're held. */
+function firstHalf({ kind, at, steps }) {
   const n = at.filter((s) => s < 8).length;
-  return n > 1 ? { at: at.slice(0, n), steps: steps.slice(0, n) } : { at: [at[0], at[0] + 2], steps: steps.slice(0, 2) };
+  return n > 1 || kind === "held" ? { at: at.slice(0, n), steps: steps.slice(0, n) } : { at: [at[0], at[0] + 2], steps: steps.slice(0, 2) };
 }
 
 /** An idea coming back with one thing changed, its rhythm still recognizable: {at, steps, up: scale steps to move it}. */
@@ -141,14 +157,16 @@ function changedIdea(r, motif) {
  * A tune, one bar for each entry of its plan. Notes on the beat, and long ones,
  * are chord notes; the ones between step from one to the next. One note is the
  * highest. An ending comes down to a long chord note: a third or fifth when it's
- * open, the tonic (or the chord's root) when it's firm.
+ * open, the tonic (or the chord's root) when it's firm. Then the line is smoothed
+ * (settle) and gets its one surprise.
  */
 function leadTune(r, key, progression, plan, motif, topMidi, hold) {
   const chord = plan.map((_, b) => chordDeg(progression[b % progression.length]));
   const peakBar = plan.findIndex((w) => w === "^" || w === "2"), high = Math.max(...motif.steps), half = firstHalf(motif);
   let peak = 14;
   while (degreeToMidi(key, peak, 4) > topMidi || !isChordTone(peak, chord[peakBar])) peak--;
-  const under = pick(r, [2, 3]), low = peak - high - under, ends = { o: pick(r, CLOSINGS), c: pick(r, CLOSINGS) };
+  const under = pick(r, [2, 3]), low = peak - high - under, closings = motif.kind === "held" ? HELD_CLOSINGS : CLOSINGS, ends = { o: pick(r, closings), c: pick(r, closings) };
+  if (motif.kind === "held") hold = Math.max(hold, 12);
   const bars = [];
   let last = peak - under - 1;
   plan.forEach((what, b) => {
@@ -158,7 +176,7 @@ function leadTune(r, key, progression, plan, motif, topMidi, hold) {
       if (same.at.length) last = same.notes.at(-1);
       return bars.push(same);
     }
-    if (!what) return bars.push({ at: [], notes: [], gate: [] });
+    if (!what) return bars.push({ c, at: [], notes: [], gate: [], firm: [], top: -1, end: -1 });
     const ending = what === "o" || what === "c";
     let at, notes, top = -1;
     if (ending) {
@@ -167,7 +185,7 @@ function leadTune(r, key, progression, plan, motif, topMidi, hold) {
       if (what === "c") end = nearestDegree(last - 1, isChordTone(0, c) ? 0 : c);
       else if (mod7(end - c) === 0) end = end + 2 < peak ? end + 2 : end - 3;
       end += end >= peak ? -7 : end < peak - 8 ? 7 : 0;
-      notes = at.map((_, i) => (i === at.length - 1 ? end : last + Math.trunc(((end - last) * (i + 1)) / at.length)));
+      notes = at.map((_, i) => (i === at.length - 1 ? end : motif.kind === "repeated" ? last : last + Math.trunc(((end - last) * (i + 1)) / at.length)));
     } else if (what === "2") {
       const h = Math.max(...half.steps), to = half.steps.map((s) => peak - h + s);
       at = [...half.at, ...half.at.map((s) => s + 8)];
@@ -202,12 +220,14 @@ function leadTune(r, key, progression, plan, motif, topMidi, hold) {
     for (let i = 0; i < n; i++) {
       if (firm[i] || i === top) continue;
       const from = i ? notes[i - 1] : last, to = notes[i + 1];
-      if (Math.abs(notes[i] - from) > 2 || Math.abs(notes[i] - to) > 2 || (notes[i] === from && from === to)) notes[i] = to === from ? from - 1 : from + Math.sign(to - from);
+      if (Math.abs(notes[i] - from) > 2 || Math.abs(notes[i] - to) > 2 || (motif.kind !== "repeated" && notes[i] === from && from === to)) notes[i] = to === from ? from - 1 : from + Math.sign(to - from);
       notes[i] = Math.max(peak - 8, Math.min(peak - 1, notes[i]));
     }
     last = notes[n - 1];
-    bars.push({ at, notes, gate });
+    bars.push({ c, at: at.slice(), notes, gate, firm, top, end: ending ? n - 1 : -1 });
   });
+  settle(bars, peak, motif.kind);
+  if (plan.length === 8) surprise(r, bars, plan, peak, motif.kind);
   return bars.map(({ at, notes, gate }, b) => {
     const bar = Array(16).fill(null);
     at.forEach((s, i) => {
@@ -216,6 +236,103 @@ function leadTune(r, key, progression, plan, motif, topMidi, hold) {
     });
     return bar;
   });
+}
+
+/** Every note of a tune in the order it's heard, as [bar, index]. A bar that comes back is the same object. */
+const inOrder = (bars) => bars.flatMap((bar) => bar.at.map((_, i) => [bar, i]));
+/** The note nearest to `x` that `ok` allows, in a tune's range (a chord note where it's firm), or `x` when there's none. */
+function nearestAllowed(x, c, firm, peak, ok) {
+  for (let k = 1; k <= 8; k++) for (const y of [x - k, x + k]) if (y >= peak - 8 && y < peak && (!firm || isChordTone(y, c)) && ok(y)) return y;
+  return x;
+}
+
+/**
+ * Smooths a tune as a whole: no jump over a sixth; a jump that lands near the
+ * top or bottom of its range turns back towards the middle; and only a
+ * repeated-note tune plays a note three times running. The high point and the
+ * endings' last notes stay where they are, so the note before gives way.
+ */
+function settle(bars, peak, kind) {
+  const seq = inOrder(bars), middle = peak - 4, at = (k) => seq[k][0].notes[seq[k][1]];
+  const fixed = (k) => seq[k][1] === seq[k][0].top || seq[k][1] === seq[k][0].end;
+  const move = (k, ok) => { const [bar, i] = seq[k]; bar.notes[i] = nearestAllowed(bar.notes[i], bar.c, bar.firm[i], peak, ok); };
+  for (let pass = 0; pass < 4; pass++) {
+    let jump = 0; // the last jump, while the tune still has to turn back from it
+    for (let k = 1; k < seq.length; k++) {
+      if (Math.abs(at(k) - at(k - 1)) > 5) {
+        if (!fixed(k)) move(k, (y) => Math.abs(y - at(k - 1)) <= 5);
+        else if (!fixed(k - 1)) move(k - 1, (y) => Math.abs(at(k) - y) <= 5);
+      }
+      if (kind !== "repeated" && k > 1 && at(k) === at(k - 1) && at(k) === at(k - 2)) {
+        const mid = fixed(k - 1) ? k : k - 1;
+        if (!fixed(mid)) move(mid, (y) => Math.abs(y - at(k - 2)) <= 3);
+      }
+      if (at(k) === at(k - 1)) continue;
+      if (jump && (at(k) - at(k - 1)) * jump > 0) {
+        const from = at(k - 1);
+        if (!fixed(k)) move(k, (y) => (y - from) * jump < 0 && Math.abs(y - from) <= 5);
+        else if (!fixed(k - 1)) move(k - 1, (y) => Math.abs(y - middle) < 2 && Math.abs(at(k) - y) <= 5);
+      }
+      const by = at(k) - at(k - 1);
+      jump = Math.abs(by) >= 3 && Math.abs(at(k) - middle) >= 2 && (at(k) - middle) * by > 0 ? by : 0;
+    }
+  }
+}
+
+/** Puts one surprise in a tune, in a bar that's heard only once in it. The later bars come first: a surprise works best once the idea is known. */
+function surprise(r, bars, plan, peak, kind) {
+  const once = [6, 5, 4, 2, 3, 7].filter((b) => plan[b] && typeof plan[b] !== "number" && !plan.includes(b)), first = pick(r, SURPRISES[kind]);
+  for (const what of [first, ...SURPRISES[kind].filter((x) => x !== first)]) {
+    if (what === "leap" ? leapToTop(bars, peak) : once.some((b) => (what === "run" ? runInto(bars[b], peak) : strikeAgain(bars[b])))) return;
+  }
+}
+
+/** Drops the note before the high point as low as it goes, so the tune leaps up a seventh or more. */
+function leapToTop(bars, peak) {
+  const seq = inOrder(bars), k = seq.findIndex(([bar, i]) => i === bar.top);
+  if (k < 2 || seq[k - 1][0].end === seq[k - 1][1]) return false;
+  let [bar, i] = seq[k - 1];
+  const before = seq[k - 2][0].notes[seq[k - 2][1]];
+  for (let y = peak - 8; y <= peak - 6; y++) {
+    if (!isChordTone(y, bar.c) || Math.abs(y - before) > 5) continue;
+    if (bars.indexOf(bar) !== bars.lastIndexOf(bar)) { // a bar heard twice: only this time
+      bar = { ...bar, notes: bar.notes.slice() };
+      bars[bars.lastIndexOf(seq[k - 1][0], bars.indexOf(seq[k][0]))] = bar;
+    }
+    bar.notes[i] = y;
+    return true;
+  }
+  return false;
+}
+
+/** Leads into a note with three quick ones, from the side the tune comes from. */
+function runInto(bar, peak) {
+  for (let i = bar.at.length - 1; i > 0; i--) {
+    const s = bar.at[i], to = bar.notes[i], from = s - 3;
+    if (from - bar.at[i - 1] < 1 || from % 8 === 0 || from % 8 > 5) continue;
+    let way = bar.notes[i - 1] < to ? -1 : 1;
+    if (to + 3 * way >= peak || to + 3 * way < peak - 8) way = -way;
+    if (to + 3 * way >= peak || to + 3 * way < peak - 8 || Math.abs(to + 3 * way - bar.notes[i - 1]) > 5) continue;
+    bar.gate[i - 1] = Math.min(bar.gate[i - 1], from - bar.at[i - 1]);
+    bar.at.splice(i, 0, from, from + 1, from + 2);
+    bar.notes.splice(i, 0, to + 3 * way, to + 2 * way, to + way);
+    bar.gate.splice(i, 0, 1, 1, 1);
+    return true;
+  }
+  return false;
+}
+
+/** Strikes a chord note four times in place of holding it. */
+function strikeAgain(bar) {
+  for (let i = bar.at.length - 1; i >= 0; i--) {
+    const s = bar.at[i], room = (i + 1 < bar.at.length ? bar.at[i + 1] : 16) - s, gap = room >= 8 ? 2 : 1;
+    if (room < 4 || i === bar.top || i === bar.end || !isChordTone(bar.notes[i], bar.c)) continue;
+    bar.at.splice(i, 1, s, s + gap, s + 2 * gap, s + 3 * gap);
+    bar.notes.splice(i, 1, ...Array(4).fill(bar.notes[i]));
+    bar.gate.splice(i, 1, ...Array(4).fill(gap));
+    return true;
+  }
+  return false;
 }
 
 /** The note on scale degree `d` (in any octave) nearest to `x`. */

@@ -39,8 +39,8 @@
 //
 // Patterns are scale-relative so any song can play over any harmony:
 //   drums:  { kick: [16 velocities], snare: [...], hat: [...], open: [...], clap: [...] }
-//   others: one bar (16 steps) per entry, any number of them, played round and round (tunes have eight, songs made
-//           before 2026-12-31 four); a step is null (rest) or
+//   others: one bar (16 steps) per entry, any number of them, played round and round (tunes have eight, older
+//           songs four); a step is null (rest) or
 //           { d: scale degree above the chord root, o: octave offset, v: velocity, g: gate in steps }
 //   keys:   steps are { v, g } (the whole chord plays)
 
