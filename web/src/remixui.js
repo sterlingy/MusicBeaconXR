@@ -73,7 +73,7 @@ export function initRemix({ el, engine, place, placeMsg }) {
       `<label for="rxl-${p}">${p[0].toUpperCase() + p.slice(1)}</label><input id="rxl-${p}" type="range" min="0" max="${R.LEVEL_MAX}" step="0.05" value="1"><button class="btn small" id="rxs-${p}"${one ? " disabled" : ""} title="Swap sound: step through this part's other instruments">Own sound</button>`);
     $(`rxl-${p}`).addEventListener("input", (e) => { s.parts[p].level = +e.target.value; push(); });
     $(`rxs-${p}`).addEventListener("click", () => {
-      s.parts[p].swap = (s.parts[p].swap + 1) % R.SWAPS[p].length;
+      s.parts[p].swap = R.nextSwap(p, s.parts[p].swap);
       s.on = true; // changing the sound means you want to hear it
       push();
     });

@@ -8,7 +8,7 @@
 // file's answers in tests/fixtures/remix.json (web/tools/export_remix.mjs).
 
 import { hash01 } from "./song.js";
-import { KIT_FAMILIES, LATER_FAMILIES } from "./kitsounds.js";
+import { KIT_FAMILIES, LATER_FAMILIES, RETIRED } from "./kitsounds.js";
 
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 /** The dials: [id, label, min, max, step]. All rest at 0 ("as written"). */
@@ -43,6 +43,12 @@ export const SWAPS = {
 };
 // Sounds added since go last: a saved choice is its place in the list.
 for (const [role, list] of Object.entries(SWAPS)) list.push(...kits(role, true));
+/** The sound after place `i` in a part's list, round and round. Retired sounds (kitsounds.js) keep their place, so saved choices still play them, but are stepped over. */
+export function nextSwap(part, i) {
+  const list = SWAPS[part], retired = (RETIRED[part] || []).map((n) => `kit:${n}`);
+  do i = (i + 1) % list.length; while (retired.includes(list[i]));
+  return i;
+}
 /** Each part's level multiplier runs 0..1.5 (levels themselves stop at 1). */
 export const LEVEL_MAX = 1.5;
 /** Safe ranges for the sound settings the dials move, per part (as params.js allows). */

@@ -41,6 +41,16 @@ static func _kits(role: String, later := false) -> Array:
 	return out
 
 
+## The sound after place `i` in a part's list, round and round. Retired sounds (KitSounds.RETIRED) keep
+## their place, so saved choices still play them, but are stepped over.
+static func next_swap(part: String, i: int) -> int:
+	var list: Array = SWAPS[part]
+	i = (i + 1) % list.size()
+	while String(list[i]).begins_with("kit:") and KitSounds.RETIRED.get(part, []).has(String(list[i]).substr(4)):
+		i = (i + 1) % list.size()
+	return i
+
+
 static func _make_swaps() -> Dictionary:
 	var out := {
 		"drums": ["own", "synth"] + _kits("drums") + ["sample:orch_kit"],

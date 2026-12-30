@@ -49,6 +49,18 @@ test("parts: level and swap sound", () => {
   assert.ok(!out.tracks.pluck.sample && !out.pad);
 });
 
+test("Swap steps past retired sounds, which keep their places for saved choices", () => {
+  for (const part of R.PARTS) {
+    const seen = [];
+    for (let i = R.nextSwap(part, 0); i; i = R.nextSwap(part, i)) seen.push(R.SWAPS[part][i]);
+    const skipped = R.SWAPS[part].slice(1).filter((x) => !seen.includes(x));
+    assert.deepEqual(skipped, part === "pad" ? ["kit:Quay Choir"] : [], part);
+  }
+  const i = R.SWAPS.pad.indexOf("kit:Quay Choir");
+  assert.equal(i, 4, "its place is unchanged");
+  assert.equal(R.remixSong(generateSong("rx:q"), on({ parts: { ...R.defaults().parts, pad: { level: 1, swap: i } } })).pad.kit.preset, "Quay Choir");
+});
+
 test("bake names it a remix; dice and normalize stay in range", () => {
   const song = generateSong("rx:f");
   const b = R.bake(song, on({ key: 2 }));

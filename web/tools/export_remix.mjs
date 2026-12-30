@@ -30,5 +30,6 @@ const cases = [];
 for (const song of songs) for (const s of settings) cases.push({ song, settings: s, out: R.remixSong(song, s) });
 const moods = [];
 for (const m of [...R.MOOD_LADDER, "harmonicMinor"]) for (const v of [-1, -0.5, 0, 0.5, 1]) moods.push({ mode: m, mood: v, out: R.moodMode(m, v) });
-writeFileSync(resolve(root, "tests/fixtures/remix.json"), JSON.stringify({ cases, moods, bake: R.bake(songs[0], settings[3]) }));
+const swap_steps = Object.fromEntries(R.PARTS.map((p) => { const out = []; for (let i = R.nextSwap(p, 0); i; i = R.nextSwap(p, i)) out.push(i); return [p, out]; }));
+writeFileSync(resolve(root, "tests/fixtures/remix.json"), JSON.stringify({ cases, moods, swaps: R.SWAPS, swap_steps, bake: R.bake(songs[0], settings[3]) }));
 console.log(`wrote tests/fixtures/remix.json: ${cases.length} cases`);
