@@ -9,7 +9,7 @@
 //       --no-part-comp   without the drums' and bass's own compression and warmth
 //       --no-pumping     without the pumping
 //       --no-mix         without any of the song's own mix, as songs played before 2026-12-30
-//       --match          all at one loudness (the quietest one's), to compare them fairly
+//       --lufs=-16       turned down to this loudness, to compare songs or versions fairly
 //   node web/tools/song_mixes.mjs --check [--every=3]  every built-in song (or every third): loudness, limiter,
 //       balance, and that their compression and warmth never make the drums or bass shrill
 //   Add --no-samples to play every part on its synth.
@@ -125,9 +125,9 @@ else if (isMainThread && import.meta.url === pathToFileURL(process.argv[1] || ""
   } else if (opt.out) {
     mkdirSync(opt.out, { recursive: true });
     opt.names = songs.map(([id, s]) => `${s.family}-${s.title.replace(/[^A-Za-z0-9]+/g, "-")}-${id.replace(/[^A-Za-z0-9-]+/g, "_")}${opt.noMix ? "-no-mix" : opt.noPartComp ? "-no-part-comp" : opt.noPumping ? "-no-pumping" : ""}.wav`);
-    const rows = await run(all), low = Math.min(...rows.map((r) => r.lufs));
+    const rows = await run(all), to = Number(value("lufs"));
     rows.forEach((r, k) => {
-      const down = has("match") ? low - r.lufs : 0;
+      const down = value("lufs") ? Math.min(0, to - r.lufs) : 0;
       if (down < -0.05) quieter(resolve(opt.out, opt.names[k]), down);
       console.log(`${opt.names[k]}  ${f(r.lufs + down)} LUFS, peak ${f(r.peak + down)}, limiter at most ${f(r.limit, 0)} dB`);
     });
