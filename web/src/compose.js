@@ -22,6 +22,8 @@ export function compose(song, stream) {
   composeBass(stream("bass"), song);
   makeRoom(song);
   shapeForm(stream("form"), song);
+  // A groove leans: its off-beat 16ths come a little late (8 to 16% of a 16th, about 10 to 20 ms). The other families stay straight.
+  if (song.family === "groove") song.swing = round2(0.08 + stream("swing")() * 0.08);
 }
 
 // ---------- the tune

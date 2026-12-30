@@ -377,14 +377,15 @@ export class BeaconEngine {
     }
     for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s) : []) {
       const inst = this.inst[ev.role];
-      const dur = ev.gate * stepDur * 0.95;
+      // A swung note starts late but ends where it's written, so it can't cut off the same note played next.
+      const late = ev.late || 0, at = t + late * stepDur, dur = (ev.gate * 0.95 - late) * stepDur;
       if (ev.role === "drums") {
-        inst.hit(ev.voice, t, ev.vel);
-        if (ev.voice === "kick") this.inst.fx?.kick(ev.vel, t);
+        inst.hit(ev.voice, at, ev.vel);
+        if (ev.voice === "kick") this.inst.fx?.kick(ev.vel, at);
       }
-      else if (ev.role === "keys") inst.chord(ev.notes, t, dur, ev.vel);
-      else inst.note(ev.notes[0], t, dur, ev.vel);
-      this.recent.push({ ...ev, time: t });
+      else if (ev.role === "keys") inst.chord(ev.notes, at, dur, ev.vel);
+      else inst.note(ev.notes[0], at, dur, ev.vel);
+      this.recent.push({ ...ev, time: at });
     }
     if (this.recent.length > 200) this.recent.splice(0, this.recent.length - 200);
     this.position = { bar, step: s };

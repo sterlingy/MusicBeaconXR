@@ -126,6 +126,8 @@ static func validate(s) -> PackedStringArray:
 		errs.append("bad key")
 	if float(s.get("bpm", 0)) < 40 or float(s.get("bpm", 0)) > 220:
 		errs.append("bpm must be 40-220")
+	if float(s.get("swing", 0)) < 0 or float(s.get("swing", 0)) > 0.5:
+		errs.append("swing must be 0-0.5")
 	if typeof(s.get("progression")) != TYPE_ARRAY or s.progression.is_empty():
 		errs.append("progression missing")
 	else:
@@ -264,6 +266,17 @@ static func _blend_params(active: Array, role: String, sources: Array) -> Dictio
 	return out
 
 
+## How late the blend's off-beat 16ths come, in steps: the weighted average of
+## the songs' swing.
+static func swing_of(active: Array) -> float:
+	var s := 0.0
+	var w := 0.0
+	for a in active:
+		s += a.w * float(a.song.get("swing", 0.0))
+		w += a.w
+	return s / w if w > 0.0 else 0.0
+
+
 static func target_tempo(active: Array) -> float:
 	var s := 0.0
 	var w := 0.0
@@ -304,7 +317,10 @@ static func pick_source(sources: Array, bar: int, salt: int):
 	return null
 
 
-## Notes for one 16th step: [{role, id, voice?, notes, vel, gate}] (gate in steps).
+## Notes for one 16th step: [{role, id, voice?, notes, vel, gate, late?}]: gate in
+## steps from the step itself, late in steps after it (swing). Every part is
+## late by the same amount, so the parts stay together between a swung song and
+## a straight one.
 static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: int, step: int) -> Array:
 	var by_id := {}
 	for a in active:
@@ -338,6 +354,10 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 		else:
 			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0))))
 			events.append({"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)})
+	var late := swing_of(active) if step % 2 else 0.0
+	if late > 0.0:
+		for e in events:
+			e.late = late
 	return events
 
 

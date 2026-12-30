@@ -75,11 +75,11 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       held = c;
     }
     for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s)) {
-      const f = (bar * 16 + s) * step, drum = e.role === "drums";
+      const f0 = (bar * 16 + s) * step, f = f0 + Math.round((e.late || 0) * step), drum = e.role === "drums";
       if (drum && e.voice === "kick") kicks.push({ frame: f, vel: e.vel });
       for (const n of drum ? [DRUM_NOTE[e.voice]] : e.notes) {
         push(e.role, f, 1, n, e.vel);
-        push(e.role, Math.min(total - 1, Math.round(f + (drum ? 0.1 * SR : e.gate * step * 0.95))), 0, n);
+        push(e.role, Math.min(total - 1, Math.round(drum ? f + 0.1 * SR : f0 + e.gate * step * 0.95)), 0, n);
       }
     }
   }

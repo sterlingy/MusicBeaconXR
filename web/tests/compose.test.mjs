@@ -146,3 +146,20 @@ test("between beacons a part plays one song's phrase at a time, and parts writte
   }
   assert.ok(same > most - 0.05 * phrases, `bass and kick from one song in ${same} of ${phrases} phrases, shares allow ${most.toFixed(0)}`);
 });
+
+test("only grooves swing: every part's off-beat 16ths are late together, and never past their own end", () => {
+  let grooves = 0;
+  for (let i = 0; i < 200; i++) {
+    const song = generateSong(`swing:${i}`), straight = { ...song, swing: 0 };
+    if (song.family !== "groove") { assert.equal(song.swing, undefined); continue; }
+    grooves++;
+    assert.ok(song.swing >= 0.08 && song.swing <= 0.16, `swing ${song.swing}`);
+    assert.deepEqual(validateSong(song), []);
+    const play = (songs) => { const a = songs.map((x, k) => ({ id: `s${k}`, w: 1 / songs.length, song: x })), h = new Harmony(), out = []; for (let bar = 0; bar < 4; bar++) { h.update(a, bar); for (let s = 0; s < 16; s++) out.push(...stepEvents(a, blend(a), h, bar, s).map((e) => ({ ...e, step: s }))); } return out; };
+    const notes = play([song]), half = play([song, straight]);
+    for (const e of notes) { assert.equal(e.late || 0, e.step % 2 ? song.swing : 0); assert.ok(e.gate * 0.95 - (e.late || 0) > 0.2, `${e.role} note too short`); }
+    for (const e of half) assert.ok(Math.abs((e.late || 0) - (e.step % 2 ? song.swing / 2 : 0)) < 1e-9, "halfway to a straight song, half the swing");
+    assert.deepEqual(notes.map(({ late, ...e }) => e), play([straight]), "swing moves notes and changes nothing else");
+  }
+  assert.ok(grooves > 20);
+});

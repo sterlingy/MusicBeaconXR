@@ -208,7 +208,10 @@ export function pickSource(sources, bar, salt) {
 
 /**
  * The notes for one 16th step.
- * Returns [{role, id, voice?, notes: [midi], vel, gate}] (gate in steps).
+ * Returns [{role, id, voice?, notes: [midi], vel, gate, late?}]: gate in steps
+ * from the step itself, late in steps after it (swing). Every part is late by
+ * the same amount, so the parts stay together between a swung song and a
+ * straight one.
  */
 export function stepEvents(active, mix, harmony, bar, step) {
   const byId = new Map(active.map((a) => [a.id, a.song]));
@@ -244,6 +247,8 @@ export function stepEvents(active, mix, harmony, bar, step) {
       events.push({ role, id, notes: [midi], vel: ev.v, gate: ev.g });
     }
   });
+  const late = step % 2 ? swingOf(active) : 0;
+  if (late) for (const e of events) e.late = late;
   return events;
 }
 
@@ -278,6 +283,13 @@ export function drumHit(track, pos, voice, step) {
   if (voice === "clap" && e < 0.55) return 0;
   if (voice === "snare" && v < 0.5 && e < 0.5) return 0; // ghost notes only when busy
   return v;
+}
+
+/** How late the blend's off-beat 16ths come, in steps: the weighted average of the songs' swing. */
+export function swingOf(active) {
+  let s = 0, w = 0;
+  for (const a of active) { s += a.w * (a.song.swing || 0); w += a.w; }
+  return w > 0 ? s / w : 0;
 }
 
 /** Tempo the blend is heading for: the weighted average of the songs' tempos. */

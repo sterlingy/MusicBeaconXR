@@ -602,7 +602,8 @@ func _play_step(index: int, beat: float) -> void:
 		_play_pad(bar, beat)
 	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step):
 		var synth: JamSynth = _synth_for(ev.role)
-		var on := Transport.frame_for(synth, beat)
+		# A swung note starts late but ends where it's written, so it can't cut off the same note played next.
+		var on := Transport.frame_for(synth, beat + float(ev.get("late", 0.0)) * 0.25)
 		if ev.role == "drums":
 			var n: int = DRUM_NOTE[ev.voice]
 			synth.note_on(n, ev.vel, on)

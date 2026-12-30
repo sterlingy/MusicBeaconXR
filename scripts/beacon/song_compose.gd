@@ -28,6 +28,10 @@ static func compose(song: Dictionary, stream: Callable) -> void:
 	_compose_bass(stream.call("bass"), song)
 	_make_room(song)
 	_shape_form(stream.call("form"), song)
+	# A groove leans: its off-beat 16ths come a little late (8 to 16% of a 16th,
+	# about 10 to 20 ms). The other families stay straight.
+	if song.family == "groove":
+		song.swing = SongGen.rnd(0.08 + stream.call("swing").r() * 0.08, 2)
 
 
 static func _chord_deg(c: Variant) -> int:

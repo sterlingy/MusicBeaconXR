@@ -9,6 +9,7 @@
 //   bpm, bars: 4, steps: 16 (per bar),
 //   realOctaves?: true,              // lead and pluck notes are written where they sound; songs without it (made before
 //                                    // 2026-12-30) wrote them an octave high, and the mixer still plays those right
+//   swing?: 0..0.5,                  // how late every second 16th comes, as part of a 16th (default 0, straight)
 //   progression: [chord per bar: a scale degree, 0-based, e.g. [0, 5, 3, 4],
 //                 or a borrowed chord { d, m }: degree d of mode m on the same
 //                 root, e.g. { d: 6, m: "mixolydian" } = bVII in a major key],
@@ -842,6 +843,7 @@ export function validateSong(s) {
   if (s.version !== 1 && s.version !== 2) errs.push("version must be 1 or 2");
   if (!s.key || !(s.key.root >= 0 && s.key.root <= 11) || !MODES[s.key.mode]) errs.push("key needs root 0-11 and a known mode");
   if (!(s.bpm >= 40 && s.bpm <= 220)) errs.push("bpm must be 40-220");
+  if (s.swing != null && !(s.swing >= 0 && s.swing <= 0.5)) errs.push("swing must be 0-0.5");
   if (!Array.isArray(s.progression) || s.progression.length < 1) errs.push("progression must be a non-empty array");
   else if (!s.progression.every(okChord)) errs.push("progression entries must be scale degrees or {d, m} borrowed chords");
   if (!s.tracks || typeof s.tracks !== "object") errs.push("tracks missing");
