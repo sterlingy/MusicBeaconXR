@@ -133,9 +133,11 @@ if (value("shortlist")) {
     for (const r of JSON.parse(readFileSync(resolve(dir, `heard-${i}.json`)))) heard.set(r.id, r);
     Object.assign(songs, JSON.parse(readFileSync(resolve(dir, `short-${i}.json`))).songs);
   }
+  // The pilot songs' names stay theirs alone.
+  const named = new Set(Object.keys(PILOT).map((id) => builtInSong("globe", id).title));
   const near = neighbours(), pool = spots.map((s) => {
     if (s.pilot) return [{ k: null, song: lean(builtInSong(s.kind, s.id)), cost: 0 }];
-    const all = Array.from({ length: MOST }, (_, k) => k).filter((k) => songs[seedOf(s, k)]).map((k) => { const id = seedOf(s, k); return { k, song: lean(songs[id]), cost: total(asWritten[id]) + total(heardFaults(heard.get(id))) }; });
+    const all = Array.from({ length: MOST }, (_, k) => k).filter((k) => songs[seedOf(s, k)]).map((k) => { const id = seedOf(s, k); return { k, song: lean(songs[id]), cost: total(asWritten[id]) + total(heardFaults(heard.get(id))) + (named.has(songs[id].title) ? 5 : 0) }; });
     return all.sort((a, b) => a.cost - b.cost);
   });
   // Start from the best at each spot, then go round changing any that would suit its neighbours better, until nothing moves.
