@@ -17,19 +17,16 @@ func _init() -> void:
 			failures += 1
 			printerr("FAIL: %s: %s" % [c.seed, diff])
 	print("  %d songs in %.1f ms each" % [cases.size(), (Time.get_ticks_usec() - t0) / 1000.0 / cases.size()])
-	# The packs the app ships were made by the browser too: spot-check them.
+	# The packs the app ships were made by the browser too: every song in them, whole.
 	for pack in ["res://songs/grid.json", "res://songs/globe.json"]:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(pack))
 		var kind: String = data.field
-		var k := 0
 		for id in data.songs:
-			k += 1
-			if k % 37 != 1:
-				continue
 			var diff := _diff(data.songs[id], SongGen.generate("%s:%s" % [kind, id]), "")
 			if diff != "":
 				failures += 1
 				printerr("FAIL: %s:%s: %s" % [kind, id, diff])
+		print("  %s: all %d songs compared" % [kind, data.songs.size()])
 	# The app loops the verse with every part, so at most one that sounds like a pad may be left in (SoundSets.place_pads).
 	for i in 60:
 		var s := SongGen.generate("loop:%d" % i)

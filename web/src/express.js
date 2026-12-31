@@ -89,9 +89,9 @@ function expressBass(r, song, t, sound, feel) {
   const lined = (pattern, progression) => {
     const { up } = placeLine(partLine("bass", t, pattern, progression, song.key, 2, sec), range), line = lineOf(pattern, progression, false);
     for (const n of line) {
-      const chord = progression[n.b % progression.length], tone = (x) => chordTone(song.key, chord, n.e.d + x, 2 + (n.e.o || 0)), own = tone(0);
+      const chord = progression[n.b % progression.length], octave = 2 + (n.e.o || 0), tone = (x) => chordTone(song.key, chord, n.e.d + x, octave), own = tone(0);
       n.at = noteInRange(range, own + 12 * up, n.e.g * 0.95 * sec);
-      n.fits = (x) => { const m = n.at + tone(x) - own; return n.at >= low && m >= low && m <= range.high; }; // x scale steps from it
+      n.fits = (x) => { const m = n.at + tone(x) - own; return n.at >= low && m >= low && m <= range.high; }; // x scale steps from it (`at` alone moves when a phrase end lifts it an octave)
       n.lifts = own + 12 <= BASS_TOP && n.at + 12 >= low && n.at + 14 <= range.high; // an octave up, with room to bend
     }
     line.forEach((n, i) => { n.joins = n.at >= low && line[(i + line.length - 1) % line.length].at >= low; });
