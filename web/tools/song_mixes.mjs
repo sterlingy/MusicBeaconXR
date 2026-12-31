@@ -11,7 +11,7 @@
 //       --no-mix         without any of the song's own mix, as songs played before 2026-12-30
 //       --lufs=-16       turned down to this loudness, to compare songs or versions fairly
 //   node web/tools/song_mixes.mjs --check [--every=3]  every built-in song (or every third): loudness, limiter,
-//       balance, and that their compression and warmth never make the drums or bass shrill
+//       balance, what is lost in mono, and that their compression and warmth never make the drums or bass shrill
 //   Add --no-samples to play every part on its synth.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -63,6 +63,14 @@ function treble({ l, r }, bpm) {
   }
   return out;
 }
+/** What a sound loses when both speakers play the same (dB): 0 for a centred sound, -3 for two unrelated sides. */
+function inMono({ l, r }) {
+  let mono = 0, all = 0;
+  for (let i = 0; i < l.length; i++) { mono += (l[i] + r[i]) ** 2 / 2; all += l[i] * l[i] + r[i] * r[i]; }
+  return 10 * Math.log10((mono + 1e-12) / (all + 1e-12));
+}
+/** The most a song, its bass or drums, and any other part may lose in mono (dB). */
+const MONO = { all: -2.5, low: -2, part: -6 };
 /** As in tools/tone_check.gd. */
 const SHRILL = { drums: -8, bass: -30 };
 /** Everything after the parts' own chain left out, to hear a part as its compressor and warmth leave it. */
@@ -88,7 +96,8 @@ function job(k, opt) {
       shrill: heard.some((w) => w.is > SHRILL[role] && w.is > w.was + 0.5), before: heard.some((w) => w.was > SHRILL[role]) };
   }
   const tuned = Object.entries(parts).filter(([r, v]) => !["drums", "bass", song.fx?.front].includes(r) && v > -70);
-  return { id, title: song.title, family: song.family, heavy: song.fx?.bass === "heavy", lufs, peak, limit: mix.took.limit, synBass: balance(stems).synBass, clear: tuned.length && song.fx ? parts[song.fx.front] - Math.max(...tuned.map(([, v]) => v)) : null, tone };
+  const mono = { all: inMono(mix), parts: Object.fromEntries(Object.entries(stems.parts).filter(([r]) => parts[r] > -60).map(([r, p]) => [r, inMono(p)])) };
+  return { id, title: song.title, mono, family: song.family, heavy: song.fx?.bass === "heavy", lufs, peak, limit: mix.took.limit, synBass: balance(stems).synBass, clear: tuned.length && song.fx ? parts[song.fx.front] - Math.max(...tuned.map(([, v]) => v)) : null, tone };
 }
 
 /** Turns a WAV written by writeWav down by `db`. */
@@ -103,7 +112,7 @@ else if (isMainThread && import.meta.url === pathToFileURL(process.argv[1] || ""
   const args = process.argv.slice(2), has = (k) => args.includes(`--${k}`), value = (k) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const opt = { tool: "song_mixes", songs: value("songs"), globe: has("globe"), check: has("check"), which: args.filter((a) => !a.startsWith("--")), samples: !has("no-samples"),
     out: value("wav"), noPartComp: has("no-part-comp"), noPumping: has("no-pumping"), noMix: has("no-mix") };
-  const songs = pick(opt), missing = opt.which.filter((_, i) => !songs[i]), jobs = Math.max(1, Math.min(20, availableParallelism() - 8)), f = (v, n = 6) => v.toFixed(1).padStart(n);
+  const songs = pick(opt), missing = opt.which.filter((_, i) => !songs[i]), jobs = Math.max(1, Math.min(20, availableParallelism() - 8)), f = (v, n = 6) => (v == null ? "-" : v.toFixed(1)).padStart(n);
   if (missing.length) { console.error(`no such song: ${missing.join(", ")}`); process.exit(1); }
   const run = (ks) => inParallel(new URL(import.meta.url), ks, opt, Math.min(jobs, ks.length));
   const all = songs.map((_, k) => k);
@@ -120,8 +129,12 @@ else if (isMainThread && import.meta.url === pathToFileURL(process.argv[1] || ""
       bad += over.length;
       console.log(`${role.padEnd(6)} above 2.5 kHz, in the brightest two bars: worst ${f(Math.max(...col("is")), 0)} dB after their compression and warmth, ${f(Math.max(...col("was")), 0)} without; added ${signed(+median(col("added")).toFixed(1))} dB usually, ${signed(+Math.max(...col("added")).toFixed(1))} at most; ${over.length} of ${r.length} made shrill (over ${SHRILL[role]} dB); ${r.filter((x) => x.tone[role].before).length} have bars over it with or without them`);
     }
-    console.log(`song_mixes: ${bad ? `${bad} shrill part(s)` : "OK"}`);
-    process.exitCode = bad ? 1 : 0;
+    const thin = rows.flatMap((x) => [["the whole song", x.mono.all, MONO.all], ...Object.entries(x.mono.parts).map(([r, v]) => [r, v, ["drums", "bass"].includes(r) ? MONO.low : MONO.part])].filter(([, v, most]) => v < most).map(([what, v]) => `${x.id} ${x.title}: ${what} loses ${f(-v, 0)} dB`));
+    const roles = PARTS.filter((r) => rows.some((x) => x.mono.parts[r] != null)), mono = (g) => { const v = rows.map(g).filter((x) => x != null); return `${f(median(v), 0)} (worst ${f(Math.min(...v), 0)})`; };
+    console.log(`in mono: whole songs ${mono((x) => x.mono.all)} dB; ${roles.map((r) => `${r} ${mono((x) => x.mono.parts[r])}`).join(", ")}; ${thin.length} lose too much`);
+    for (const t of thin.slice(0, 20)) console.log(`  ${t}`);
+    console.log(`song_mixes: ${bad || thin.length ? `${bad} shrill part(s), ${thin.length} lost in mono` : "OK"}`);
+    process.exitCode = bad || thin.length ? 1 : 0;
   } else if (opt.out) {
     mkdirSync(opt.out, { recursive: true });
     opt.names = songs.map(([id, s]) => `${s.family}-${s.title.replace(/[^A-Za-z0-9]+/g, "-")}-${id.replace(/[^A-Za-z0-9-]+/g, "_")}${opt.noMix ? "-no-mix" : opt.noPartComp ? "-no-part-comp" : opt.noPumping ? "-no-pumping" : ""}.wav`);

@@ -82,6 +82,7 @@ import { smoothChanges } from "./changes.js";
 import { longSlides, checkSolo } from "./longslide.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
+import { giveSpace } from "./space.js";
 import { clearMix } from "./clarity.js";
 import { chooseMix, checkMix } from "./songmix.js";
 import { expressNotes } from "./express.js";
@@ -428,6 +429,8 @@ export function generateSong(seedString, hint = {}) {
   if (hint.changes !== false) smoothChanges(rng(hashString(`${seedString}|changes`)), song);
   // Now and then the band hits and stops, and the bass slides alone (src/longslide.js).
   if (hint.changes !== false) longSlides(rng(hashString(`${seedString}|solo`)), song);
+  // Reverb and echo: a wet lead, echo at the ends of phrases (src/space.js).
+  giveSpace(rng(hashString(`${seedString}|space`)), song, set);
   // Room between the parts: small EQ dips, width, when the reverb starts (src/clarity.js).
   clearMix(rng(hashString(`${seedString}|clear`)), song);
   return song;

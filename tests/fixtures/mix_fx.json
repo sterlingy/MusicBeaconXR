@@ -483,7 +483,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -584,7 +584,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -605,7 +605,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -716,7 +716,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -745,7 +745,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -865,7 +865,7 @@
     "part1.comp_mix": 0.78,
     "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
-    "part2.echo": 0,
+    "part2.echo": 0.13617,
     "part2.eq_low_cut": 119.99999999999997,
     "part2.eq_mid_freq": 1960.0000000000014,
     "part2.eq_mid": -3,
@@ -874,7 +874,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.09897500000000001,
-    "part3.echo": 0,
+    "part3.echo": 0.18156,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -883,7 +883,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.16317500000000001,
-    "part4.echo": 0,
+    "part4.echo": 0.20025,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -1066,7 +1066,7 @@
          "body.cutoff": 8230,
          "body.resonance": 4.8,
          "click": 0,
-         "reverb.send": 0.22,
+         "reverb.send": 0.304,
          "delay.send": 0
         }
        },
@@ -1214,7 +1214,7 @@
       "body.cutoff": 8229.999999999995,
       "body.resonance": 4.8,
       "click": 0,
-      "reverb.send": 0.22,
+      "reverb.send": 0.304,
       "delay.send": 0
      },
      "sampledTrim": 0,
@@ -1330,7 +1330,7 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.055,
+    "part4.reverb": 0.076,
     "part4.echo": 0,
     "part4.eq_low_cut": 105.99999999999997,
     "part4.eq_mid_freq": 1000,
@@ -1374,8 +1374,8 @@
        "out": 2,
        "duck": 0,
        "reverb": {
-        "time": 5.3,
-        "amount": 0.93,
+        "time": 5.98,
+        "amount": 1.021,
         "predelay": 33
        },
        "echo": {
@@ -1413,7 +1413,84 @@
           "mid": -0.7
          }
         }
-       }
+       },
+       "moves": [
+        {
+         "what": "reverb",
+         "points": [
+          [
+           0,
+           1
+          ],
+          [
+           12,
+           1.202
+          ],
+          [
+           24,
+           1
+          ]
+         ],
+         "every": 24
+        },
+        {
+         "what": "reverb",
+         "part": "lead",
+         "points": [
+          [
+           1.25,
+           1
+          ],
+          [
+           1.625,
+           2.403
+          ],
+          [
+           2,
+           2.403
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           4.5625,
+           1
+          ],
+          [
+           4.625,
+           2.447
+          ],
+          [
+           5,
+           2.447
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           6.1875,
+           1
+          ],
+          [
+           6.25,
+           2.878
+          ],
+          [
+           7,
+           2.878
+          ]
+         ],
+         "every": 9
+        }
+       ]
       },
       "tracks": {
        "drums": {
@@ -1469,7 +1546,7 @@
          "aenv.release": 0.21,
          "glide": 0,
          "chorus.mix": 0.37,
-         "reverb.send": 0.19,
+         "reverb.send": 0.231,
          "delay.send": 0.32,
          "voicing": 4,
          "octave": 4
@@ -1491,8 +1568,8 @@
          "aenv.attack": 0.004,
          "aenv.release": 0.03,
          "drive": 0.07,
-         "delay.send": 0.23,
-         "reverb.send": 0.09
+         "delay.send": 0.374,
+         "reverb.send": 0.438
         }
        },
        "pluck": {
@@ -1523,7 +1600,7 @@
          "aenv.attack": 0.05,
          "aenv.release": 1.32,
          "glide": 0,
-         "reverb.send": 0.47,
+         "reverb.send": 0.553,
          "delay.send": 0.31
         }
        }
@@ -1601,7 +1678,7 @@
       "aenv.release": 0.21,
       "glide": 0,
       "chorus.mix": 0.37,
-      "reverb.send": 0.19,
+      "reverb.send": 0.231,
       "delay.send": 0.32,
       "voicing": 4,
       "octave": 4
@@ -1631,8 +1708,8 @@
       "aenv.attack": 0.004,
       "aenv.release": 0.03,
       "drive": 0.07,
-      "delay.send": 0.23,
-      "reverb.send": 0.09
+      "delay.send": 0.374,
+      "reverb.send": 0.438
      },
      "sampledTrim": 0,
      "sources": [
@@ -1679,7 +1756,7 @@
       "aenv.attack": 0.05,
       "aenv.release": 1.32,
       "glide": 0,
-      "reverb.send": 0.47,
+      "reverb.send": 0.553,
       "delay.send": 0.31
      },
      "sampledTrim": 0,
@@ -1710,13 +1787,13 @@
     "comp.makeup": 0,
     "mix.quality": 0,
     "duck.depth": 0,
-    "reverb.time": 5.3,
+    "reverb.time": 5.98,
     "reverb.predelay": 33,
     "echo.time": 4,
     "echo.feedback": 0.35,
     "eq.low": 0,
     "eq.high": -0.6,
-    "part0.reverb": 0.032549999999999996,
+    "part0.reverb": 0.035734999999999996,
     "part0.echo": 0,
     "part0.eq_low_cut": 20,
     "part0.eq_mid_freq": 1000,
@@ -1750,7 +1827,7 @@
     "part1.comp_makeup": 0,
     "part1.comp_mix": 1,
     "part1.drive": 0,
-    "part2.reverb": 0.044175000000000006,
+    "part2.reverb": 0.058962749999999994,
     "part2.echo": 0.1424,
     "part2.eq_low_cut": 20,
     "part2.eq_mid_freq": 1880.000000000002,
@@ -1759,8 +1836,8 @@
     "part2.eq_low": -1.1,
     "part2.eq_high": 0,
     "part2.duck": 1,
-    "part3.reverb": 0.020925,
-    "part3.echo": 0.10235000000000001,
+    "part3.reverb": 0.1117995,
+    "part3.echo": 0.16643,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -1768,7 +1845,7 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.037200000000000004,
+    "part4.reverb": 0.040839999999999994,
     "part4.echo": 0.013349999999999999,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
@@ -1777,7 +1854,7 @@
     "part4.eq_low": 0,
     "part4.eq_high": 0,
     "part4.duck": 1,
-    "part5.reverb": 0.109275,
+    "part5.reverb": 0.14115325,
     "part5.echo": 0.13795,
     "part5.eq_low_cut": 20,
     "part5.eq_mid_freq": 1000,
@@ -1786,7 +1863,7 @@
     "part5.eq_low": 0,
     "part5.eq_high": 0,
     "part5.duck": 1,
-    "part6.reverb": 0.09300000000000001,
+    "part6.reverb": 0.1021,
     "part6.echo": 0,
     "part6.eq_low_cut": 20,
     "part6.eq_mid_freq": 279.9999999999999,
@@ -1817,7 +1894,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -1918,7 +1995,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -1939,7 +2016,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -1991,8 +2068,8 @@
        "out": 2,
        "duck": 0,
        "reverb": {
-        "time": 5.3,
-        "amount": 0.93,
+        "time": 5.98,
+        "amount": 1.021,
         "predelay": 33
        },
        "echo": {
@@ -2030,7 +2107,84 @@
           "mid": -0.7
          }
         }
-       }
+       },
+       "moves": [
+        {
+         "what": "reverb",
+         "points": [
+          [
+           0,
+           1
+          ],
+          [
+           12,
+           1.202
+          ],
+          [
+           24,
+           1
+          ]
+         ],
+         "every": 24
+        },
+        {
+         "what": "reverb",
+         "part": "lead",
+         "points": [
+          [
+           1.25,
+           1
+          ],
+          [
+           1.625,
+           2.403
+          ],
+          [
+           2,
+           2.403
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           4.5625,
+           1
+          ],
+          [
+           4.625,
+           2.447
+          ],
+          [
+           5,
+           2.447
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           6.1875,
+           1
+          ],
+          [
+           6.25,
+           2.878
+          ],
+          [
+           7,
+           2.878
+          ]
+         ],
+         "every": 9
+        }
+       ]
       },
       "tracks": {
        "drums": {
@@ -2086,7 +2240,7 @@
          "aenv.release": 0.21,
          "glide": 0,
          "chorus.mix": 0.37,
-         "reverb.send": 0.19,
+         "reverb.send": 0.231,
          "delay.send": 0.32,
          "voicing": 4,
          "octave": 4
@@ -2108,8 +2262,8 @@
          "aenv.attack": 0.004,
          "aenv.release": 0.03,
          "drive": 0.07,
-         "delay.send": 0.23,
-         "reverb.send": 0.09
+         "delay.send": 0.374,
+         "reverb.send": 0.438
         }
        },
        "pluck": {
@@ -2140,7 +2294,7 @@
          "aenv.attack": 0.05,
          "aenv.release": 1.32,
          "glide": 0,
-         "reverb.send": 0.47,
+         "reverb.send": 0.553,
          "delay.send": 0.31
         }
        }
@@ -2428,8 +2582,8 @@
       "aenv.release": 0.6204325513196481,
       "glide": 0,
       "chorus.mix": 0.6808944281524927,
-      "reverb.send": 0.3208137829912024,
-      "delay.send": 0.139266862170088,
+      "reverb.send": 0.33352859237536664,
+      "delay.send": 0.27422287390029326,
       "voicing": 3.4281524926686218,
       "octave": 3.4281524926686218
      },
@@ -2466,8 +2620,8 @@
       "aenv.attack": 0.01617458801050872,
       "aenv.release": 0.19122522092190108,
       "drive": 0.15718652973489372,
-      "delay.send": 0.23560066873656552,
-      "reverb.send": 0.3184213040363028
+      "delay.send": 0.4163572963935992,
+      "reverb.send": 0.4041953666109385
      },
      "sampledTrim": 0,
      "sources": [
@@ -2530,7 +2684,7 @@
       "aenv.attack": 0.11249422632794459,
       "aenv.release": 1.4090069284064668,
       "glide": 0,
-      "reverb.send": 0.4908314087759815,
+      "reverb.send": 0.5581131639722864,
       "delay.send": 0.2607621247113164
      },
      "sampledTrim": 0,
@@ -2572,13 +2726,13 @@
     "comp.makeup": 0,
     "mix.quality": 0,
     "duck.depth": 2.0400000000000005,
-    "reverb.time": 1.5236236402690682,
+    "reverb.time": 1.5798115942502453,
     "reverb.predelay": 20,
     "echo.time": 2,
     "echo.feedback": 0.315,
     "eq.low": -0.010000000000000004,
     "eq.high": -0.86,
-    "part0.reverb": 0.12977156959526162,
+    "part0.reverb": 0.13317807329713724,
     "part0.echo": 0,
     "part0.eq_low_cut": 20,
     "part0.eq_mid_freq": 1000,
@@ -2612,8 +2766,8 @@
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.6403074558032283,
     "part1.drive": 0.3700532663864949,
-    "part2.reverb": 0.2001878005865103,
-    "part2.echo": 0.032170645161290326,
+    "part2.reverb": 0.21358503998533732,
+    "part2.echo": 0.15120649266862174,
     "part2.eq_low_cut": 68.42797392121255,
     "part2.eq_mid_freq": 1728.9570231626512,
     "part2.eq_mid": -2.3341642228739006,
@@ -2621,8 +2775,8 @@
     "part2.eq_low": -0.8557917888563051,
     "part2.eq_high": 0,
     "part2.duck": 1,
-    "part3.reverb": 0.08278953904943875,
-    "part3.echo": 0.04535312873178887,
+    "part3.reverb": 0.10784942869596369,
+    "part3.echo": 0.19131617769285886,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -2630,8 +2784,8 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.16640000000000005,
-    "part4.echo": 0.05005000000000001,
+    "part4.reverb": 0.17076800000000003,
+    "part4.echo": 0.11947000000000002,
     "part4.eq_low_cut": 83.00000000000003,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -2639,8 +2793,8 @@
     "part4.eq_low": 0,
     "part4.eq_high": 0,
     "part4.duck": 1,
-    "part5.reverb": 0.12761616628175523,
-    "part5.echo": 0.05019670900692841,
+    "part5.reverb": 0.14891854497690532,
+    "part5.echo": 0.1198201963048499,
     "part5.eq_low_cut": 28.672733872361448,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -2648,7 +2802,7 @@
     "part5.eq_low": 0,
     "part5.eq_high": 0,
     "part5.duck": 1,
-    "part6.reverb": 0.24960000000000004,
+    "part6.reverb": 0.25615200000000005,
     "part6.echo": 0,
     "part6.eq_low_cut": 50.0369847724735,
     "part6.eq_mid_freq": 257.4543515533778,
@@ -2814,7 +2968,7 @@
          "body.cutoff": 8230,
          "body.resonance": 4.8,
          "click": 0,
-         "reverb.send": 0.22,
+         "reverb.send": 0.304,
          "delay.send": 0
         }
        },
@@ -2853,8 +3007,8 @@
        "out": 2,
        "duck": 0,
        "reverb": {
-        "time": 5.3,
-        "amount": 0.93,
+        "time": 5.98,
+        "amount": 1.021,
         "predelay": 33
        },
        "echo": {
@@ -2892,7 +3046,84 @@
           "mid": -0.7
          }
         }
-       }
+       },
+       "moves": [
+        {
+         "what": "reverb",
+         "points": [
+          [
+           0,
+           1
+          ],
+          [
+           12,
+           1.202
+          ],
+          [
+           24,
+           1
+          ]
+         ],
+         "every": 24
+        },
+        {
+         "what": "reverb",
+         "part": "lead",
+         "points": [
+          [
+           1.25,
+           1
+          ],
+          [
+           1.625,
+           2.403
+          ],
+          [
+           2,
+           2.403
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           4.5625,
+           1
+          ],
+          [
+           4.625,
+           2.447
+          ],
+          [
+           5,
+           2.447
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           6.1875,
+           1
+          ],
+          [
+           6.25,
+           2.878
+          ],
+          [
+           7,
+           2.878
+          ]
+         ],
+         "every": 9
+        }
+       ]
       },
       "tracks": {
        "drums": {
@@ -2948,7 +3179,7 @@
          "aenv.release": 0.21,
          "glide": 0,
          "chorus.mix": 0.37,
-         "reverb.send": 0.19,
+         "reverb.send": 0.231,
          "delay.send": 0.32,
          "voicing": 4,
          "octave": 4
@@ -2970,8 +3201,8 @@
          "aenv.attack": 0.004,
          "aenv.release": 0.03,
          "drive": 0.07,
-         "delay.send": 0.23,
-         "reverb.send": 0.09
+         "delay.send": 0.374,
+         "reverb.send": 0.438
         }
        },
        "pluck": {
@@ -3002,7 +3233,7 @@
          "aenv.attack": 0.05,
          "aenv.release": 1.32,
          "glide": 0,
-         "reverb.send": 0.47,
+         "reverb.send": 0.553,
          "delay.send": 0.31
         }
        }
@@ -3088,7 +3319,7 @@
       "aenv.release": 0.21,
       "glide": 0,
       "chorus.mix": 0.37,
-      "reverb.send": 0.19,
+      "reverb.send": 0.231,
       "delay.send": 0.32,
       "voicing": 4,
       "octave": 4
@@ -3122,8 +3353,8 @@
       "aenv.attack": 0.004,
       "aenv.release": 0.03,
       "drive": 0.07,
-      "delay.send": 0.23,
-      "reverb.send": 0.09
+      "delay.send": 0.374,
+      "reverb.send": 0.438
      },
      "sampledTrim": 0,
      "sources": [
@@ -3147,7 +3378,7 @@
       "body.cutoff": 8229.999999999995,
       "body.resonance": 4.8,
       "click": 0,
-      "reverb.send": 0.22,
+      "reverb.send": 0.304,
       "delay.send": 0
      },
      "sampledTrim": 0,
@@ -3178,7 +3409,7 @@
       "aenv.attack": 0.2117647058823529,
       "aenv.release": 1.5723529411764705,
       "glide": 0.776470588235294,
-      "reverb.send": 0.4829411764705882,
+      "reverb.send": 0.5122352941176471,
       "delay.send": 0.10941176470588238
      },
      "sampledTrim": 0,
@@ -3216,13 +3447,13 @@
     "comp.makeup": 0,
     "mix.quality": 0,
     "duck.depth": 1.32,
-    "reverb.time": 3.575279215129623,
+    "reverb.time": 3.752149118879768,
     "reverb.predelay": 32,
     "echo.time": 2,
     "echo.feedback": 0.35,
     "eq.low": 0.72,
     "eq.high": -0.9,
-    "part0.reverb": 0.006958636363636365,
+    "part0.reverb": 0.007219227272727274,
     "part0.echo": 0,
     "part0.eq_low_cut": 20.000000000000007,
     "part0.eq_mid_freq": 1000,
@@ -3256,7 +3487,7 @@
     "part1.comp_makeup": 2.8,
     "part1.comp_mix": 0.9,
     "part1.drive": 0,
-    "part2.reverb": 0.04617,
+    "part2.reverb": 0.0582351,
     "part2.echo": 0.15968000000000002,
     "part2.eq_low_cut": 20,
     "part2.eq_mid_freq": 1880.000000000002,
@@ -3265,8 +3496,8 @@
     "part2.eq_low": -1.1,
     "part2.eq_high": 0,
     "part2.duck": 1,
-    "part3.reverb": 0.052488,
-    "part3.echo": 0.137724,
+    "part3.reverb": 0.26500751999999994,
+    "part3.echo": 0.2239512,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -3274,7 +3505,7 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.05346,
+    "part4.reverb": 0.0766384,
     "part4.echo": 0,
     "part4.eq_low_cut": 105.99999999999997,
     "part4.eq_mid_freq": 1000,
@@ -3283,7 +3514,7 @@
     "part4.eq_low": 0,
     "part4.eq_high": 0,
     "part4.duck": 1,
-    "part5.reverb": 0.11735470588235293,
+    "part5.reverb": 0.12913451764705883,
     "part5.echo": 0.0545964705882353,
     "part5.eq_low_cut": 61.32669769682923,
     "part5.eq_mid_freq": 380.00000000000006,
@@ -3292,7 +3523,7 @@
     "part5.eq_low": 0,
     "part5.eq_high": 0,
     "part5.duck": 1,
-    "part6.reverb": 0.09720000000000001,
+    "part6.reverb": 0.10084,
     "part6.echo": 0,
     "part6.eq_low_cut": 51.89764412833492,
     "part6.eq_mid_freq": 279.9999999999999,
@@ -3379,7 +3610,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -3400,7 +3631,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -3652,7 +3883,7 @@
       "glide": 0,
       "chorus.mix": 0.7327491408934709,
       "reverb.send": 0.49044673539518896,
-      "delay.send": 0.03127147766323025,
+      "delay.send": 0.13670103092783506,
       "voicing": 3.553264604810997,
       "octave": 3.553264604810997
      },
@@ -3685,7 +3916,7 @@
       "aenv.attack": 0.023397590361445782,
       "aenv.release": 0.36710843373493973,
       "drive": 0.11765060240963854,
-      "delay.send": 0.3703012048192771,
+      "delay.send": 0.492433734939759,
       "reverb.send": 0.4579518072289156
      },
      "sampledTrim": 0,
@@ -3817,7 +4048,7 @@
     "part1.comp_mix": 1,
     "part1.drive": 0,
     "part2.reverb": 0.15326460481099655,
-    "part2.echo": 0.011726804123711344,
+    "part2.echo": 0.05126288659793815,
     "part2.eq_low_cut": 20,
     "part2.eq_mid_freq": 1000,
     "part2.eq_mid": 0,
@@ -3826,7 +4057,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.14310993975903613,
-    "part3.echo": 0.1388629518072289,
+    "part3.echo": 0.18466265060240963,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -4496,7 +4727,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -4597,7 +4828,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -4618,7 +4849,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -4729,7 +4960,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -4758,7 +4989,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -4878,7 +5109,7 @@
     "part1.comp_mix": 0.78,
     "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
-    "part2.echo": 0,
+    "part2.echo": 0.13617,
     "part2.eq_low_cut": 119.99999999999997,
     "part2.eq_mid_freq": 1960.0000000000014,
     "part2.eq_mid": -3,
@@ -4887,7 +5118,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.09897500000000001,
-    "part3.echo": 0,
+    "part3.echo": 0.18156,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -4896,7 +5127,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.16317500000000001,
-    "part4.echo": 0,
+    "part4.echo": 0.20025,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -4944,7 +5175,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -5045,7 +5276,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -5066,7 +5297,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -5177,7 +5408,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -5206,7 +5437,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -5394,7 +5625,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -5495,7 +5726,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -5516,7 +5747,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -5627,7 +5858,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -5656,7 +5887,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -5776,7 +6007,7 @@
     "part1.comp_mix": 0.78,
     "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
-    "part2.echo": 0,
+    "part2.echo": 0.13617,
     "part2.eq_low_cut": 119.99999999999997,
     "part2.eq_mid_freq": 1960.0000000000014,
     "part2.eq_mid": -3,
@@ -5785,7 +6016,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.09897500000000001,
-    "part3.echo": 0,
+    "part3.echo": 0.18156,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -5794,7 +6025,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.16317500000000001,
-    "part4.echo": 0,
+    "part4.echo": 0.20025,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -6277,7 +6508,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -6298,7 +6529,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -6409,7 +6640,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -6438,7 +6669,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -6560,7 +6791,7 @@
     "part1.comp_mix": 1,
     "part1.drive": 0,
     "part2.reverb": 0.0825,
-    "part2.echo": 0.035,
+    "part2.echo": 0.153,
     "part2.eq_low_cut": 20,
     "part2.eq_mid_freq": 1000,
     "part2.eq_mid": 0,
@@ -6569,7 +6800,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.0925,
-    "part3.echo": 0.095,
+    "part3.echo": 0.204,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -6670,7 +6901,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -6691,7 +6922,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -6748,7 +6979,7 @@
         "predelay": 27
        },
        "echo": {
-        "amount": 0
+        "amount": 0.98
        },
        "tone": {
         "low": 1.4,
@@ -6850,7 +7081,7 @@
          "glide": 0,
          "chorus.mix": 0.53,
          "reverb.send": 0.61,
-         "delay.send": 0.06,
+         "delay.send": 0.213,
          "voicing": 3,
          "octave": 3
         }
@@ -6871,7 +7102,7 @@
          "aenv.attack": 0.129,
          "aenv.release": 0.46,
          "drive": 0.06,
-         "delay.send": 0.2,
+         "delay.send": 0.369,
          "reverb.send": 0.51
         }
        },
@@ -6990,7 +7221,7 @@
       "glide": 0,
       "chorus.mix": 0.7241176470588235,
       "reverb.send": 0.44529411764705884,
-      "delay.send": 0.06588235294117648,
+      "delay.send": 0.2677058823529412,
       "voicing": 3,
       "octave": 3
      },
@@ -7023,7 +7254,7 @@
       "aenv.attack": 0.06260017308524449,
       "aenv.release": 0.3030549545651233,
       "drive": 0.15054521852012115,
-      "delay.send": 0.19396365209865857,
+      "delay.send": 0.39254175681523146,
       "reverb.send": 0.42549112938122025
      },
      "sampledTrim": 0,
@@ -7157,7 +7388,7 @@
     "part1.comp_mix": 0.409433962264151,
     "part1.drive": 0.07427667274832161,
     "part2.reverb": 0.10865176470588235,
-    "part2.echo": 0.01976470588235294,
+    "part2.echo": 0.13278211764705883,
     "part2.eq_low_cut": 39.27598540533596,
     "part2.eq_mid_freq": 310.00000000000006,
     "part2.eq_mid": -0.7000000000000002,
@@ -7166,7 +7397,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.10381983556901773,
-    "part3.echo": 0.058189095629597565,
+    "part3.echo": 0.1947007113803548,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -7175,7 +7406,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.16348000000000001,
-    "part4.echo": 0.1278,
+    "part4.echo": 0.211296,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -7184,7 +7415,7 @@
     "part4.eq_high": 0,
     "part4.duck": 1,
     "part5.reverb": 0.13176000000000002,
-    "part5.echo": 0.024,
+    "part5.echo": 0.03968,
     "part5.eq_low_cut": 114.00000000000003,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -7223,7 +7454,7 @@
         "predelay": 27
        },
        "echo": {
-        "amount": 0
+        "amount": 0.98
        },
        "tone": {
         "low": 1.4,
@@ -7325,7 +7556,7 @@
          "glide": 0,
          "chorus.mix": 0.53,
          "reverb.send": 0.61,
-         "delay.send": 0.06,
+         "delay.send": 0.213,
          "voicing": 3,
          "octave": 3
         }
@@ -7346,7 +7577,7 @@
          "aenv.attack": 0.129,
          "aenv.release": 0.46,
          "drive": 0.06,
-         "delay.send": 0.2,
+         "delay.send": 0.369,
          "reverb.send": 0.51
         }
        },
@@ -7457,7 +7688,7 @@
       "glide": 0,
       "chorus.mix": 0.53,
       "reverb.send": 0.61,
-      "delay.send": 0.06,
+      "delay.send": 0.213,
       "voicing": 3,
       "octave": 3
      },
@@ -7486,7 +7717,7 @@
       "aenv.attack": 0.129,
       "aenv.release": 0.46,
       "drive": 0.06,
-      "delay.send": 0.2,
+      "delay.send": 0.369,
       "reverb.send": 0.51
      },
      "sampledTrim": -0.6,
@@ -7609,7 +7840,7 @@
     "part1.comp_mix": 0.93,
     "part1.drive": 0.19784492624356415,
     "part2.reverb": 0.14334999999999998,
-    "part2.echo": 0,
+    "part2.echo": 0.10436999999999999,
     "part2.eq_low_cut": 103,
     "part2.eq_mid_freq": 310.00000000000006,
     "part2.eq_mid": -1.7,
@@ -7618,7 +7849,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.11985,
-    "part3.echo": 0,
+    "part3.echo": 0.18081,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -7627,7 +7858,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.17859999999999998,
-    "part4.echo": 0,
+    "part4.echo": 0.1911,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -7636,7 +7867,7 @@
     "part4.eq_high": 0,
     "part4.duck": 1,
     "part5.reverb": 0.1269,
-    "part5.echo": 0,
+    "part5.echo": 0.0392,
     "part5.eq_low_cut": 114.00000000000003,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -7675,7 +7906,7 @@
         "predelay": 27
        },
        "echo": {
-        "amount": 0
+        "amount": 0.98
        },
        "tone": {
         "low": 1.4,
@@ -7777,7 +8008,7 @@
          "glide": 0,
          "chorus.mix": 0.53,
          "reverb.send": 0.61,
-         "delay.send": 0.06,
+         "delay.send": 0.213,
          "voicing": 3,
          "octave": 3
         }
@@ -7798,7 +8029,7 @@
          "aenv.attack": 0.129,
          "aenv.release": 0.46,
          "drive": 0.06,
-         "delay.send": 0.2,
+         "delay.send": 0.369,
          "reverb.send": 0.51
         }
        },
@@ -7990,7 +8221,7 @@
          "body.cutoff": 8230,
          "body.resonance": 4.8,
          "click": 0,
-         "reverb.send": 0.22,
+         "reverb.send": 0.304,
          "delay.send": 0
         }
        },
@@ -8096,7 +8327,7 @@
       "glide": 0,
       "chorus.mix": 0.53,
       "reverb.send": 0.61,
-      "delay.send": 0.06,
+      "delay.send": 0.213,
       "voicing": 3,
       "octave": 3
      },
@@ -8129,7 +8360,7 @@
       "aenv.attack": 0.129,
       "aenv.release": 0.46,
       "drive": 0.06,
-      "delay.send": 0.2,
+      "delay.send": 0.369,
       "reverb.send": 0.51
      },
      "sampledTrim": -0.6,
@@ -8154,7 +8385,7 @@
       "body.cutoff": 8229.999999999995,
       "body.resonance": 4.8,
       "click": 0,
-      "reverb.send": 0.22,
+      "reverb.send": 0.304,
       "delay.send": 0
      },
      "sampledTrim": 0,
@@ -8261,7 +8492,7 @@
     "part1.comp_mix": 0.919626168224299,
     "part1.drive": 0.18193980429294052,
     "part2.reverb": 0.146095,
-    "part2.echo": 0.00963,
+    "part2.echo": 0.10724549999999998,
     "part2.eq_low_cut": 103,
     "part2.eq_mid_freq": 310.00000000000006,
     "part2.eq_mid": -1.7,
@@ -8270,7 +8501,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.122145,
-    "part3.echo": 0.032100000000000004,
+    "part3.echo": 0.18579149999999997,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -8278,7 +8509,7 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.05269,
+    "part4.reverb": 0.072808,
     "part4.echo": 0,
     "part4.eq_low_cut": 105.99999999999997,
     "part4.eq_mid_freq": 1000,
@@ -8288,7 +8519,7 @@
     "part4.eq_high": 0,
     "part4.duck": 1,
     "part5.reverb": 0.12483544619422572,
-    "part5.echo": 0.008020787401574803,
+    "part5.echo": 0.025161784776902885,
     "part5.eq_low_cut": 113.62363868288153,
     "part5.eq_mid_freq": 380.00000000000006,
     "part5.eq_mid": -0.562992125984252,
@@ -8327,7 +8558,7 @@
         "predelay": 27
        },
        "echo": {
-        "amount": 0
+        "amount": 0.98
        },
        "tone": {
         "low": 1.4,
@@ -8429,7 +8660,7 @@
          "glide": 0,
          "chorus.mix": 0.53,
          "reverb.send": 0.61,
-         "delay.send": 0.06,
+         "delay.send": 0.213,
          "voicing": 3,
          "octave": 3
         }
@@ -8450,7 +8681,7 @@
          "aenv.attack": 0.129,
          "aenv.release": 0.46,
          "drive": 0.06,
-         "delay.send": 0.2,
+         "delay.send": 0.369,
          "reverb.send": 0.51
         }
        },
@@ -8502,8 +8733,8 @@
        "out": 2,
        "duck": 0,
        "reverb": {
-        "time": 5.3,
-        "amount": 0.93,
+        "time": 5.98,
+        "amount": 1.021,
         "predelay": 33
        },
        "echo": {
@@ -8541,7 +8772,84 @@
           "mid": -0.7
          }
         }
-       }
+       },
+       "moves": [
+        {
+         "what": "reverb",
+         "points": [
+          [
+           0,
+           1
+          ],
+          [
+           12,
+           1.202
+          ],
+          [
+           24,
+           1
+          ]
+         ],
+         "every": 24
+        },
+        {
+         "what": "reverb",
+         "part": "lead",
+         "points": [
+          [
+           1.25,
+           1
+          ],
+          [
+           1.625,
+           2.403
+          ],
+          [
+           2,
+           2.403
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           4.5625,
+           1
+          ],
+          [
+           4.625,
+           2.447
+          ],
+          [
+           5,
+           2.447
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           6.1875,
+           1
+          ],
+          [
+           6.25,
+           2.878
+          ],
+          [
+           7,
+           2.878
+          ]
+         ],
+         "every": 9
+        }
+       ]
       },
       "tracks": {
        "drums": {
@@ -8597,7 +8905,7 @@
          "aenv.release": 0.21,
          "glide": 0,
          "chorus.mix": 0.37,
-         "reverb.send": 0.19,
+         "reverb.send": 0.231,
          "delay.send": 0.32,
          "voicing": 4,
          "octave": 4
@@ -8619,8 +8927,8 @@
          "aenv.attack": 0.004,
          "aenv.release": 0.03,
          "drive": 0.07,
-         "delay.send": 0.23,
-         "reverb.send": 0.09
+         "delay.send": 0.374,
+         "reverb.send": 0.438
         }
        },
        "pluck": {
@@ -8651,7 +8959,7 @@
          "aenv.attack": 0.05,
          "aenv.release": 1.32,
          "glide": 0,
-         "reverb.send": 0.47,
+         "reverb.send": 0.553,
          "delay.send": 0.31
         }
        }
@@ -8737,8 +9045,8 @@
       "aenv.release": 0.25339791356184804,
       "glide": 0,
       "chorus.mix": 0.37309985096870346,
-      "reverb.send": 0.19813710879284652,
-      "delay.send": 0.31496274217585696,
+      "reverb.send": 0.23834277198211626,
+      "delay.send": 0.3179269746646796,
       "voicing": 3.9806259314456036,
       "octave": 3.9806259314456036
      },
@@ -8771,8 +9079,8 @@
       "aenv.attack": 0.007306572715721382,
       "aenv.release": 0.041374610142081554,
       "drive": 0.0697354741827423,
-      "delay.send": 0.22920642254822687,
-      "reverb.send": 0.10111008432482384
+      "delay.send": 0.37386773709137117,
+      "reverb.send": 0.4399045858842555
      },
      "sampledTrim": 0,
      "sources": [
@@ -8827,7 +9135,7 @@
       "aenv.attack": 0.06765552699228791,
       "aenv.release": 1.3191259640102828,
       "glide": 0,
-      "reverb.send": 0.47122365038560404,
+      "reverb.send": 0.5527727506426735,
       "delay.send": 0.30597943444730075
      },
      "sampledTrim": 0,
@@ -8864,13 +9172,13 @@
     "comp.makeup": 0,
     "mix.quality": 0,
     "duck.depth": 0,
-    "reverb.time": 5.117597302075391,
+    "reverb.time": 5.760271012743729,
     "reverb.predelay": 33,
     "echo.time": 4,
     "echo.feedback": 0.349,
     "eq.low": 0.027999999999999997,
     "eq.high": -0.622,
-    "part0.reverb": 0.0345099505407354,
+    "part0.reverb": 0.037818483532804606,
     "part0.echo": 0,
     "part0.eq_low_cut": 20,
     "part0.eq_mid_freq": 1000,
@@ -8904,8 +9212,8 @@
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.93,
     "part1.drive": 1,
-    "part2.reverb": 0.04607678464977646,
-    "part2.echo": 0.13735525186289121,
+    "part2.reverb": 0.0607404637257824,
+    "part2.echo": 0.14176363800298064,
     "part2.eq_low_cut": 20.645271461372182,
     "part2.eq_mid_freq": 1807.2326442186868,
     "part2.eq_mid": -1.5038748137108793,
@@ -8913,8 +9221,8 @@
     "part2.eq_low": -1.078688524590164,
     "part2.eq_high": 0,
     "part2.duck": 1,
-    "part3.reverb": 0.023513150109737785,
-    "part3.echo": 0.09995692087328174,
+    "part3.reverb": 0.11210748418967306,
+    "part3.echo": 0.1667076239690424,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -8922,8 +9230,8 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.039998599999999995,
-    "part4.echo": 0.01622292,
+    "part4.reverb": 0.043833339999999985,
+    "part4.echo": 0.016587479999999998,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -8931,8 +9239,8 @@
     "part4.eq_low": 0,
     "part4.eq_high": 0,
     "part4.duck": 1,
-    "part5.reverb": 0.10958305989717222,
-    "part5.echo": 0.13343763136246786,
+    "part5.reverb": 0.1408713716375321,
+    "part5.echo": 0.13643622982005138,
     "part5.eq_low_cut": 20.617843188206027,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -8940,7 +9248,7 @@
     "part5.eq_low": 0,
     "part5.eq_high": 0,
     "part5.duck": 1,
-    "part6.reverb": 0.09302,
+    "part6.reverb": 0.10193799999999997,
     "part6.echo": 0,
     "part6.eq_low_cut": 20,
     "part6.eq_mid_freq": 279.9999999999999,
@@ -8971,7 +9279,7 @@
         "predelay": 27
        },
        "echo": {
-        "amount": 0
+        "amount": 0.98
        },
        "tone": 3,
        "parts": {
@@ -9070,7 +9378,7 @@
          "glide": 0,
          "chorus.mix": 0.53,
          "reverb.send": 0.61,
-         "delay.send": 0.06,
+         "delay.send": 0.213,
          "voicing": 3,
          "octave": 3
         }
@@ -9091,7 +9399,7 @@
          "aenv.attack": 0.129,
          "aenv.release": 0.46,
          "drive": 0.06,
-         "delay.send": 0.2,
+         "delay.send": 0.369,
          "reverb.send": 0.51
         }
        },
@@ -9202,7 +9510,7 @@
       "glide": 0,
       "chorus.mix": 0.53,
       "reverb.send": 0.61,
-      "delay.send": 0.06,
+      "delay.send": 0.213,
       "voicing": 3,
       "octave": 3
      },
@@ -9231,7 +9539,7 @@
       "aenv.attack": 0.129,
       "aenv.release": 0.46,
       "drive": 0.06,
-      "delay.send": 0.2,
+      "delay.send": 0.369,
       "reverb.send": 0.51
      },
      "sampledTrim": -0.6,
@@ -9351,7 +9659,7 @@
     "part1.comp_mix": 1,
     "part1.drive": 0.30049826487328396,
     "part2.reverb": 0.14334999999999998,
-    "part2.echo": 0,
+    "part2.echo": 0.10436999999999999,
     "part2.eq_low_cut": 103,
     "part2.eq_mid_freq": 310.00000000000006,
     "part2.eq_mid": -1.7,
@@ -9360,7 +9668,7 @@
     "part2.eq_high": 0,
     "part2.duck": 1,
     "part3.reverb": 0.11985,
-    "part3.echo": 0,
+    "part3.echo": 0.18081,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -9369,7 +9677,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.17859999999999998,
-    "part4.echo": 0,
+    "part4.echo": 0.1911,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -9378,7 +9686,7 @@
     "part4.eq_high": 0,
     "part4.duck": 1,
     "part5.reverb": 0.1269,
-    "part5.echo": 0,
+    "part5.echo": 0.0392,
     "part5.eq_low_cut": 114.00000000000003,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -9417,7 +9725,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -9642,7 +9950,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -9663,7 +9971,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -9799,7 +10107,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -9828,7 +10136,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -9948,7 +10256,7 @@
     "part1.comp_mix": 0.78,
     "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.22068750000000004,
-    "part2.echo": 0,
+    "part2.echo": 0.13617,
     "part2.eq_low_cut": 119.99999999999997,
     "part2.eq_mid_freq": 1960.0000000000014,
     "part2.eq_mid": -3,
@@ -9957,7 +10265,7 @@
     "part2.eq_high": -3.125,
     "part2.duck": 1,
     "part3.reverb": 0.24743750000000003,
-    "part3.echo": 0,
+    "part3.echo": 1,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -9966,7 +10274,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.4079375,
-    "part4.echo": 0,
+    "part4.echo": 0.20025,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -10014,7 +10322,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -10239,7 +10547,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -10260,7 +10568,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -10337,8 +10645,8 @@
        "out": 2,
        "duck": 0,
        "reverb": {
-        "time": 5.3,
-        "amount": 0.93,
+        "time": 5.98,
+        "amount": 1.021,
         "predelay": 33
        },
        "echo": {
@@ -10376,7 +10684,84 @@
           "mid": -0.7
          }
         }
-       }
+       },
+       "moves": [
+        {
+         "what": "reverb",
+         "points": [
+          [
+           0,
+           1
+          ],
+          [
+           12,
+           1.202
+          ],
+          [
+           24,
+           1
+          ]
+         ],
+         "every": 24
+        },
+        {
+         "what": "reverb",
+         "part": "lead",
+         "points": [
+          [
+           1.25,
+           1
+          ],
+          [
+           1.625,
+           2.403
+          ],
+          [
+           2,
+           2.403
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           4.5625,
+           1
+          ],
+          [
+           4.625,
+           2.447
+          ],
+          [
+           5,
+           2.447
+          ]
+         ],
+         "every": 9
+        },
+        {
+         "what": "echo",
+         "part": "lead",
+         "points": [
+          [
+           6.1875,
+           1
+          ],
+          [
+           6.25,
+           2.878
+          ],
+          [
+           7,
+           2.878
+          ]
+         ],
+         "every": 9
+        }
+       ]
       },
       "tracks": {
        "drums": {
@@ -10432,7 +10817,7 @@
          "aenv.release": 0.21,
          "glide": 0,
          "chorus.mix": 0.37,
-         "reverb.send": 0.19,
+         "reverb.send": 0.231,
          "delay.send": 0.32,
          "voicing": 4,
          "octave": 4
@@ -10454,8 +10839,8 @@
          "aenv.attack": 0.004,
          "aenv.release": 0.03,
          "drive": 0.07,
-         "delay.send": 0.23,
-         "reverb.send": 0.09
+         "delay.send": 0.374,
+         "reverb.send": 0.438
         }
        },
        "pluck": {
@@ -10486,7 +10871,7 @@
          "aenv.attack": 0.05,
          "aenv.release": 1.32,
          "glide": 0,
-         "reverb.send": 0.47,
+         "reverb.send": 0.553,
          "delay.send": 0.31
         }
        }
@@ -10494,7 +10879,11 @@
      },
      "bar": 21.25,
      "pos": {
-      "moves": null
+      "moves": {
+       "all": {
+        "reverb": 1.0462916666666666
+       }
+      }
      }
     }
    ],
@@ -10576,8 +10965,8 @@
       "aenv.release": 0.4073214285714286,
       "glide": 0,
       "chorus.mix": 0.654375,
-      "reverb.send": 0.27125,
-      "delay.send": 0.1749107142857143,
+      "reverb.send": 0.2884553571428572,
+      "delay.send": 0.311875,
       "voicing": 3.4196428571428577,
       "octave": 3.4196428571428577
      },
@@ -10610,8 +10999,8 @@
       "aenv.attack": 0.014045607297167547,
       "aenv.release": 0.14385021603456552,
       "drive": 0.16375900144023042,
-      "delay.send": 0.20321171387421988,
-      "reverb.send": 0.27751800288046086
+      "delay.send": 0.3967700432069131,
+      "reverb.send": 0.39245991358617377
      },
      "sampledTrim": 0,
      "sources": [
@@ -10666,7 +11055,7 @@
       "aenv.attack": 0.05,
       "aenv.release": 1.32,
       "glide": 0,
-      "reverb.send": 0.47,
+      "reverb.send": 0.553,
       "delay.send": 0.31
      },
      "sampledTrim": 0,
@@ -10703,13 +11092,13 @@
     "comp.makeup": 0,
     "mix.quality": 0,
     "duck.depth": 2.04,
-    "reverb.time": 1.652717033867628,
+    "reverb.time": 1.734477334285394,
     "reverb.predelay": 20,
     "echo.time": 2,
     "echo.feedback": 0.31999999999999995,
     "eq.low": -3.375,
     "eq.high": -0.72,
-    "part0.reverb": 0.21319401197604795,
+    "part0.reverb": 0.2196849588423154,
     "part0.echo": 0,
     "part0.eq_low_cut": 20,
     "part0.eq_mid_freq": 1000,
@@ -10743,8 +11132,8 @@
     "part1.comp_makeup": 6.1,
     "part1.comp_mix": 0.7800000000000001,
     "part1.drive": 0.3703263488804395,
-    "part2.reverb": 0.12318140625000001,
-    "part2.echo": 0.03113410714285715,
+    "part2.reverb": 0.13498308220301342,
+    "part2.echo": 0.13878437500000002,
     "part2.eq_low_cut": 56.576442017977485,
     "part2.eq_mid_freq": 1938.430920585053,
     "part2.eq_mid": -2.3705357142857144,
@@ -10752,8 +11141,8 @@
     "part2.eq_low": -0.9839285714285715,
     "part2.eq_high": -1.9949776785714288,
     "part2.duck": 1,
-    "part3.reverb": 0.3024668713394143,
-    "part3.echo": 0.20328730121743152,
+    "part3.reverb": 0.440765178792674,
+    "part3.echo": 0.9922940679662469,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -10761,8 +11150,8 @@
     "part3.eq_low": 0,
     "part3.eq_high": 0,
     "part3.duck": 1,
-    "part4.reverb": 0.19527375000000002,
-    "part4.echo": 0.05019600000000001,
+    "part4.reverb": 0.20121909304166666,
+    "part4.echo": 0.12549000000000002,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -10770,8 +11159,8 @@
     "part4.eq_low": 0,
     "part4.eq_high": 0,
     "part4.duck": 1,
-    "part5.reverb": 0.21343875,
-    "part5.echo": 0.05518000000000001,
+    "part5.reverb": 0.2587771126791667,
+    "part5.echo": 0.13795000000000002,
     "part5.eq_low_cut": 20,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,
@@ -10779,7 +11168,7 @@
     "part5.eq_low": 0,
     "part5.eq_high": 0,
     "part5.duck": 1,
-    "part6.reverb": 0.18165000000000003,
+    "part6.reverb": 0.1871805516666667,
     "part6.echo": 0,
     "part6.eq_low_cut": 42.77273366379964,
     "part6.eq_mid_freq": 259.1792857004158,
@@ -10810,7 +11199,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -11035,7 +11424,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -11056,7 +11445,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -11192,7 +11581,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -11221,7 +11610,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -11407,7 +11796,7 @@
         "predelay": 20
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -11632,7 +12021,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -11653,7 +12042,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -11776,7 +12165,7 @@
       "glide": 0,
       "chorus.mix": 0.86,
       "reverb.send": 0.33,
-      "delay.send": 0.07,
+      "delay.send": 0.306,
       "voicing": 3,
       "octave": 3
      },
@@ -11805,7 +12194,7 @@
       "aenv.attack": 0.019,
       "aenv.release": 0.2,
       "drive": 0.21,
-      "delay.send": 0.19,
+      "delay.send": 0.408,
       "reverb.send": 0.37
      },
      "sampledTrim": 0,
@@ -11925,7 +12314,7 @@
     "part1.comp_mix": 0.78,
     "part1.drive": 0.22219580932826363,
     "part2.reverb": 0.088275,
-    "part2.echo": 0,
+    "part2.echo": 0.13617,
     "part2.eq_low_cut": 119.99999999999997,
     "part2.eq_mid_freq": 1960.0000000000014,
     "part2.eq_mid": -3,
@@ -11934,7 +12323,7 @@
     "part2.eq_high": -8.75,
     "part2.duck": 1,
     "part3.reverb": 0.09897500000000001,
-    "part3.echo": 0,
+    "part3.echo": 0.18156,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -11943,7 +12332,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.16317500000000001,
-    "part4.echo": 0,
+    "part4.echo": 0.20025,
     "part4.eq_low_cut": 20,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -13127,7 +13516,7 @@
         "predelay": 900
        },
        "echo": {
-        "amount": 0
+        "amount": 0.89
        },
        "tone": {
         "low": 0,
@@ -13357,7 +13746,7 @@
          "glide": 0,
          "chorus.mix": 0.86,
          "reverb.send": 0.33,
-         "delay.send": 0.07,
+         "delay.send": 0.306,
          "voicing": 3,
          "octave": 3
         }
@@ -13378,7 +13767,7 @@
          "aenv.attack": 0.019,
          "aenv.release": 0.2,
          "drive": 0.21,
-         "delay.send": 0.19,
+         "delay.send": 0.408,
          "reverb.send": 0.37
         }
        },
@@ -13522,7 +13911,7 @@
       "glide": 0,
       "chorus.mix": 0.7214994899693981,
       "reverb.send": 0.5046310778646719,
-      "delay.send": 0.027847670860251618,
+      "delay.send": 0.12173410404624277,
       "voicing": 3.602176130567834,
       "octave": 3.602176130567834
      },
@@ -13555,7 +13944,7 @@
       "aenv.attack": 0.023896341463414635,
       "aenv.release": 0.38606097560975605,
       "drive": 0.10717682926829268,
-      "delay.send": 0.39075,
+      "delay.send": 0.5020097560975609,
       "reverb.send": 0.46792682926829265
      },
      "sampledTrim": 0,
@@ -13687,7 +14076,7 @@
     "part1.comp_mix": 0.3000144057623049,
     "part1.drive": 0.36939378672141815,
     "part2.reverb": 0.2344326751105066,
-    "part2.echo": 0.00903656919415165,
+    "part2.echo": 0.0638799710982659,
     "part2.eq_low_cut": 103.76803801840576,
     "part2.eq_mid_freq": 847.0389134429313,
     "part2.eq_mid": -2.6386943216592993,
@@ -13696,7 +14085,7 @@
     "part2.eq_high": -1.2431995919755185,
     "part2.duck": 1,
     "part3.reverb": 0.2173812576219512,
-    "part3.echo": 0.5150797403963414,
+    "part3.echo": 1,
     "part3.eq_low_cut": 20,
     "part3.eq_mid_freq": 1000,
     "part3.eq_mid": 0,
@@ -13705,7 +14094,7 @@
     "part3.eq_high": 0,
     "part3.duck": 1,
     "part4.reverb": 0.29732,
-    "part4.echo": 0.08437,
+    "part4.echo": 0.13643500000000003,
     "part4.eq_low_cut": 83.00000000000003,
     "part4.eq_mid_freq": 1000,
     "part4.eq_mid": 0,
@@ -13714,7 +14103,7 @@
     "part4.eq_high": 0,
     "part4.duck": 1,
     "part5.reverb": 0.26944625,
-    "part5.echo": 0.016225,
+    "part5.echo": 0.026237500000000004,
     "part5.eq_low_cut": 133.99999999999997,
     "part5.eq_mid_freq": 1000,
     "part5.eq_mid": 0,

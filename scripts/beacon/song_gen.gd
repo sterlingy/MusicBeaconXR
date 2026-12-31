@@ -69,6 +69,7 @@ const Compose := preload("res://scripts/beacon/song_compose.gd")
 const Express := preload("res://scripts/beacon/song_express.gd")
 const Changes := preload("res://scripts/beacon/song_changes.gd")
 const LongSlide := preload("res://scripts/beacon/song_long_slide.gd")
+const Space := preload("res://scripts/beacon/song_space.gd")
 const Clarity := preload("res://scripts/beacon/song_clarity.gd")
 const M32 := 0xFFFFFFFF
 
@@ -267,6 +268,9 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	l._a = hash_string(seed + "|solo")
 	LongSlide.long_slides(l, song)
 	# Reverb and echo (song_space.gd), room between the parts (song_clarity.gd), and its thin places (song_sparse.gd).
+	var sp := SongGen.new()
+	sp._a = hash_string(seed + "|space")
+	Space.give_space(sp, song, chosen.set)
 	var cl := SongGen.new()
 	cl._a = hash_string(seed + "|clear")
 	Clarity.clear_mix(cl, song)

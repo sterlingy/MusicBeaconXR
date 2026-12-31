@@ -39,10 +39,10 @@ export const STYLES = {
  * are compressed (STYLES, "" = not at all).
  */
 export const MIX_RULES = {
-  song: { heavy: 1 / 8, pump: 0, duck: [0, 0], room: [1.4, 2.6], dry: 1 / 3, drums: "glue", bass: "warm" },
-  groove: { heavy: 1 / 3, pump: 2 / 3, duck: [2, 4], room: [0.7, 1.3], dry: 1 / 3, drums: "dense", bass: "firm" },
+  song: { heavy: 1 / 8, pump: 0, duck: [0, 0], room: [1.4, 2.6], dry: 1 / 8, drums: "glue", bass: "warm" },
+  groove: { heavy: 1 / 3, pump: 2 / 3, duck: [2, 4], room: [0.7, 1.3], dry: 1 / 8, drums: "dense", bass: "firm" },
   journey: { heavy: 1 / 5, pump: 1 / 2, duck: [2, 3], room: [1.8, 3], dry: 0, drums: "dense", bass: "even" },
-  ambient: { heavy: 0, pump: 0, duck: [0, 0], room: [3.5, 6], dry: 0, drums: "", bass: "warm" },
+  ambient: { heavy: 0, pump: 0, duck: [0, 0], room: [4.5, 6.5], dry: 0, drums: "", bass: "warm" },
 };
 /** A bass-heavy song's bass comes up this much (dB); the whole song then comes down to match the others. */
 export const HEAVY_DB = 3;
