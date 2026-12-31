@@ -99,7 +99,8 @@ function job(k, opt) {
     // Bars more than 30 dB under the part's loudest are a tail ringing out, not the part.
     const heard = before.map((w, i) => ({ was: w.high, is: after[i].high, level: w.level })).filter((w) => w.level > loudest - 30 && w.level > -60);
     if (heard.length) tone[role] = { was: Math.max(...heard.map((w) => w.was)), is: Math.max(...heard.map((w) => w.is)), added: Math.max(...heard.map((w) => w.is - w.was)),
-      shrill: heard.some((w) => w.is > SHRILL[role] && w.is > w.was + 0.5), before: heard.some((w) => w.was > SHRILL[role]) };
+      // A bass is under its limit whatever made it bright; hats alone in a bar are over the drums', so there only added treble counts.
+      shrill: heard.some((w) => w.is > SHRILL[role] && (role === "bass" || w.is > w.was + 0.5)), before: heard.some((w) => w.was > SHRILL[role]) };
   }
   const tuned = Object.entries(parts).filter(([r, v]) => !["drums", "bass", song.fx?.front].includes(r) && v > -70);
   const mono = { all: inMono(mix), parts: Object.fromEntries(Object.entries(stems.parts).filter(([r]) => parts[r] > -60).map(([r, p]) => [r, inMono(p)])) };

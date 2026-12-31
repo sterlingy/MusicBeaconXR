@@ -37,6 +37,8 @@ const DIPS := 0.94
 const DIP_OWNER := 0.75
 const LIGHTER := 0.7
 const LIGHTER_BY := [1.5, 3.5]
+const BRIGHT := ["Acid Tide", "Deep Current", "Hollow Reed", "Pool Rubber"]
+const BRIGHT_MOST := -0.3
 const LIGHT := 0.6
 const PER_SEMITONE := 0.3
 const BESIDE := [2, -2, 1, -1]
@@ -302,6 +304,8 @@ static func share_lows(g: SongGen, song: Dictionary) -> void:
 		for p in ["drums", "bass"]:
 			if fx.parts.has(p):
 				fx.parts[p].eq = eq[p]
+		if BRIGHT.has(_preset(bass)) and bass.kit.get("tune") is Dictionary:
+			bass.kit.tune.bright = minf(float(bass.kit.tune.bright), BRIGHT_MOST)
 
 		# 3. The bass's lows make way under each kick, and are back before the next.
 		if rolls[5] < DIPS:

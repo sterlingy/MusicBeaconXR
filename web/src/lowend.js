@@ -39,6 +39,8 @@ const NEAR = 9, FAR = 10, TAKE = 0.6, LEAST = 0.6, MOST = 2.5, MUD_AT = { drums:
 const DIP = [2, 3], DIPS = 0.94, DIP_OWNER = 0.75;
 /** A kick with no bass under it has the lows to itself and sounds bigger than it is: in LIGHTER of the songs its lows come down by LIGHTER_BY dB in such sections, in half as many in the choruses too. Where most of the song is like that they always do, by more or less. */
 const LIGHTER = 0.7, LIGHTER_BY = [1.5, 3.5];
+/** The basses with the most treble, and the brightest tune they may have beside a kick: taking lows out of them leaves more of it, and they were close to the never-shrill limit (web/tools/song_mixes.mjs --check). */
+const BRIGHT = ["Acid Tide", "Deep Current", "Hollow Reed", "Pool Rubber"], BRIGHT_MOST = -0.3;
 /** Ambient pieces are touched this much. */
 const LIGHT = 0.6;
 /** A kick tuned up is louder to the ear: dB taken off the drums per semitone up, so the balance stays. */
@@ -178,6 +180,7 @@ export function shareLows(r, song) {
       delete eq[p].q;
     }
     for (const p of ["drums", "bass"]) if (fx.parts[p]) fx.parts[p].eq = eq[p];
+    if (BRIGHT.includes(bass.kit?.preset) && bass.kit.tune) bass.kit.tune.bright = Math.min(bass.kit.tune.bright, BRIGHT_MOST);
 
     // 3. The bass's lows make way under each kick, and are back before the next.
     if (rolls[5] < DIPS) fx.dip = { amount: r1(light * between(DIP, rolls[6]) * (owner === "bass" ? DIP_OWNER : 1)), freq: Math.round(clamp(tone * 1.6, 100, 150)), release: Math.round(clamp(250 * kickGap(song), 60, 130)) };

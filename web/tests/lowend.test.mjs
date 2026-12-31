@@ -88,6 +88,11 @@ test("a kick with no bass under it has lighter lows, often", () => {
   assert.ok(light > bare * 0.5 && light < bare, `${light} of ${bare}`);
 });
 
+test("the brightest basses play darker beside a kick", () => {
+  const list = both.filter((s) => ["Acid Tide", "Deep Current", "Hollow Reed", "Pool Rubber"].includes(s.tracks.bass.kit.preset));
+  assert.ok(list.length && list.every((s) => s.tracks.bass.kit.tune.bright <= -0.3));
+});
+
 test("a kick another song tuned goes back to the preset's own", () => {
   const base = { "kick.tune": -7.5, "kick.decay": 5, "master.drive": 2, "chat.tone": 5, "ohat.tone": 5 }, get = (id) => base[id];
   const own = kitParams("Pulsar", get, { bright: 0.2 }), tuned = kitParams("Pulsar", get, { kick: 48, ring: 0.5 });
