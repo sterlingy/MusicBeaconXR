@@ -56,13 +56,14 @@ export function changedParams(done, target) {
 }
 
 export class KitPart {
-  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1 } = {}) {
+  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1, bends = false } = {}) {
     this.role = role;
     this.synth = synth;
     this.channel = channel;
     this.instrument = instrument;
     this.presetFor = presetFor; // (instrument, name) => preset JSON
     this.prepare = prepare; // re-applies the device's voice settings after a preset load
+    this.bends = bends; // whether this SynthKit can bend one note
     this.gain = gain; // the channel's input gain before the preset's trim
     this.kitName = ""; // the SynthKit preset loaded ("" = the base preset, played through parammap)
     this.kitBase = {}; // the loaded preset's values kitParams moves
@@ -172,6 +173,8 @@ export class KitPart {
     s.noteOn(n, vel, t);
     s.noteOff(n, t + dur);
   }
+  /** Bends one sounding note, in semitones (src/bends.js). A SynthKit without it plays the notes plain. */
+  bend(n, semis, t) { if (this.bends) this.target.noteBend(n, semis, t); }
   /** The pad holds a chord, tied across bars while it stays the same so it swells instead of retriggering. */
   hold(notes, t) {
     if (notes.length === this.held.length && notes.every((n, i) => n === this.held[i])) return false;
@@ -244,7 +247,7 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     sampleIn.connect(ch.level);
     const sampler = library && role !== "texture" ? new PartSampler(kit, library, sampleIn, { phone }) : null;
     if (sampler) samplers.push(sampler);
-    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain });
+    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain, bends: !!kit.capabilities?.note_bend });
     synths.push(synth);
   }));
   // The whole mix through SynthKit's mix effects (src/mixfx.js), instead of the browser's compressor.

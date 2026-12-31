@@ -6,6 +6,7 @@ import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } 
 import { sectionName } from "./form.js";
 import { partGain, sampledTrim } from "./songmix.js";
 import { changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
+import { bendReach } from "./bends.js";
 export { foldIntoRange, homeStep, partOctave };
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
@@ -150,6 +151,7 @@ export class Harmony {
     this.song = null;
     this.changedAtBar = -1;
     this.lines = {}; // where each part's line sits, {part: {of, range, up, trim}}: decided again when anything in `of` changes (placed)
+    this.last = {}; // the last note each part played, {part: {pitch, at, end}} in 16ths: where a slide starts (noteMoves)
     this.parts = {}; // which song each part is playing, {part: {id, phrase, from}}: kept until its phrase ends (partSource)
   }
 
@@ -253,8 +255,64 @@ function placedChord(harmony, part, bar, octave, size, sound) {
 }
 /** The chord the pad holds this bar, on the sound it's playing (as stepEvents' `sounds`; by default the one the harmony's song asks for). */
 export function padChord(harmony, bar, sound = FROM_MIX) {
-  const { pad } = harmony.song;
-  return placedChord(harmony, "pad", bar, ...PAD_VOICING, sound !== FROM_MIX ? sound : pad?.sample ? sampled(pad.sample) : pad?.kit?.preset || "").notes;
+  return placedChord(harmony, "pad", bar, ...PAD_VOICING, padSound(harmony, sound)).notes;
+}
+const padSound = ({ song: { pad } }, sound) => (sound !== FROM_MIX ? sound : pad?.sample ? sampled(pad.sample) : pad?.kit?.preset || "");
+/** What a note of the pad does this bar (the song's pad.moves), as an event's `bends`: `notes` is the chord it's holding (padChord). */
+export function padBends(harmony, bar, notes, sound = FROM_MIX) {
+  const { moves } = harmony.song.pad || {}, at = harmony.pos ? harmony.pos.barInSection : bar, move = moves?.[at % moves.length];
+  return move && bendReach("pad", padSound(harmony, sound)) ? chordBends(harmony, bar, move, notes, PAD_VOICING[0], 0, 16) : [];
+}
+
+// ---------- slides and bends (bends.js plays them)
+
+/** The longest rest a slide reaches back over, in 16ths: any longer and the note starts fresh. */
+const SLIDE_OVER = 4;
+/** The highest a bend may take a part whose sound has no measured range; and the bass. */
+const BEND_TOP = 86, BASS_BEND_TOP = 62;
+
+/**
+ * What a note does besides sounding, as [[16ths after it starts, semitones from
+ * it], ...], or null. `steps(x)` is how many semitones x scale steps from it
+ * are, in the chord it's played over. A slide starts from the note this part
+ * really played before it, wherever that came from (another beacon's song, an
+ * octave away), and only if that was near enough. `out`: the song is about to
+ * step up into a bigger section, so a note's `turn` replaces its `bend`.
+ */
+function noteMoves(harmony, role, ev, note, tick, sound, top, out, steps) {
+  const reach = bendReach(role, sound), was = harmony.last[role], own = (out && ev.turn) || ev.bend;
+  let pts = reach && own ? own.map(([at, d]) => [at, steps(d)]) : [];
+  if (pts.some(([, x]) => Math.abs(x) > reach || note + x > top)) pts = [];
+  if (reach && ev.slide && was && was.at < tick && tick - was.end <= SLIDE_OVER && (!pts.length || pts[0][0] >= ev.slide)) {
+    const from = was.pitch - note;
+    if (from && Math.abs(from) <= reach) pts = [[0, from], [ev.slide, 0], ...pts];
+  }
+  harmony.last[role] = { pitch: note + (pts.length ? pts.at(-1)[1] : 0), at: tick, end: tick + ev.g };
+  return pts.length ? pts : null;
+}
+
+/**
+ * What one note of a chord does while the others hold, as an event's `bends`.
+ * `move` is {tone, bend}: the chord's root, third, fifth or seventh (tone 0 to
+ * 3) moves by scale steps; or {to: 16ths}: one note glides into the next bar's
+ * chord at the end of this one. The chord starts on `step` and lasts `gate`.
+ */
+function chordBends(harmony, bar, move, notes, octave, step, gate) {
+  const { key } = harmony.song, pos = harmony.pos, progression = pos?.progression || harmony.song.progression, i = pos ? pos.barInSection : bar;
+  if (move.to) {
+    if (step + gate < 15 || (pos && i + 1 >= pos.bars)) return []; // it doesn't reach the next chord, or the next section has its own
+    const now = harmony.chordVoices(bar, octave, notes.length), next = voicedChord(key, progression, i + 1, octave, notes.length);
+    let best = -1, least = 3;
+    next.forEach((n, k) => { const by = Math.abs(n - now[k]); if (by && by <= least && by < 3) { least = by; best = k; } }); // the smallest step, the higher note when two are as small
+    return best < 0 ? [] : [{ note: notes[best], pts: [[Math.max(0, 16 - step - move.to), 0], [16 - step, next[best] - now[best]]] }];
+  }
+  if (!move.bend) return [];
+  const chord = harmony.chordDegree(bar), d = 2 * (move.tone || 0), own = chordTone(key, chord, d, octave), k = notes.findIndex((n) => (n - own) % 12 === 0);
+  if (k < 0) return [];
+  const pts = move.bend.map(([at, x]) => [at, chordTone(key, chord, d + x, octave) - own]);
+  // Never more than a whole step, and never to rub a half step against a note that holds.
+  const clash = ([, x]) => Math.abs(x) > 2 || (x && notes.some((n, j) => j !== k && [1, 11].includes((((notes[k] + x - n) % 12) + 12) % 12)));
+  return pts.some(clash) ? [] : [{ note: notes[k], pts }];
 }
 
 /**
@@ -265,7 +323,8 @@ export function padChord(harmony, bar, sound = FROM_MIX) {
  * straight one. `sounds` is what the parts are playing right now, {part: a
  * preset name, or ranges.js sampled()}: a part's line moves whole, by octaves,
  * into that sound's range (lift), the bass with the level change that keeps it
- * as loud (trim, dB).
+ * as loud (trim, dB). A note that moves has `bends`, [{note, pts: [[16ths
+ * after it starts, semitones], ...]}], or `vib` (vibrato's depth in semitones).
  */
 export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
   const byId = new Map(active.map((a) => [a.id, a.song]));
@@ -297,10 +356,12 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
     if (role === "keys") {
       const { notes, up } = placedChord(harmony, role, bar, Math.round(m.params.octave ?? 4), Math.round(m.params.voicing ?? 3), sound), e = { role, id, notes, vel: ev.v, gate: ev.g };
       if (up) e.lift = up;
+      const bends = (ev.bend || ev.to) && bendReach(role, sound) ? chordBends(harmony, bar, ev, notes, Math.round(m.params.octave ?? 4), step, ev.g) : [];
+      if (bends.length) e.bends = bends;
       events.push(e);
     } else {
       const own = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d), d = t.free ? homeStep(own, chordDeg) : own;
-      const written = chordTone(key, chordDeg, d, partOctave(song, role) + (ev.o || 0) + lift);
+      const tone = (x) => chordTone(key, chordDeg, d + x, partOctave(song, role) + (ev.o || 0) + lift), written = tone(0);
       const stepSec = 15 / targetTempo(active), progression = harmony.pos?.progression || harmony.song.progression, chordAt = harmony.pos ? harmony.pos.barInSection : bar;
       // Where a line sits depends on how its bars meet the chords'. The bass asks every bar, since its tempo may be moving; the others every fourth, in case the song is being edited.
       const turn = role === "bass" ? bar : (((patBar - chordAt) % gcd(pat.length, progression.length)) + pat.length * progression.length) % gcd(pat.length, progression.length);
@@ -309,6 +370,9 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
       const e = { role, id, notes: [role === "bass" ? noteInRange(at.range, heard, ev.g * 0.95 * stepSec) : heard], vel: ev.v, gate: ev.g };
       if (at.up) e.lift = at.up;
       if (at.trim) e.trim = at.trim;
+      const pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, role === "bass" ? BASS_BEND_TOP : at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
+      if (pts) e.bends = [{ note: e.notes[0], pts }];
+      if (ev.vib && bendReach(role, sound)) e.vib = ev.vib;
       events.push(e);
     }
   });

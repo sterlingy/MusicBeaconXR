@@ -66,6 +66,7 @@ const NAME_B := ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "
 const PLAY_ODDS := {"verse": 0.7, "pre": 0.8, "chorus": 0.9, "bridge": 0.55, "break": 0.4}
 const TABLES := "res://songs/gen_tables.json"
 const Compose := preload("res://scripts/beacon/song_compose.gd")
+const Express := preload("res://scripts/beacon/song_express.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -249,6 +250,11 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var m := SongGen.new()
 	m._a = hash_string(seed + "|mix")
 	song["fx"] = SongMix.choose_mix(m, song, chosen.set)
+	# How its notes move: slides, bends and falls (song_express.gd), from their own streams.
+	Express.express_notes(song, func(part: String) -> SongGen:
+		var x := SongGen.new()
+		x._a = hash_string(seed + "|" + part)
+		return x)
 	return song
 
 

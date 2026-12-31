@@ -93,7 +93,8 @@ func _check_player() -> void:
 	for role in BeaconPlayer.PARTS:
 		line.append("%s %d notes, peak %.2f" % [role, player.played[role], peaks.get(role, 0.0)])
 	check(player.played["pad"] >= 1, "the pad held the harmony's chords (%d chord changes)" % player.played["pad"])
-	print("  player: ", "; ".join(line))
+	check(player.bent > 0, "notes slid and bent (%d bends sent)" % player.bent)
+	print("  player: ", "; ".join(line), "; bends ", player.bent)
 	print("  harmony changes: ", harmony_changes.map(func(h): return "%s (%s)" % [h.title, h.chord]))
 	var sounding := 0
 	for role in peaks:

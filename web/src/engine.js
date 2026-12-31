@@ -6,7 +6,8 @@
 
 import { weigh } from "./beacons.js";
 import { generateSong, ROLES } from "./song.js";
-import { blend, Harmony, padChord, stepEvents, targetTempo } from "./mixer.js";
+import { blend, Harmony, padChord, padBends, stepEvents, targetTempo } from "./mixer.js";
+import { NoteBends } from "./bends.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
 import { sampledTrim } from "./songmix.js";
@@ -28,6 +29,7 @@ export class BeaconEngine {
     this.songCache = new Map();
     this.opts = { active: 3, sharpness: 1.5 };
     this.harmony = new Harmony();
+    this.bends = new NoteBends(); // notes sliding or bending right now
     this.bpm = 108;
     this.tempoGlide = 0.35; // fraction of the gap closed per bar
     this.lookahead = 0.12;
@@ -186,6 +188,8 @@ export class BeaconEngine {
     this.bus.master.gain.value = this.volume;
     this.running = true;
     this.step = 0;
+    this.bends.clear();
+    this.harmony.last = {};
     this.nextTime = this.ctx.currentTime + 0.1;
     this.clockT = null;
     this.refresh();
@@ -366,7 +370,10 @@ export class BeaconEngine {
       this._setTempo(this.bpm);
       // SynthKit's pad holds the harmony's chord (root, third, fifth, seventh).
       if (this.inst.pad && this.harmony.song && padGain(this.active) > 0.001) {
-        this.inst.pad.hold(padChord(this.harmony, bar, this.inst.pad.sound), t);
+        const sound = this.inst.pad.sound, chord = padChord(this.harmony, bar, sound), sixteenth = 60 / this.bpm / 4;
+        if (this.inst.pad.hold(chord, t)) this.bends.strike("pad", chord, t, 16 * sixteenth, sixteenth);
+        else this.bends.settle("pad", t);
+        this.bends.move("pad", t, sixteenth, padBends(this.harmony, bar, chord, sound));
       }
     }
     const stepDur = 60 / this.bpm / 4;
@@ -387,8 +394,10 @@ export class BeaconEngine {
       }
       else if (ev.role === "keys") inst.chord(ev.notes, at, dur, ev.vel);
       else inst.note(ev.notes[0], at, dur, ev.vel, ev.trim);
+      if (ev.role !== "drums") this.bends.strike(ev.role, ev.notes, at, dur, stepDur, ev.bends, ev.vib);
       this.recent.push({ ...ev, time: at });
     }
+    for (const [role, note, semis, at] of this.bends.take(t + stepDur)) this.inst[role]?.bend?.(note, semis, at);
     if (this.recent.length > 200) this.recent.splice(0, this.recent.length - 200);
     this.position = { bar, step: s };
     this.stepLog.push({ time: t, bar, step: s });

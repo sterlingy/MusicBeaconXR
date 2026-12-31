@@ -132,6 +132,7 @@ export class SongEditor {
       ${bars}
       ${t.free ? `<p class="hint">This part runs on its own loop of ${t.pattern.length} bars, whatever the section, so it meets the others differently each time round. Its rows count from the key's home note, and each note moves to the nearest one in the chord.</p>` : ""}
       ${t.evolve ? `<p class="hint">This part changes a note or two every ${t.evolve.bars} bars. The grid shows how it starts. <button class="btn small" data-act="steady">Keep it as written</button></p>` : ""}
+      ${this.role !== "drums" && notesOf(t).some(movesOn) ? `<p class="hint">Some of this part's notes slide or bend (marked ~). A note you move keeps its bend. <button class="btn small" data-act="straight">Play it straight</button></p>` : ""}
       <div class="esteps" role="grid" aria-label="${ROLE_LABEL[this.role]} steps">${this._grid()}</div>
       <p class="hint">Click cells to add or remove notes. Melodic rows are steps above the current chord's root, so a part fits any key.${s.form ? " Verse material plays in the intro, verses, pre-chorus and bridge; chorus material in the choruses and outro. Sections also decide which parts play and how busy the drums are." : ""}</p>`;
     this._wire();
@@ -168,14 +169,14 @@ export class SongEditor {
       }
     } else if (role === "keys") {
       const bar = pat[this.bar] || [];
-      rows += `<span class="rl">chord</span>` + Array.from({ length: 16 }, (_, i) => cell(!!bar[i], `k:${i}`, i, bar[i]?.v)).join("");
+      rows += `<span class="rl">chord</span>` + Array.from({ length: 16 }, (_, i) => cell(!!bar[i], `k:${i}`, i, bar[i]?.v, movesOn(bar[i]))).join("");
     } else {
       const bar = pat[this.bar] || [];
       for (const d of DEGREE_ROWS) {
         rows += `<span class="rl">${DEGREE_NAMES[d]}</span>` + Array.from({ length: 16 }, (_, i) => {
           const ev = bar[i];
           // Notes below the root or above the octave show on the edge rows.
-          return cell(!!ev && Math.max(0, Math.min(7, ev.d)) === d, `${d}:${i}`, i, ev?.v);
+          return cell(!!ev && Math.max(0, Math.min(7, ev.d)) === d, `${d}:${i}`, i, ev?.v, movesOn(ev));
         }).join("");
       }
     }
@@ -245,6 +246,11 @@ export class SongEditor {
       delete s.tracks[this.role].evolve;
       this._commit();
     });
+    R.querySelector('[data-act="straight"]')?.addEventListener("click", () => {
+      const t = s.tracks[this.role];
+      for (const k of ["pattern", "patternB", "patternLast"]) if (t[k]) t[k] = t[k].map((bar) => bar && bar.map((ev) => { if (!ev) return ev; const { slide, bend, turn, vib, tone, to, ...note } = ev; return note; }));
+      this._commit();
+    });
     R.querySelector('[data-act="samelast"]')?.addEventListener("click", () => {
       delete s.tracks[this.role].patternLast;
       this.material = "B";
@@ -274,7 +280,8 @@ export class SongEditor {
         const d = +a;
         const ev = bar[i];
         const same = ev && Math.max(0, Math.min(7, ev.d)) === d;
-        bar[i] = same ? null : { d, o: 0, v: i % 4 === 0 ? 0.9 : 0.75, g: role === "bass" ? 2 : role === "texture" ? 16 : 1 };
+        // Moved up or down, a note keeps its length, how hard it's played and its slide or bend.
+        bar[i] = same ? null : ev ? { ...ev, d, o: 0 } : { d, o: 0, v: i % 4 === 0 ? 0.9 : 0.75, g: role === "bass" ? 2 : role === "texture" ? 16 : 1 };
       }
     }
     if (t.level === 0) t.level = 0.6; // adding notes to a silent part turns it on
@@ -282,8 +289,12 @@ export class SongEditor {
   }
 }
 
-function cell(on, key, i, v) {
-  return `<button class="cell${on ? " on" : ""}${i % 4 === 0 ? " beat" : ""}" data-k="${key}" aria-pressed="${on}" style="${on ? `opacity:${0.45 + 0.55 * (v || 0.8)}` : ""}" aria-label="Step ${i + 1}"></button>`;
+/** Whether a note slides, bends or shakes (the song format in song.js). */
+const movesOn = (ev) => !!ev && !!(ev.slide || ev.bend || ev.turn || ev.vib || ev.to);
+const notesOf = (t) => ["pattern", "patternB", "patternLast"].flatMap((k) => (t[k] || []).flatMap((bar) => (bar || []).filter(Boolean)));
+
+function cell(on, key, i, v, moves = false) {
+  return `<button class="cell${on ? " on" : ""}${i % 4 === 0 ? " beat" : ""}" data-k="${key}" aria-pressed="${on}" style="${on ? `opacity:${0.45 + 0.55 * (v || 0.8)}` : ""}" aria-label="Step ${i + 1}${on && moves ? ", slides or bends" : ""}">${on && moves ? "~" : ""}</button>`;
 }
 function fmt(v) { return v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
 function attr(s) { return String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" }[c])); }

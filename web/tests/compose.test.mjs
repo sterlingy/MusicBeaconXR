@@ -200,7 +200,7 @@ test("tunes are eight bars: a question and its answer, or a build", () => {
     for (const [k, prog] of [["pattern", s.progression], ["patternB", s.sections.chorus.progression]]) {
       const bars = t[k];
       assert.equal(bars.length, 8);
-      const has = (b) => bars[b].some(Boolean), same = (a, b) => JSON.stringify(bars[a]) === JSON.stringify(bars[b]);
+      const has = (b) => bars[b].some(Boolean), notes = (b) => JSON.stringify(bars[b].map((e) => e && [e.d, e.o, e.v, e.g])), same = (a, b) => notes(a) === notes(b); // (which of them bend may differ)
       const rhythm = (b) => bars[b].map((e) => (e ? "x" : "-")).join("");
       const answers = [0, 1].every((b) => rhythm(b) === rhythm(b + 4)) && [0, 1].some(has); // (a leap up to the high point may start from the last note of the second)
       layouts[`${s.family} ${answers ? "answer" : "build"}`] = (layouts[`${s.family} ${answers ? "answer" : "build"}`] || 0) + 1;

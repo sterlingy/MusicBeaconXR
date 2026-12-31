@@ -33,7 +33,7 @@
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
-//   pad?: { sample: "id", loop?: 0 }, // the harmony pad on a sampled instrument (strings, brass)
+//   pad?: { sample: "id", loop?: 0, moves?: [...] }, // the harmony pad on a sampled instrument (strings, brass)
 //   fx?: { ... },                    // the song's own mix: levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
 //   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
@@ -52,6 +52,16 @@
 //           songs four); a step is null (rest) or
 //           { d: scale degree above the chord root, o: octave offset, v: velocity, g: gate in steps }
 //   keys:   steps are { v, g } (the whole chord plays)
+//
+// A note can also move while it sounds (all optional; src/bends.js plays them, and a player that can't plays it plain):
+//   slide: n              it arrives from the note the part played before it, over n 16ths
+//   bend: [[at, d], ...]  it goes from point to point: at 16ths after it starts, d scale steps from it. A scoop is
+//                         [[0, -1], [1, 0]], a fall [[2, 0], [4, -3]]
+//   turn: [[at, d], ...]  as bend, instead of it in the last bar before a bigger section
+//   vib: n                slow vibrato, n semitones either way, once it has been held a while
+//   keys: bend moves one note of the chord, tone (0 root, 1 third, 2 fifth, 3 seventh); or to: n, one note
+//         glides into the next bar's chord over the last n 16ths of this one
+//   pad.moves: one entry a bar, going round: null, or { tone, bend } or { to } as for the keys
 
 export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "break", "outro"];
 
@@ -61,6 +71,7 @@ import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
 import { chooseMix, checkMix } from "./songmix.js";
+import { expressNotes } from "./express.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -397,6 +408,8 @@ export function generateSong(seedString, hint = {}) {
   placePads(song, plan);
   // Its own mix (src/songmix.js).
   song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
+  // How its notes move: slides, bends and falls (src/express.js), from their own streams.
+  expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
   return song;
 }
 
@@ -882,6 +895,11 @@ const okChord = (c) => Number.isInteger(c) || (isBorrowed(c) && Number.isInteger
 /** Checks a song (e.g. one a contributor uploads). Returns a list of problems, empty if OK. */
 const okEvolve = (role, e) => !["drums", "keys"].includes(role) && Number.isInteger(e.bars) && e.bars >= 1 && e.bars <= 64 && Array.isArray(e.sets) && e.sets.length > 0 && e.sets.length <= 16
   && e.sets.every((set) => Array.isArray(set) && set.length <= 32 && set.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < 32 && Number.isInteger(c[1]) && Math.abs(c[1]) <= 14));
+const okPoints = (p) => p == null || (Array.isArray(p) && p.length > 0 && p.length <= 16 && p.every((x, i) => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 32 && Number.isInteger(x[1]) && Math.abs(x[1]) <= 14 && (!i || x[0] > p[i - 1][0])));
+const okLength = (n) => n == null || (Number.isFinite(n) && n > 0 && n <= 16);
+/** Whether what a note does while it sounds (slide, bend, turn, vib, tone, to) is something the players can play. */
+const okMoves = (e) => e == null || typeof e !== "object" || (okPoints(e.bend) && okPoints(e.turn) && okLength(e.slide) && okLength(e.to) && (e.vib == null || (e.vib >= 0 && e.vib <= 1)) && (e.tone == null || [0, 1, 2, 3].includes(e.tone)));
+const okBars = (bars) => bars == null || !Array.isArray(bars) || bars.every((bar) => !Array.isArray(bar) || bar.every(okMoves));
 export function validateSong(s) {
   const errs = [];
   if (!s || typeof s !== "object") return ["not an object"];
@@ -901,6 +919,7 @@ export function validateSong(s) {
     else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
     else if (t.free != null && (t.free !== true || ["drums", "keys", "bass"].includes(role))) errs.push(`${role}.free can only be true, on a lead, pluck or texture`);
     else if (t.evolve != null && !okEvolve(role, t.evolve)) errs.push(`${role}.evolve has the wrong shape`);
+    else if (role !== "drums" && ![t.pattern, t.patternB, t.patternLast].every(okBars)) errs.push(`${role}: a note's slide or bend has the wrong shape`);
     else if (t.loop != null && !(t.loop >= 0 && t.loop <= 1)) errs.push(`${role}.loop must be 0-1`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);
@@ -908,6 +927,7 @@ export function validateSong(s) {
   }
   if (s.pad != null && (typeof s.pad !== "object" || (s.pad.sample != null && typeof s.pad.sample !== "string"))) errs.push("pad.sample must be a sample id");
   else if (s.pad?.kit != null && checkKit("pad", s.pad.kit)) errs.push(`pad: ${checkKit("pad", s.pad.kit)}`);
+  if (s.pad?.moves != null && !(Array.isArray(s.pad.moves) && s.pad.moves.length > 0 && s.pad.moves.length <= 64 && s.pad.moves.every(okMoves))) errs.push("pad.moves has the wrong shape");
   if (s.pad?.loop != null && !(s.pad.loop >= 0 && s.pad.loop <= 1)) errs.push("pad.loop must be 0-1");
   if (s.fx != null) errs.push(...checkMix(s.fx));
   if (s.set != null && (typeof s.set !== "string" || s.set.length > 40)) errs.push("set must be a short name");

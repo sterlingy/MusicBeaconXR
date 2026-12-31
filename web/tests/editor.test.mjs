@@ -144,3 +144,17 @@ test("songs stored with four bars open, edit and save as they did", () => {
     assert.deepEqual(plain(last().tracks.lead.pattern), want);
   }
 });
+
+test("a note that slides or bends keeps it when it's moved, is marked, and a part can be played straight", () => {
+  const moves = (e) => e && (e.slide || e.bend), song = find("groove", (s) => s.tracks.bass.level > 0 && s.tracks.bass.pattern.some((b) => b.some((e) => moves(e) && e.d >= 0 && e.d < 7))), { page, last } = edit(song);
+  page.click('[data-role="bass"]');
+  const bar = song.tracks.bass.pattern.findIndex((b) => b.some((e) => moves(e) && e.d >= 0 && e.d < 7)), step = song.tracks.bass.pattern[bar].findIndex((e) => moves(e) && e.d >= 0 && e.d < 7), was = song.tracks.bass.pattern[bar][step];
+  page.click(`[data-bar="${bar}"]`);
+  assert.ok(page.html.includes("slides or bends"));
+  page.click(`[data-k="${was.d + 1}:${step}"]`);
+  assert.deepEqual(plain(last().tracks.bass.pattern[bar][step]), plain({ ...was, d: was.d + 1, o: 0 }));
+  assert.deepEqual(validateSong(last()), []);
+  page.click('[data-act="straight"]');
+  assert.ok(!["pattern", "patternB"].some((k) => last().tracks.bass[k].some((b) => b.some((e) => moves(e) || e?.turn))));
+  assert.equal(page.querySelector('[data-act="straight"]'), null);
+});

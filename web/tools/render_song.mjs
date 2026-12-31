@@ -13,7 +13,8 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { blend, padChord, stepEvents, Harmony } from "../src/mixer.js";
+import { blend, padChord, padBends, stepEvents, Harmony } from "../src/mixer.js";
+import { NoteBends } from "../src/bends.js";
 import { sampled } from "../src/ranges.js";
 import { songPosition, totalBars } from "../src/form.js";
 import { sampledTrim } from "../src/songmix.js";
@@ -67,6 +68,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
   const ev = {}, gains = {}, brights = {}, kicks = [], blends = [];
   let held = null;
   const playing = (t) => (samples && t?.sample && programOf(t.sample) ? sampled(t.sample) : t?.kit?.preset || ""), sounds = Object.fromEntries(Object.entries(song.tracks).map(([role, t]) => [role, playing(t)]));
+  const moving = new NoteBends(), sec = step / SR;
   const push = (role, ...e) => { (ev[role] ||= []).push(e); };
   for (let bar = 0; bar < bars; bar++) {
     const pos = songPosition(song, (t0 + bar) * spb + spb / 2), active = [{ id, w: 1, song, pos }], mix = blend(active);
@@ -81,14 +83,20 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       for (const n of held || []) push("pad", at, 0, n);
       for (const n of c) push("pad", at, 1, n, 0.7);
       held = c;
-    }
-    for (let s = 0; s < 16; s++) for (const e of stepEvents(active, mix, h, bar, s, sounds)) {
-      const f0 = (bar * 16 + s) * step, f = f0 + Math.round((e.late || 0) * step), drum = e.role === "drums";
-      if (drum && e.voice === "kick") kicks.push({ frame: f, vel: e.vel });
-      for (const n of drum ? [DRUM_NOTE[e.voice]] : e.notes) {
-        push(e.role, f, 1, n, e.vel, 10 ** ((e.trim || 0) / 20));
-        push(e.role, Math.min(total - 1, Math.round(drum ? f + 0.1 * SR : f0 + e.gate * step * 0.95)), 0, n);
+      moving.strike("pad", c, at / SR, 16 * sec, sec);
+    } else moving.settle("pad", at / SR);
+    moving.move("pad", at / SR, sec, padBends(h, bar, c, playing(song.pad)));
+    for (let s = 0; s < 16; s++) {
+      for (const e of stepEvents(active, mix, h, bar, s, sounds)) {
+        const f0 = (bar * 16 + s) * step, f = f0 + Math.round((e.late || 0) * step), drum = e.role === "drums";
+        if (drum && e.voice === "kick") kicks.push({ frame: f, vel: e.vel });
+        for (const n of drum ? [DRUM_NOTE[e.voice]] : e.notes) {
+          push(e.role, f, 1, n, e.vel, 10 ** ((e.trim || 0) / 20));
+          push(e.role, Math.min(total - 1, Math.round(drum ? f + 0.1 * SR : f0 + e.gate * step * 0.95)), 0, n);
+        }
+        if (!drum) moving.strike(e.role, e.notes, f / SR, (e.gate * 0.95 - (e.late || 0)) * sec, sec, e.bends, e.vib);
       }
+      for (const [role, n, semis, t] of moving.take((bar * 16 + s + 1) * sec)) push(role, Math.round(t * SR), 2, n, semis);
     }
   }
   const parts = {};
@@ -114,7 +122,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
     level *= 10 ** (KIT_GAIN_DB / 20);
     q.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const L = new Float32Array(total), R = new Float32Array(total);
-    let qi = 0, lastBar = -1, g = gains[role][0], trim = q.find((e) => e[1])?.[4] ?? 1, trimTo = trim;
+    let qi = 0, lastBar = -1, g = gains[role][0], trim = q.find((e) => e[1] === 1)?.[4] ?? 1, trimTo = trim;
     for (let f = 0; f < total; f += 256) {
       const n = Math.min(256, total - f), bar = Math.floor(f / (16 * step));
       if (bar !== lastBar) {
@@ -123,6 +131,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       }
       while (qi < q.length && q[qi][0] < f + n) {
         const e = q[qi++];
+        if (e[1] === 2) { s.noteBend(e[2], e[3], s.framePosition + e[0] - f); continue; }
         if (e[1]) trimTo = e[4] ?? 1;
         if (e[1]) s.noteOn(e[2], e[3], s.framePosition + e[0] - f); else s.noteOff(e[2], s.framePosition + e[0] - f);
       }

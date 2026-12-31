@@ -57,6 +57,12 @@ var meters := {}
 var _applied := {} # role -> {synth param id: value}
 var _param_t := 0.0
 var _gain := {} # role -> smoothed linear gain
+var _bends := NoteBends.new() # notes sliding or bending right now
+var _bend_clock := 0.0 # seconds of music scheduled, which _bends counts in
+var _bend_step := 0 # the 16th that clock is at
+## Whether this SynthKit can bend one note of a chord. Older ones (Android's, until it's rebuilt) play the notes plain.
+var _can_bend := false
+var bent := 0 # bends sent (for tests)
 var _pad_notes: Array = [] # the chord the pad is holding
 var _awake := {} # role -> Prism part awake (out.gain 1) or asleep (0)
 ## SynthKit sounds (KitSounds): the preset each part has loaded ("" = its base
@@ -105,6 +111,7 @@ func _ready() -> void:
 	if quality == null:
 		quality = AudioQuality.new()
 	mix_fx = BeaconMixFx.new()
+	_can_bend = ClassDB.class_has_method("JamSynth", "note_bend") and ClassDB.class_has_method("JamSynth", "get_capabilities") and bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("note_bend", false))
 	effects_on = bool(FieldPrefs.get_value("effects", true))
 	pumping_on = bool(FieldPrefs.get_value("pumping", true))
 	for role in PARTS:
@@ -604,8 +611,11 @@ func _play_step(index: int, beat: float) -> void:
 		if absf(target - Transport.bpm) > 0.5:
 			# Glide: close a third of the gap per bar (Transport applies it on the next bar line).
 			Transport.set_tempo(Transport.bpm + (target - Transport.bpm) * 0.35)
+	var sixteenth := 15.0 / Transport.bpm
+	_bend_clock += (index - _bend_step) * sixteenth if index > _bend_step else sixteenth
+	_bend_step = index
 	if step == 0:
-		_play_pad(bar, beat)
+		_play_pad(bar, beat, sixteenth)
 	var sounds := {}
 	for role in BeaconMixer.ROLES:
 		sounds[role] = _sound_of(role)
@@ -624,8 +634,15 @@ func _play_step(index: int, beat: float) -> void:
 			for n in ev.notes:
 				synth.note_on(n, ev.vel, on)
 				synth.note_off(n, off)
+			var late := float(ev.get("late", 0.0))
+			_bends.strike(ev.role, ev.notes, _bend_clock + late * sixteenth, (float(ev.gate) * 0.95 - late) * sixteenth, sixteenth, ev.get("bends", []), ev.get("vib", 0.0))
 		played[ev.role] += 1
 		note_played.emit(ev.role, ev.id)
+	for b in _bends.take(_bend_clock + sixteenth):
+		if _can_bend:
+			var synth := _synth_for(b[0])
+			bent += 1
+			synth.note_bend(b[1], b[2], Transport.frame_for(synth, beat + (b[3] - _bend_clock) / sixteenth * 0.25))
 
 
 ## The sound a part's notes play on right now, as in BeaconMixer.step_events' `sounds`.
@@ -639,6 +656,8 @@ func transport_stopped() -> void:
 	for role in sample_rigs:
 		sample_rigs[role].synth.all_notes_off()
 	_pad_notes = []
+	_bends.clear()
+	harmony.last = {}
 
 
 ## How much pad a song puts in the mix. `loop` turns it down where the song's
@@ -651,11 +670,14 @@ static func pad_level(song: Dictionary) -> float:
 
 ## The pad holds the harmony's chord (root, third, fifth, seventh), tied across
 ## bars while the chord stays the same so it swells instead of retriggering.
-func _play_pad(bar: int, beat: float) -> void:
+func _play_pad(bar: int, beat: float, sixteenth: float) -> void:
 	if mix.get("pad", {}).get("gain", 0.0) <= 0.001 or harmony.song.is_empty():
 		return
 	var chord := BeaconMixer.pad_chord(harmony, bar, _sound_of("pad"))
+	var bends := BeaconMixer.pad_bends(harmony, bar, chord, _sound_of("pad"))
 	if chord == _pad_notes:
+		_bends.settle("pad", _bend_clock)
+		_bends.move("pad", _bend_clock, sixteenth, bends)
 		return
 	var synth: JamSynth = _synth_for("pad")
 	var at := Transport.frame_for(synth, beat)
@@ -664,5 +686,6 @@ func _play_pad(bar: int, beat: float) -> void:
 	for n in chord:
 		synth.note_on(n, 0.7, at)
 	_pad_notes = chord
+	_bends.strike("pad", chord, _bend_clock, 16.0 * sixteenth, sixteenth, bends)
 	played["pad"] += 1
 	note_played.emit("pad", harmony.id)
