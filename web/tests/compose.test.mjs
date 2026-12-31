@@ -154,8 +154,10 @@ test("contrast: full choruses and one real drop in every song, grooves and journ
       return bars;
     };
     const bars = barsOf(s), changed = barsOf(smooth), middle = changed.slice(s.form[0].bars, bars.length - s.form.at(-1).bars);
-    assert.equal(changed[0].n, bars[0].n, `${s.title}: it opens as planned`);
-    assert.ok(changed.slice(0, s.form[0].bars >> 1).every((b, k) => b.n <= Math.max(bars[k].n, 2) || bars[0].n > 1), `${s.title}: a thin opening stays thin`);
+    // (An ambient piece's tune may play in its opening too: src/sparse.js.)
+    const tune = s.family === "ambient" ? 1 : 0;
+    assert.ok(changed[0].n >= bars[0].n && changed[0].n <= bars[0].n + tune, `${s.title}: it opens as planned`);
+    assert.ok(changed.slice(0, s.form[0].bars >> 1).every((b, k) => b.n <= Math.max(bars[k].n, 2) + tune || bars[0].n > 1), `${s.title}: a thin opening stays thin`);
     const drop = middle.filter((b) => ["break", "bridge"].includes(b.type) && b.n === 1 && b.pos.pad < 0.5).length;
     assert.ok(drop >= 2 && drop <= 16 && middle.every((b) => b.n >= 1), `${s.title}: still one real drop, and never silent (${drop} bars alone)`);
     // Thin: one part, and a second joins. Fuller: three or more from the first bar, with at most two gone in the next section.

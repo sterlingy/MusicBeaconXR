@@ -29,7 +29,7 @@ const SOUND = {
 };
 
 /** What a section of the form may hold about how its parts come and go (src/form.js, src/moves.js). */
-const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves", "solo"];
+const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves", "solo", "kick"];
 
 export class SongEditor {
   constructor(root, { onChange }) {

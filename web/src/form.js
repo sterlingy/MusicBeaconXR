@@ -144,7 +144,7 @@ export function songPosition(song, t, within = 0) {
     repeat, count, isLast, next: nextF.section, energy, layers, pad, material: spec.material, feel: spec.feel || null,
     fill: barInSection === f.bars - 1 && nextSpec.energy > spec.energy,
     progression: chordsFor(f, spec.progression || song.progression), shaped: true,
-    within, ...(solo ? { solo } : {}), moving: fades || !!solo || !!rings || (!!spec.fade && song.ring > 0) || movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within, inSection: at }), rings,
+    within, ...(solo ? { solo } : {}), ...(f.kick != null ? { kick: f.kick } : {}), moving: fades || !!solo || !!rings || (!!spec.fade && song.ring > 0) || movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within, inSection: at }), rings,
   };
 }
 

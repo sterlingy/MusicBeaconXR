@@ -71,6 +71,7 @@ const Changes := preload("res://scripts/beacon/song_changes.gd")
 const LongSlide := preload("res://scripts/beacon/song_long_slide.gd")
 const Space := preload("res://scripts/beacon/song_space.gd")
 const Clarity := preload("res://scripts/beacon/song_clarity.gd")
+const Sparse := preload("res://scripts/beacon/song_sparse.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -274,6 +275,9 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var cl := SongGen.new()
 	cl._a = hash_string(seed + "|clear")
 	Clarity.clear_mix(cl, song)
+	var th := SongGen.new()
+	th._a = hash_string(seed + "|thin")
+	Sparse.fill_thin(th, song)
 	return song
 
 

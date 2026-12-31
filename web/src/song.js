@@ -84,6 +84,7 @@ import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
 import { giveSpace } from "./space.js";
 import { clearMix } from "./clarity.js";
+import { fillThin } from "./sparse.js";
 import { chooseMix, checkMix } from "./songmix.js";
 import { expressNotes } from "./express.js";
 
@@ -433,6 +434,8 @@ export function generateSong(seedString, hint = {}) {
   giveSpace(rng(hashString(`${seedString}|space`)), song, set);
   // Room between the parts: small EQ dips, width, when the reverb starts (src/clarity.js).
   clearMix(rng(hashString(`${seedString}|clear`)), song);
+  // Its thin places: the kick, a lone bass, an ambient opening (src/sparse.js).
+  if (hint.changes !== false) fillThin(rng(hashString(`${seedString}|thin`)), song);
   return song;
 }
 

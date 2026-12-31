@@ -422,6 +422,7 @@ export function drumHit(track, pos, voice, step) {
     if (voice === "clap" || voice === "open") return 0;
   }
   if (voice === "kick" && e < 0.28) return 0;
+  if (voice === "kick") return v * (pos.kick ?? 1); // softer where little else plays (sparse.js)
   if (voice === "hat" && v && step % 4 !== 0 && hash01(step, pos.barInSection % 4, 11) > (e - 0.15) * 1.8) return 0;
   if (voice === "open" && e < 0.45) return 0;
   if (voice === "clap" && e < 0.55) return 0;
