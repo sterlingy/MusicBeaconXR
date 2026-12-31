@@ -5,7 +5,8 @@
 // instruments (synthMode "web", kept for comparing until they're retired).
 
 import { weigh } from "./beacons.js";
-import { generateSong, ROLES } from "./song.js";
+import { ROLES } from "./song.js";
+import { builtInSong } from "./songpicks.js";
 import { blend, Harmony, padChord, padBends, stepEvents, targetTempo } from "./mixer.js";
 import { NoteBends } from "./bends.js";
 import { Bus, makeInstruments } from "./synths.js";
@@ -90,7 +91,7 @@ export class BeaconEngine {
     if (this.overrides.has(id)) return this.overrides.get(id);
     let s = this.songCache.get(id);
     if (!s) {
-      s = generateSong(`${this.field.kind}:${id}`);
+      s = builtInSong(this.field.kind, id);
       this.songCache.set(id, s);
     }
     return s;

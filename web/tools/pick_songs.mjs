@@ -152,7 +152,7 @@ if (value("shortlist")) {
   }
   const table = { grid: {}, globe: {} };
   spots.forEach((s, i) => { const k = pool[i][at[i]].k; if (k) table[s.kind][s.id] = k; });
-  writeFileSync(new URL("../src/songpicks_table.js", import.meta.url), `// Written by web/tools/pick_songs.mjs: which of its songs each beacon plays (`globe:<id>#<number>`). Beacons left out play their first.\nexport const PICKS = ${JSON.stringify(table)};\n`);
+  writeFileSync(new URL("../src/songpicks_table.js", import.meta.url), `// Written by web/tools/pick_songs.mjs: which of its songs each beacon plays (globe:<id>#<number>). Beacons left out play their first.\nexport const PICKS = ${JSON.stringify(table)};\n`);
   const cost = pool.map((p, i) => p[at[i]].cost).sort((a, b) => a - b);
   console.log(`chosen: ${spots.length} songs, ${at.filter(Boolean).length} not the best on points but better beside their neighbours; ${cost[cost.length >> 1].toFixed(1)} points usually, ${cost.at(-1).toFixed(1)} at most`);
   spots.map((s, i) => [pool[i][at[i]].cost, s, pool[i][at[i]].k]).sort((a, b) => b[0] - a[0]).slice(0, 8).forEach(([c, s, k]) => { const id = seedOf(s, k); console.log(`  ${c.toFixed(1)} ${id} ${songs[id]?.title} ${JSON.stringify({ ...asWritten[id], ...(heard.has(id) ? heardFaults(heard.get(id)) : {}) })}`); });

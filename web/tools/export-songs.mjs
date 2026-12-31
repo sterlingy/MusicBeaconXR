@@ -11,14 +11,15 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { makeGridField, makeGlobeField } from "../src/beacons.js";
-import { generateSong, validateSong } from "../src/song.js";
+import { validateSong } from "../src/song.js";
+import { builtInSong } from "../src/songpicks.js";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "songs");
 
 for (const field of [makeGridField(5, 100), makeGlobeField(10)]) {
   const songs = {};
   for (const b of field.beacons) {
-    const s = generateSong(`${field.kind}:${b.id}`); // the seed the browser uses (engine.songFor)
+    const s = builtInSong(field.kind, b.id); // the song the browser plays (engine.songFor)
     const errs = validateSong(s);
     if (errs.length) throw new Error(`${field.kind} ${b.id}: ${errs.join("; ")}`);
     songs[b.id] = s;

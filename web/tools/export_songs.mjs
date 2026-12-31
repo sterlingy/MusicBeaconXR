@@ -10,6 +10,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeGridField, makeGlobeField, makeLocalGridField, weigh } from "../src/beacons.js";
 import { generateSong } from "../src/song.js";
+import { AS_HEARD, builtInSeed, builtInSong } from "../src/songpicks.js";
 import { PRESETS } from "../src/presets.js";
 import { INSTRUMENTS, controls } from "../src/params.js";
 import { SOUND_SETS, PAD_PLANS } from "../src/soundsets.js";
@@ -22,13 +23,22 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 mkdirSync(resolve(root, "songs"), { recursive: true });
 mkdirSync(resolve(root, "tests/fixtures"), { recursive: true });
 
+// The seed each built-in song was written from, so the app's generator can be checked against the packs.
+// The ones kept as they were heard differ a little from what the rules write, and are left out.
+const packSeeds = {};
 for (const field of [makeGridField(5, 100), makeGlobeField(10)]) {
-  const songs = {};
-  for (const b of field.beacons) songs[b.id] = generateSong(`${field.kind}:${b.id}`);
+  const songs = {}, seeds = (packSeeds[field.kind] = {});
+  for (const b of field.beacons) {
+    songs[b.id] = builtInSong(field.kind, b.id);
+    const seed = builtInSeed(field.kind, b.id);
+    if (!AS_HEARD[seed]) seeds[b.id] = seed;
+  }
   const path = resolve(root, `songs/${field.kind}.json`);
   writeFileSync(path, JSON.stringify({ field: field.kind, songs }));
   console.log(`${path}: ${Object.keys(songs).length} songs`);
 }
+
+writeFileSync(resolve(root, "tests/fixtures/song_seeds.json"), JSON.stringify(packSeeds));
 
 // Weight fixtures, so the GDScript port can be checked against this one.
 const grid = makeGridField(5, 100), globe = makeGlobeField(10);
