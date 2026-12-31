@@ -9,6 +9,7 @@ import { blend, Harmony, stepEvents, padChord, padBends } from "../src/mixer.js"
 import { NoteBends, bendAt, bendReach, BEND_CLEAR } from "../src/bends.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
 import { SOUND_RANGES } from "../src/kitcatalog.js";
+import { bendFloor, sampled, soundRange } from "../src/ranges.js";
 import { KitPart } from "../src/kit/kitplayer.js";
 import { remixSong, defaults } from "../src/remix.js";
 
@@ -127,8 +128,30 @@ test("a bass moves only where its lowest strong tone is at 55 Hz or above, on th
   assert.ok(n > 1000, `${n}`);
 });
 
+test("no low move anywhere: every built-in and pilot song, start to end, each part on its own sound", () => {
+  const built = ["grid", "globe"].flatMap((k) => Object.values(JSON.parse(readFileSync(new URL(`../../songs/${k}.json`, import.meta.url))).songs));
+  const pilot = [546, 227, 311, 439, 90, 160, 77, 105, 262, 334, 499, 154].map((n) => generateSong(`pilot:${n}`)), n = {};
+  for (const s of [...built, ...pilot]) {
+    const h = new Harmony(), sounds = Object.fromEntries([...Object.entries(s.tracks), ["pad", s.pad]].map(([r, t]) => [r, t?.sample ? sampled(t.sample) : t?.kit?.preset || ""]));
+    const see = (role, { note, pts }) => {
+      // The other parts' ranges start where their lowest strong tone is E2 (82 Hz); a fifth under that is 55 Hz.
+      const range = soundRange(role, sounds[role]), floor = role === "bass" ? bendFloor(range) : range.short - 7;
+      n[role] = (n[role] || 0) + 1;
+      assert.ok(note + Math.min(0, ...pts.map(([, x]) => x)) >= floor, `${s.title}: ${role} on ${sounds[role]}, ${note} ${JSON.stringify(pts)}`);
+    };
+    for (let bar = 0; bar < totalBars(s); bar++) {
+      const pos = songPosition(s, (bar + 0.5) * secondsPerBar(s)), act = [{ id: "a", w: 1, song: s, pos }], mix = blend(act);
+      h.update(act, bar);
+      h.pos = pos;
+      for (let q = 0; q < 16; q++) for (const e of stepEvents(act, mix, h, bar, q, sounds)) for (const b of e.bends || []) see(e.role, b);
+      for (const b of padBends(h, bar, padChord(h, bar, sounds.pad), sounds.pad) || []) see("pad", b);
+    }
+  }
+  assert.ok(n.bass > 10000 && n.lead > 5000, JSON.stringify(n));
+});
+
 test("sounds that don't bend play the same notes plain: piano, mallets, the flat Driftwood strings", () => {
-  for (const [role, sound] of [["keys", "sample:piano"], ["keys", "Velvet Felt Keys"], ["pluck", "Ember Palm"], ["pluck", "Hush Koto"], ["pluck", "sample:glock"], ["pluck", "Marimba"], ["drums", ""]]) assert.equal(bendReach(role, sound), 0, sound);
+  for (const [role, sound] of [["keys", "sample:piano"], ["bass", "River Tar"], ["keys", "Velvet Felt Keys"], ["pluck", "Ember Palm"], ["pluck", "Hush Koto"], ["pluck", "sample:glock"], ["pluck", "Marimba"], ["drums", ""]]) assert.equal(bendReach(role, sound), 0, sound);
   for (const [role, sound] of [["bass", ""], ["bass", "Acid Tide"], ["lead", "Comet Tail"], ["pluck", "Dew Koto"], ["bass", "sample:contrabass"], ["pad", "Amber Hearth"]]) assert.ok(bendReach(role, sound) > 0, sound || role);
   const s = songs.find((x) => x.tracks.keys.level > 0 && notesOf(x.tracks.keys).some(moving)), at = (keys) => play(() => [{ id: "a", w: 1, song: s }], { bars: 32, sounds: { keys } }).notes.filter((n) => n.role === "keys");
   assert.ok(at("Prism Keys").some((n) => n.bends));

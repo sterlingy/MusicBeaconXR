@@ -16,6 +16,7 @@ import { KIT_CATALOG } from "./kitcatalog.js";
  * sound up to half a semitone flat, which a bend would show up.
  */
 const STILL = {
+  bass: ["River Tar"], // a second tone ten semitones under its note, too low to bend
   keys: ["Felt Keys"],
   pluck: ["Palm", "Mallet", "Bell", "Thumb", "Shimmer", "Drops", "Marimba", "Temple Bell", "Glass Drops", "Muted Pluck", "Hush Koto", "Scale Koto"],
   texture: ["Echo Bell", "FM Bell"],
