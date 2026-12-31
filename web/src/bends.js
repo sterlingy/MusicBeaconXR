@@ -12,27 +12,33 @@ import { KIT_CATALOG } from "./kitcatalog.js";
 
 /**
  * Sounds whose notes stay where they're struck: by family or by name. Bars,
- * bells and the felt piano don't bend. Driftwood's Palms and two of its kotos
- * sound up to half a semitone flat, which a bend would show up.
+ * bells and the felt piano don't bend.
  */
 const STILL = {
   bass: ["River Tar"], // a second tone ten semitones under its note, too low to bend
   keys: ["Felt Keys"],
-  pluck: ["Palm", "Mallet", "Bell", "Thumb", "Shimmer", "Drops", "Marimba", "Temple Bell", "Glass Drops", "Muted Pluck", "Hush Koto", "Scale Koto"],
+  pluck: ["Mallet", "Bell", "Thumb", "Shimmer", "Drops", "Marimba", "Temple Bell", "Glass Drops"],
   texture: ["Echo Bell", "FM Bell"],
 };
+/**
+ * Driftwood's strings that sound up to half a semitone flat, which a bend would
+ * show up. They stay still too, except in a song whose strings are in tune
+ * (song.js `inTune`) on a SynthKit that can tune them.
+ */
+const FLAT = { pluck: ["Palm", "Muted Pluck", "Hush Koto", "Scale Koto"] };
 /** How far a recorded instrument's note may move, in semitones. The ones not listed never do: piano, harp, mallets, drums. */
 const SAMPLED_REACH = {
   contrabass: 7, contrabass_pizz: 7, tuba: 4, bassoon: 5, horn: 4, flute: 3, clarinet: 5, oboe: 3, trumpet: 4, trombone: 5, strings: 3, strings_pizz: 4,
 };
 const SYNTH_REACH = 12;
-const still = Object.fromEntries(Object.entries(STILL).map(([role, names]) => [role, new Set(KIT_CATALOG[role].filter(([name, family]) => names.includes(name) || names.includes(family)).map((e) => e[0]))]));
+const named = (lists) => Object.fromEntries(Object.entries(lists).map(([role, names]) => [role, new Set(KIT_CATALOG[role].filter(([name, family]) => names.includes(name) || names.includes(family)).map((e) => e[0]))]));
+const still = named(STILL), flat = named(FLAT);
 
-/** The furthest a part's note may move on `sound` (as mixer.js stepEvents' `sounds`), in semitones; 0 = its notes don't bend. */
-export function bendReach(role, sound) {
+/** The furthest a part's note may move on `sound` (as mixer.js stepEvents' `sounds`), in semitones; 0 = its notes don't bend. `inTune`: its strings are tuned. */
+export function bendReach(role, sound, inTune = false) {
   if (role === "drums") return 0;
   if (sound.startsWith("sample:")) return SAMPLED_REACH[sound.slice(7)] ?? 0;
-  return still[role]?.has(sound) ? 0 : SYNTH_REACH;
+  return still[role]?.has(sound) || (!inTune && flat[role]?.has(sound)) ? 0 : SYNTH_REACH;
 }
 
 /** Seconds between a moving note's bends; and how long before the same note is struck again they stop, so none lands on the new note. */

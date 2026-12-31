@@ -16,7 +16,7 @@ static func express_notes(song: Dictionary, stream: Callable) -> void:
 	for role in ["bass", "lead", "pluck", "texture", "keys"]:
 		var t: Dictionary = song.tracks[role]
 		var sound := _sound_of(t)
-		if float(t.level) <= 0.0 or NoteBends.reach(role, sound) == 0:
+		if float(t.level) <= 0.0 or NoteBends.reach(role, sound, bool(song.get("inTune", false))) == 0:
 			continue
 		var r: SongGen = stream.call("moves-" + role)
 		match role:

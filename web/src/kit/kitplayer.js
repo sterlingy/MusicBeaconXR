@@ -56,7 +56,7 @@ export function changedParams(done, target) {
 }
 
 export class KitPart {
-  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1, bends = false } = {}) {
+  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1, bends = false, tunes = false } = {}) {
     this.role = role;
     this.synth = synth;
     this.channel = channel;
@@ -64,6 +64,8 @@ export class KitPart {
     this.presetFor = presetFor; // (instrument, name) => preset JSON
     this.prepare = prepare; // re-applies the device's voice settings after a preset load
     this.bends = bends; // whether this SynthKit can bend one note
+    this.tunes = tunes; // whether it can put Driftwood's strings in tune
+    this.kitInTune = false; // whether the song wants them so
     this.gain = gain; // the channel's input gain before the preset's trim
     this.kitName = ""; // the SynthKit preset loaded ("" = the base preset, played through parammap)
     this.kitBase = {}; // the loaded preset's values kitParams moves
@@ -82,8 +84,11 @@ export class KitPart {
   setParams(params) {
     if (this.loading !== null) return;
     const target = this.kitName ? kitParams(this.instrument, (id) => this.kitBase[id] ?? 0, this.kitTune || {}, this.kitBright) : toSynth(this.role, params || {});
+    if (this.kitName && this.tunes && this.instrument === "Driftwood") target["model.in_tune"] = this.kitInTune ? 1 : 0; // (a preset load turns it off)
     for (const [id, v] of Object.entries(changedParams(this.applied, target))) this.synth.setParam(id, v);
   }
+  /** Whether this part's strings are in tune right now (stepEvents' `sounds.inTune`). */
+  get inTune() { return this.tunes && this.kitInTune; }
   /** The SynthKit sounds the blend asks for (mixer.js kitShares): keeps the loaded one until another is clearly louder. */
   setKit(kits, bright = 1) {
     if (!this.presetFor) return;
@@ -92,6 +97,7 @@ export class KitPart {
     this.kitBright = bright;
     if (want.preset === this.kitName && this.loading === null) {
       this.kitTune = want.tune;
+      this.kitInTune = !!want.inTune;
       return;
     }
     if (this.loading === want.preset) return;
@@ -123,6 +129,7 @@ export class KitPart {
     for (const id of KIT_READS[this.instrument] || []) this.kitBase[id] = this.synth.getParam(id);
     this.kitName = want.preset;
     this.kitTune = want.tune;
+    this.kitInTune = !!want.inTune;
     this.applied = {};
     this.trim = 0; // the next note brings the new sound's own
     level.cancelScheduledValues(now());
@@ -247,7 +254,7 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     sampleIn.connect(ch.level);
     const sampler = library && role !== "texture" ? new PartSampler(kit, library, sampleIn, { phone }) : null;
     if (sampler) samplers.push(sampler);
-    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain, bends: !!kit.capabilities?.note_bend });
+    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain, bends: !!kit.capabilities?.note_bend, tunes: !!kit.capabilities?.string_tune });
     synths.push(synth);
   }));
   // The whole mix through SynthKit's mix effects (src/mixfx.js), instead of the browser's compressor.

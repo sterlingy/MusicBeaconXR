@@ -27,7 +27,7 @@ export function expressNotes(song, stream) {
   const feel = pick(stream("moves"), FEELS);
   for (const [role, write] of [["bass", expressBass], ["lead", expressLead], ["pluck", expressPluck], ["texture", expressTexture], ["keys", expressKeys]]) {
     const t = song.tracks[role], sound = soundOf(t);
-    if (t.level > 0 && bendReach(role, sound)) write(stream(`moves-${role}`), song, t, sound, feel);
+    if (t.level > 0 && bendReach(role, sound, song.inTune)) write(stream(`moves-${role}`), song, t, sound, feel);
   }
   if (song.pad && bendReach("pad", soundOf(song.pad))) expressPad(stream("moves-pad"), song, feel);
 }

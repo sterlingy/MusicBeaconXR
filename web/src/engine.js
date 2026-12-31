@@ -384,6 +384,7 @@ export class BeaconEngine {
       if (a && (a["reverb.send"] || a["delay.send"] || a["chorus.mix"] || a["master.drive"] || a.drive)) this.inst[role].applyChannel(t, 0.03);
     }
     const sounds = Object.fromEntries(ROLES.map((role) => [role, this.inst[role].sound ?? ""]));
+    sounds.inTune = !!this.inst.pluck.inTune;
     for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s, sounds) : []) {
       const inst = this.inst[ev.role];
       // A swung note starts late but ends where it's written, so it can't cut off the same note played next.

@@ -62,6 +62,9 @@ var _bend_clock := 0.0 # seconds of music scheduled, which _bends counts in
 var _bend_step := 0 # the 16th that clock is at
 ## Whether this SynthKit can bend one note of a chord. Older ones (Android's, until it's rebuilt) play the notes plain.
 var _can_bend := false
+## Whether it can put Driftwood's strings in tune; and the parts whose song wants that.
+var _can_tune := false
+var _kit_in_tune := {}
 var bent := 0 # bends sent (for tests)
 var _pad_notes: Array = [] # the chord the pad is holding
 var _awake := {} # role -> Prism part awake (out.gain 1) or asleep (0)
@@ -111,7 +114,9 @@ func _ready() -> void:
 	if quality == null:
 		quality = AudioQuality.new()
 	mix_fx = BeaconMixFx.new()
-	_can_bend = ClassDB.class_has_method("JamSynth", "note_bend") and ClassDB.class_has_method("JamSynth", "get_capabilities") and bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("note_bend", false))
+	var can: Dictionary = ClassDB.class_call_static("JamSynth", "get_capabilities") if ClassDB.class_has_method("JamSynth", "get_capabilities") else {}
+	_can_bend = ClassDB.class_has_method("JamSynth", "note_bend") and bool(can.get("note_bend", false))
+	_can_tune = bool(can.get("string_tune", false))
 	effects_on = bool(FieldPrefs.get_value("effects", true))
 	pumping_on = bool(FieldPrefs.get_value("pumping", true))
 	for role in PARTS:
@@ -378,9 +383,12 @@ func _apply_params(role: String) -> void:
 			_load_kit(role, want.preset)
 		_swapping[role] = false
 		_kit_tune[role] = want.tune if want.tune is Dictionary else {}
+		_kit_in_tune[role] = bool(want.get("inTune", false))
 	var target: Dictionary
 	if kit_loaded.get(role, "") != "":
 		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}))
+		if _can_tune and rigs[role].instrument == "Driftwood": # (a preset load turns it off)
+			target["model.in_tune"] = 1.0 if _kit_in_tune.get(role, false) else 0.0
 	else:
 		target = ParamMap.to_synth(role, mix[role].params)
 	var done: Dictionary = _applied[role]
@@ -619,6 +627,7 @@ func _play_step(index: int, beat: float) -> void:
 	var sounds := {}
 	for role in BeaconMixer.ROLES:
 		sounds[role] = _sound_of(role)
+	sounds.inTune = _can_tune and bool(_kit_in_tune.get("pluck", false))
 	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, sounds):
 		if ev.role == "bass":
 			_bass_trim = float(ev.get("trim", 0.0))

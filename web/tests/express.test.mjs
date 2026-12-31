@@ -50,7 +50,7 @@ test("new songs move: the bass most, plain notes in the majority, and never the 
     for (const [role, t] of Object.entries(s.tracks)) {
       const all = notesOf(t), some = all.filter(moving).length;
       if (role === "drums") { assert.ok(!JSON.stringify(t.pattern).includes("bend")); continue; }
-      if (!(t.level > 0) || !bendReach(role, t.sample ? `sample:${t.sample}` : t.kit.preset)) { assert.equal(some, 0, `${s.title}: ${role} on ${t.sample || t.kit.preset} stays put`); continue; }
+      if (!(t.level > 0) || !bendReach(role, t.sample ? `sample:${t.sample}` : t.kit.preset, s.inTune)) { assert.equal(some, 0, `${s.title}: ${role} on ${t.sample || t.kit.preset} stays put`); continue; }
       (share[`${role} ${s.family}`] ||= []).push(some / all.length);
     }
     assert.ok(!(s.tracks.keys.sample === "piano" && notesOf(s.tracks.keys).some(moving)));
@@ -61,6 +61,27 @@ test("new songs move: the bass most, plain notes in the majority, and never the 
     assert.ok(mean(`lead ${f}`) < 0.25 && mean(`keys ${f}`) < 0.15 && mean(`pluck ${f}`) < 0.1);
   }
   assert.ok(mean("bass journey") < 0.1, "a journey's running bass only a little");
+});
+
+test("strings that sound flat stay put, unless the song has them in tune and SynthKit can", () => {
+  for (const flat of ["Ember Palm", "Muted Pluck", "Hush Koto", "Scale Koto"]) {
+    assert.equal(bendReach("pluck", flat), 0, flat);
+    assert.ok(bendReach("pluck", flat, true) > 0, flat);
+  }
+  const song = songs.find((s) => !s.tracks.pluck.sample && s.tracks.pluck.level > 0 && bendReach("pluck", s.tracks.pluck.kit.preset, true) && !bendReach("pluck", s.tracks.pluck.kit.preset) && notesOf(s.tracks.pluck).some(moving));
+  assert.ok(song, "a song whose flat strings move, now they're in tune");
+  const bends = (s, sounds) => play(() => [{ id: "a", w: 1, song: s }], { bars: totalBars(s), sounds }).notes.filter((n) => n.role === "pluck" && n.bends).length;
+  assert.ok(bends(song) > 0);
+  assert.equal(bends(song, { inTune: false }), 0, "a player that can't tune them plays the notes plain");
+  assert.equal(bends({ ...song, inTune: undefined }), 0, "and so does a song without the field");
+  // The setting goes back after every preset load, only on Driftwood, only where SynthKit has it.
+  const run = (tunes, inTune, instrument = "Driftwood") => {
+    const set = {}, part = new KitPart("pluck", { setParam: (id, v) => { set[id] = v; } }, null, null, { instrument, tunes });
+    Object.assign(part, { kitName: "Ember Palm", kitInTune: inTune });
+    part.setParams();
+    return set["model.in_tune"];
+  };
+  assert.deepEqual([run(true, true), run(true, false), run(false, true), run(true, true, "Prism")], [1, 0, undefined, undefined]);
 });
 
 test("the notes are the ones the song has without it; only the bass holds some longer or leaves a passing one out", () => {

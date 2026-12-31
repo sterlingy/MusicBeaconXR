@@ -308,6 +308,7 @@ func _song(hint := {}) -> Dictionary:
 	song.bars = 4
 	song.steps = 16
 	song.realOctaves = true
+	song.inTune = true
 	song.progression = _pick_progression(family, mode).duplicate()
 	song.tracks = {}
 	song.morph = {}

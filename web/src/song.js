@@ -9,6 +9,8 @@
 //   bpm, bars: 4, steps: 16 (per bar),
 //   realOctaves?: true,              // lead and pluck notes are written where they sound; songs without it (made before
 //                                    // 2026-12-30) wrote them an octave high, and the mixer still plays those right
+//   inTune?: true,                   // its plucked strings are tuned true. Songs without it (made before 2026-12-31) keep
+//                                    // Driftwood's own tuning, where some strings sound up to half a semitone flat
 //   swing?: 0..0.5,                  // how late every second 16th comes, as part of a 16th (default 0, straight)
 //   progression: [chord per bar: a scale degree, 0-based, e.g. [0, 5, 3, 4],
 //                 or a borrowed chord { d, m }: degree d of mode m on the same
@@ -377,6 +379,7 @@ export function generateSong(seedString, hint = {}) {
     bars: 4,
     steps: 16,
     realOctaves: true,
+    inTune: true,
     progression: pickProgression(r, family, mode).slice(),
     tracks: {},
     morph: {},
@@ -908,6 +911,7 @@ export function validateSong(s) {
   if (!s.key || !(s.key.root >= 0 && s.key.root <= 11) || !MODES[s.key.mode]) errs.push("key needs root 0-11 and a known mode");
   if (!(s.bpm >= 40 && s.bpm <= 220)) errs.push("bpm must be 40-220");
   if (s.swing != null && !(s.swing >= 0 && s.swing <= 0.5)) errs.push("swing must be 0-0.5");
+  if (s.inTune != null && typeof s.inTune !== "boolean") errs.push("inTune must be true or false");
   if (!Array.isArray(s.progression) || s.progression.length < 1) errs.push("progression must be a non-empty array");
   else if (!s.progression.every(okChord)) errs.push("progression entries must be scale degrees or {d, m} borrowed chords");
   if (!s.tracks || typeof s.tracks !== "object") errs.push("tracks missing");

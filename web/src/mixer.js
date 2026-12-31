@@ -61,7 +61,8 @@ function sectionBright(active, sources) {
 
 /**
  * The SynthKit sounds a part's songs ask for, loudest first: [{preset, tune,
- * share}], one entry per preset (its tune from the loudest song using it).
+ * share, inTune?}], one entry per preset (its tune, and whether its strings are
+ * in tune, from the loudest song using it).
  * preset "" = songs without a kit (the part's base preset and its params).
  * The players keep the sound they have until another is clearly louder.
  */
@@ -70,12 +71,12 @@ export function kitShares(active, role, sources) {
   sources.forEach((s, i) => {
     const kit = active[i].song.tracks[role]?.kit;
     const name = kit?.preset || "";
-    const e = by.get(name) || { preset: name, tune: null, share: 0, best: -1 };
+    const e = by.get(name) || { preset: name, tune: null, share: 0, best: -1, inTune: false };
     e.share += s.share;
-    if (s.share > e.best) { e.best = s.share; e.tune = kit?.tune || null; }
+    if (s.share > e.best) { e.best = s.share; e.tune = kit?.tune || null; e.inTune = !!active[i].song.inTune; }
     by.set(name, e);
   });
-  return [...by.values()].map(({ preset, tune, share }) => ({ preset, tune, share }))
+  return [...by.values()].map(({ preset, tune, share, inTune }) => ({ preset, tune, share, ...(inTune ? { inTune } : {}) }))
     .sort((a, b) => b.share - a.share || (a.preset < b.preset ? -1 : a.preset > b.preset ? 1 : 0));
 }
 
@@ -281,8 +282,8 @@ const BEND_TOP = 86;
  * note plays plain. `out`: the song is about to
  * step up into a bigger section, so a note's `turn` replaces its `bend`.
  */
-function noteMoves(harmony, role, ev, note, tick, sound, low, top, out, steps) {
-  const reach = bendReach(role, sound), was = harmony.last[role], own = (out && ev.turn) || ev.bend;
+function noteMoves(harmony, role, ev, note, tick, reach, low, top, out, steps) {
+  const  was = harmony.last[role], own = (out && ev.turn) || ev.bend;
   let pts = reach && own ? own.map(([at, d]) => [at, steps(d)]) : [];
   if (note < low || pts.some(([, x]) => Math.abs(x) > reach || note + x > top || note + x < low)) pts = [];
   if (reach && note >= low && ev.slide && was && was.pitch >= low && was.at < tick && tick - was.end <= SLIDE_OVER && (!pts.length || pts[0][0] >= ev.slide)) {
@@ -325,7 +326,8 @@ function chordBends(harmony, bar, move, notes, octave, step, gate) {
  * straight one. `sounds` is what the parts are playing right now, {part: a
  * preset name, or ranges.js sampled()}: a part's line moves whole, by octaves,
  * into that sound's range (lift), the bass with the level change that keeps it
- * as loud (trim, dB). A note that moves has `bends`, [{note, pts: [[16ths
+ * as loud (trim, dB); `sounds.inTune`: whether the plucked strings are in tune
+ * (the songs say, unless a player can't tune them). A note that moves has `bends`, [{note, pts: [[16ths
  * after it starts, semitones], ...]}], or `vib` (vibrato's depth in semitones).
  */
 export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
@@ -354,11 +356,11 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
     const ev = barPat && barPat[step];
     if (!ev) return;
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
-    const asked = sounds[role] ?? FROM_MIX, sound = asked === FROM_MIX ? mixSound(m) : asked;
+    const asked = sounds[role] ?? FROM_MIX, sound = asked === FROM_MIX ? mixSound(m) : asked, reach = bendReach(role, sound, sounds.inTune ?? !!chooseKit(m.kits, "")?.inTune);
     if (role === "keys") {
       const { notes, up } = placedChord(harmony, role, bar, Math.round(m.params.octave ?? 4), Math.round(m.params.voicing ?? 3), sound), e = { role, id, notes, vel: ev.v, gate: ev.g };
       if (up) e.lift = up;
-      const bends = (ev.bend || ev.to) && bendReach(role, sound) ? chordBends(harmony, bar, ev, notes, Math.round(m.params.octave ?? 4), step, ev.g) : [];
+      const bends = (ev.bend || ev.to) && reach ? chordBends(harmony, bar, ev, notes, Math.round(m.params.octave ?? 4), step, ev.g) : [];
       if (bends.length) e.bends = bends;
       events.push(e);
     } else {
@@ -372,9 +374,9 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
       const e = { role, id, notes: [role === "bass" ? noteInRange(at.range, heard, ev.g * 0.95 * stepSec) : heard], vel: ev.v, gate: ev.g };
       if (at.up) e.lift = at.up;
       if (at.trim) e.trim = at.trim;
-      const low = role === "bass" && at.range ? bendFloor(at.range) : 0, pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, low, at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
+      const low = role === "bass" && at.range ? bendFloor(at.range) : 0, pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, reach, low, at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
       if (pts) e.bends = [{ note: e.notes[0], pts }];
-      if (ev.vib && bendReach(role, sound) && e.notes[0] >= low) e.vib = ev.vib;
+      if (ev.vib && reach && e.notes[0] >= low) e.vib = ev.vib;
       events.push(e);
     }
   });

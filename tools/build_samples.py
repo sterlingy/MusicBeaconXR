@@ -171,6 +171,18 @@ def rms_db(x: np.ndarray) -> float:
     return float(20 * np.log10(np.sqrt(np.mean(x.astype(np.float64) ** 2)) + 1e-9))
 
 
+# Recordings the pitch tracker gets wrong: cents sharp of the note, by file name.
+# Each was measured two other ways (level-weighted partials, and autocorrelation over
+# 1, 2 and 4 periods), early and later in the note, and both agreed. The tracker had
+# -47.1, -22.1 and 42.9 for the first three, and 0 (over 50 off) for the tuba.
+TUNE_FIX = {
+    "VlnEns_Pizz_A3_v2_rr1.wav": 0.0,
+    "VlnEns_Pizz_C4_v1_rr1.wav": 0.0,
+    "BKCtbss_Pizz_F#1_v1_rr1.wav": -10.0,
+    "Tuba3_stac_F1_v1_rr1_Sum.wav": -54.0,
+}
+
+
 def scan(prog):
     """Every source sample of a program: dict(path, root, tune, dyn)."""
     out = []
@@ -420,6 +432,8 @@ def main(argv):
         cache[prog["id"]] = scan_kit(prog) if prog["kind"] == "drum" else scan(prog)
         saved[prog["id"]] = [dict(s, path=str(s["path"].relative_to(VSCO)).replace("\\", "/")) for s in cache[prog["id"]]]
         scan_file.write_text(json.dumps(saved, indent=0), encoding="utf-8")
+    for s in (s for found in cache.values() for s in found): # (after the kept scan, so it applies to that too)
+        s["tune"] = TUNE_FIX.get(s["path"].name, s.get("tune", 0.0))
     for tier_name in tiers:
         out_dir = pathlib.Path(args.out) if args.out else (ROOT / "web" / "samples" if tier_name == "web" else ROOT / "samples")
         out_dir.mkdir(parents=True, exist_ok=True)

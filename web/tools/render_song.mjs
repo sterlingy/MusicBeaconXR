@@ -116,6 +116,7 @@ export function renderStems(id, song, { samples = true, maxBars = Infinity, from
       if (kit) {
         base = {};
         for (const p of KIT_READS[inst]) base[p] = s.getParam(p);
+        if (song.inTune && inst === "Driftwood") s.setParam("model.in_tune", 1);
         level = 10 ** (kitTrim(kit.preset) / 20);
       } else for (const [p, v] of Object.entries(toSynth(role, track.params || {}))) s.setParam(p, v);
     }
