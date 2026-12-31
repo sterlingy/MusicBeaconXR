@@ -74,9 +74,15 @@ static func chord_notes(key: Dictionary, chord: Variant, octave := 4, size := 3)
 ## web/src/song.js voicedChord). The first chord sits in the middle of the
 ## register whatever the key, and a light pull keeps the rest near it.
 static func voiced_chord(key: Dictionary, progression: Array, i: int, octave := 4, size := 3) -> Array:
+	return voiced_chords(key, progression, posmod(i, progression.size()) + 1, octave, size)[-1]
+
+
+## The first `count` chords of a progression, each as voiced_chord().
+static func voiced_chords(key: Dictionary, progression: Array, count: int, octave := 4, size := 3) -> Array:
+	var out := []
 	var middle := 12 * (octave + 1) + 13 + 2 * (size - 3)
 	var held := []
-	for k in posmod(i, progression.size()) + 1:
+	for k in count:
 		var stack := chord_notes(key, progression[k], octave, size)
 		var best := []
 		var least := -1
@@ -97,7 +103,8 @@ static func voiced_chord(key: Dictionary, progression: Array, i: int, octave := 
 					least = cost
 					best = notes
 		held = best
-	return held
+		out.append(held)
+	return out
 
 
 static func chord_name(key: Dictionary, degree: Variant) -> String:
@@ -141,6 +148,11 @@ static func validate(s) -> PackedStringArray:
 				break
 	if typeof(s.get("tracks")) != TYPE_DICTIONARY:
 		errs.append("tracks missing")
+	else:
+		for role in s.tracks:
+			var e = s.tracks[role].get("evolve") if s.tracks[role] is Dictionary else null
+			if e != null and not (e is Dictionary and e.get("sets") is Array and int(e.get("bars", 0)) >= 1 and e.sets.all(func(x): return x is Array and x.all(func(c): return c is Array and c.size() == 2))):
+				errs.append("%s.evolve has the wrong shape" % role)
 	return errs
 
 
@@ -152,21 +164,22 @@ static func blend(active: Array) -> Dictionary:
 		var sources := []
 		for a in active:
 			var t = a.song.tracks.get(role)
-			var lvl: float = t.level if t else 0.0
-			gain += a.w * lvl
+			# Only the verse loops here, with every part: `loop` turns down one that rests in it (SoundSets.place_pads).
+			var lvl: float = float(t.level) * float(t.get("loop", 1.0)) if t else 0.0
+			gain += a.w * lvl * SongMix.part_gain(a.song, role)
 			sources.append({"id": a.id, "share": a.w * lvl})
 		var total := 0.0
 		for s in sources:
 			total += s.share
 		for s in sources:
 			s.share = s.share / total if total > 0.0 else 0.0
-		roles[role] = {"gain": gain, "params": _blend_params(active, role, sources), "sample": _lead_sample(active, role, sources), "kits": kit_shares(active, role, sources), "sources": sources}
+		roles[role] = {"gain": gain, "params": _blend_params(active, role, sources), "sample": _lead_sample(active, role, sources), "sampledTrim": _lead_sampled_trim(active, role, sources), "kits": kit_shares(active, role, sources), "sources": sources}
 	return roles
 
 
 ## The SynthKit sounds a part's songs ask for, loudest first: [{preset, tune,
-## share}], one per preset (its tune from the loudest song using it); preset
-## "" = songs without a kit. As web/src/mixer.js kitShares.
+## share, inTune?}], one per preset (its tune, and whether its strings are in
+## tune, from the loudest song using it); preset "" = songs without a kit. As web/src/mixer.js kitShares.
 static func kit_shares(active: Array, role: String, sources: Array) -> Array:
 	var by := {}
 	var order := []
@@ -175,16 +188,19 @@ static func kit_shares(active: Array, role: String, sources: Array) -> Array:
 		var kit = t.get("kit") if t is Dictionary else null
 		var name: String = str(kit.get("preset", "")) if kit is Dictionary else ""
 		if not by.has(name):
-			by[name] = {"preset": name, "tune": null, "share": 0.0, "best": -1.0}
+			by[name] = {"preset": name, "tune": null, "share": 0.0, "best": -1.0, "inTune": false}
 			order.append(name)
 		var e: Dictionary = by[name]
 		e.share += float(sources[i].share)
 		if float(sources[i].share) > e.best:
 			e.best = float(sources[i].share)
 			e.tune = kit.get("tune") if kit is Dictionary else null
+			e.inTune = bool(active[i].song.get("inTune", false))
 	var out := []
 	for name in order:
 		out.append({"preset": name, "tune": by[name].tune, "share": by[name].share})
+		if by[name].inTune:
+			out[-1].inTune = true
 	out.sort_custom(func(a, b): return a.share > b.share or (a.share == b.share and String(a.preset) < String(b.preset)))
 	return out
 
@@ -208,6 +224,17 @@ static func _lead_sample(active: Array, role: String, sources: Array) -> String:
 			best = sources[i].share
 			var t = active[i].song.tracks.get(role)
 			out = str(t.get("sample", "")) if t else ""
+	return out
+
+
+## What that instrument needs on top to sit in the mix (dB), from the same song.
+static func _lead_sampled_trim(active: Array, role: String, sources: Array) -> float:
+	var best := -1.0
+	var out := 0.0
+	for i in sources.size():
+		if sources[i].share > best:
+			best = sources[i].share
+			out = SongMix.sampled_trim(active[i].song, role)
 	return out
 
 
@@ -296,9 +323,10 @@ static func hash01(a: int, b: int, c: int) -> float:
 	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
 
 
-## How long a part stays with one song before another may take it over, in
-## bars: a whole phrase, so tunes arrive in one piece.
+## The shortest phrase, in bars: a part's next turn is drawn for each of these.
 const PHRASE_BARS := 4
+## A part leaves a song early only when it has almost none of it left (you've walked away).
+const LET_GO := 0.1
 ## Parts that belong together draw together, so they come from the same song
 ## when its share allows: the bass with the kick it was written against, the
 ## pluck with the lead it answers. The hats may come from another song.
@@ -317,11 +345,184 @@ static func pick_source(sources: Array, bar: int, salt: int):
 	return null
 
 
+## A free part's note (scale steps from the key's home note) as steps from the chord's root, moved to the nearest note of that chord (see mixer.js homeStep).
+static func home_step(d: int, chord: Variant) -> int:
+	var x := d - int(chord.d if typeof(chord) == TYPE_DICTIONARY else chord)
+	return x + [0, -1, 0, -1, 0, -1, 1][posmod(x, 7)]
+
+
+## How long a part's phrases are, in bars: a free part's is its own loop.
+static func part_bars(song: Dictionary, part: String) -> int:
+	var t = song.tracks.get(part)
+	return t.pattern.size() if t and t.get("free", false) else phrase_bars(song)
+
+
+## How long a song's phrases are, in bars: eight when any part is written longer than four.
+static func phrase_bars(song: Dictionary) -> int:
+	for role in ROLES:
+		if role == "drums":
+			continue
+		var t = song.tracks.get(role)
+		if t and (t.pattern.size() > PHRASE_BARS or (t.get("patternB") is Array and t.patternB.size() > PHRASE_BARS)):
+			return 2 * PHRASE_BARS
+	return PHRASE_BARS
+
+
+## The song that plays a part now. A part stays with a song until that song's
+## phrase ends, however the shares move meanwhile, so no tune is cut in half;
+## then it draws again (pick_source). As web/src/mixer.js partSource, without a
+## song form.
+static func part_source(harmony: Harmony, part: String, sources: Array, by_id: Dictionary, bar: int, salt: int):
+	var now: Dictionary = harmony.parts.get(part, {})
+	if not now.is_empty():
+		for s in sources:
+			if s.id == now.id and s.share >= LET_GO:
+				var n := part_bars(by_id[s.id], part)
+				if bar >= now.from and bar < now.from + n and floori(float(bar) / n) == now.phrase:
+					return now.id
+	var id = pick_source(sources, bar, salt)
+	harmony.parts[part] = {} if id == null else {"id": id, "phrase": floori(float(bar) / part_bars(by_id[id], part)), "from": bar}
+	return id
+
+
+## A sound in step_events' `sounds`: whichever the mix asks for.
+const FROM_MIX := "*"
+const NoteRanges := preload("res://scripts/beacon/note_ranges.gd")
+
+
+## The sound a part of the blend asks for, as in step_events' `sounds`.
+static func mix_sound(m: Dictionary) -> String:
+	if str(m.get("sample", "")) != "":
+		return NoteRanges.sampled(m.sample)
+	var kit = choose_kit(m.get("kits", []), "")
+	return str(kit.preset) if kit != null else ""
+
+
+## Where a part's line sits on `sound`: how many octaves it moves (up) and the level change that needs
+## (trim; only the bass's, whose sounds differ most). `line` gives its notes; it's asked again only when
+## something in `of` changes.
+static func _placed(harmony: Harmony, part: String, of: Array, sound: String, line: Callable) -> Dictionary:
+	var was: Dictionary = harmony.lines.get(part, {})
+	if not was.is_empty() and was.of == of:
+		return was
+	var r := NoteRanges.sound_range(part, sound)
+	var notes: Array = [] if r.is_empty() else line.call()
+	var up: int = 0 if r.is_empty() else NoteRanges.settle(part, notes, r).up
+	harmony.lines[part] = {"of": of, "range": r, "up": up, "trim": NoteRanges.line_trim(notes, up, r) if part == "bass" else 0.0}
+	return harmony.lines[part]
+
+
+## How many octaves the keys' or the pad's chords move on `sound`: a progression's chords all move alike,
+## so each keeps its voicing and they lead into each other.
+static func _chords_up(harmony: Harmony, part: String, bar: int, octave: int, size: int, sound: String) -> int:
+	var song := harmony.song
+	return _placed(harmony, part, [harmony.id, bar / 4, song.progression, song.key, octave, size, sound], sound, func(): return NoteRanges.chord_line(song.key, song.progression, octave, size)).up
+
+
+## The chord the pad holds this bar, on the sound it's playing (as step_events' `sounds`; by default the one the harmony's song asks for).
+static func pad_chord(harmony: Harmony, bar: int, sound := FROM_MIX) -> Array:
+	sound = _pad_sound(harmony, sound)
+	var up := _chords_up(harmony, "pad", bar, NoteRanges.PAD_VOICING[0], NoteRanges.PAD_VOICING[1], sound)
+	return harmony.chord_voices(bar, NoteRanges.PAD_VOICING[0], NoteRanges.PAD_VOICING[1]).map(func(n): return n + 12 * up)
+
+
+static func _pad_sound(harmony: Harmony, sound: String) -> String:
+	if sound != FROM_MIX:
+		return sound
+	var pad: Dictionary = harmony.song.pad if harmony.song.get("pad") is Dictionary else {}
+	return NoteRanges.sampled(pad.sample) if str(pad.get("sample", "")) != "" else str(pad.kit.preset) if pad.get("kit") is Dictionary else ""
+
+
+## What a note of the pad does this bar (the song's pad.moves), as an event's `bends`: `notes` is the chord it's holding (pad_chord).
+static func pad_bends(harmony: Harmony, bar: int, notes: Array, sound := FROM_MIX) -> Array:
+	var pad: Dictionary = harmony.song.pad if harmony.song.get("pad") is Dictionary else {}
+	var moves: Array = pad.moves if pad.get("moves") is Array else []
+	if moves.is_empty() or moves[bar % moves.size()] == null or NoteBends.reach("pad", _pad_sound(harmony, sound)) == 0:
+		return []
+	return _chord_bends(harmony, bar, moves[bar % moves.size()], notes, NoteRanges.PAD_VOICING[0], 0, 16.0)
+
+
+# ---- slides and bends (NoteBends plays them)
+
+## The longest rest a slide reaches back over, in 16ths: any longer and the note starts fresh.
+const SLIDE_OVER := 4
+## The highest a bend may take a part whose sound has no measured range.
+const BEND_TOP := 86
+
+
+## What a note does besides sounding, as [[16ths after it starts, semitones from it], ...]. `steps` gives
+## how many semitones some scale steps from it are, in the chord it's played over. A slide starts from the
+## note this part really played before it, wherever that came from (another beacon's song, an octave away),
+## and only if that was near enough. The whole move stays between `low` (for the bass, NoteRanges.bend_floor)
+## and `top`, or the note plays plain. A note's `turn` waits for the song form, which the app doesn't play.
+static func _note_moves(harmony: Harmony, role: String, ev: Dictionary, note: int, tick: int, reach: int, low: int, top: int, steps: Callable) -> Array:
+	var was: Dictionary = harmony.last.get(role, {})
+	var slide := float(ev.get("slide", 0.0))
+	var pts := []
+	if reach > 0 and ev.get("bend") is Array:
+		pts = ev.bend.map(func(p): return [float(p[0]), steps.call(int(p[1]))])
+	if note < low or pts.any(func(p): return absi(p[1]) > reach or note + p[1] > top or note + p[1] < low):
+		pts = []
+	if reach > 0 and note >= low and slide > 0.0 and not was.is_empty() and was.pitch >= low and was.at < tick and tick - was.end <= SLIDE_OVER and (pts.is_empty() or pts[0][0] >= slide):
+		var from: int = was.pitch - note
+		if from != 0 and absi(from) <= reach:
+			pts = [[0.0, from], [slide, 0]] + pts
+	harmony.last[role] = {"pitch": note + (0 if pts.is_empty() else int(pts[-1][1])), "at": tick, "end": tick + float(ev.g)}
+	return pts
+
+
+## What one note of a chord does while the others hold, as an event's `bends`. `move` is {tone, bend}: the
+## chord's root, third, fifth or seventh (tone 0 to 3) moves by scale steps; or {to: 16ths}: one note glides
+## into the next bar's chord at the end of this one. The chord starts on `step` and lasts `gate`.
+static func _chord_bends(harmony: Harmony, bar: int, move: Dictionary, notes: Array, octave: int, step: int, gate: float) -> Array:
+	var to := float(move.get("to", 0.0))
+	if to > 0.0:
+		if step + gate < 15.0:
+			return [] # it doesn't reach the next chord
+		var now := harmony.chord_voices(bar, octave, notes.size())
+		var next := harmony.chord_voices(bar + 1, octave, notes.size())
+		var best := -1
+		var least := 3
+		for k in next.size(): # the smallest step, the higher note when two are as small
+			var by := absi(next[k] - now[k])
+			if by > 0 and by <= least and by < 3:
+				least = by
+				best = k
+		return [] if best < 0 else [{"note": notes[best], "pts": [[maxf(0.0, 16 - step - to), 0], [16 - step, next[best] - now[best]]]}]
+	if not move.get("bend") is Array:
+		return []
+	var key: Dictionary = harmony.song.key
+	var chord: Variant = harmony.chord_degree(bar)
+	var d := 2 * int(move.get("tone", 0))
+	var own := chord_tone(key, chord, d, octave)
+	var k := -1
+	for i in notes.size():
+		if posmod(notes[i] - own, 12) == 0:
+			k = i
+			break
+	if k < 0:
+		return []
+	var pts: Array = move.bend.map(func(p): return [float(p[0]), chord_tone(key, chord, d + int(p[1]), octave) - own])
+	for p in pts: # never more than a whole step, and never to rub a half step against a note that holds
+		if absi(p[1]) > 2:
+			return []
+		for j in notes.size():
+			if p[1] != 0 and j != k and [1, 11].has(posmod(notes[k] + p[1] - notes[j], 12)):
+				return []
+	return [{"note": notes[k], "pts": pts}]
+
+
 ## Notes for one 16th step: [{role, id, voice?, notes, vel, gate, late?}]: gate in
 ## steps from the step itself, late in steps after it (swing). Every part is
 ## late by the same amount, so the parts stay together between a swung song and
-## a straight one.
-static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: int, step: int) -> Array:
+## a straight one. `sounds` is what the parts are playing right now, {part: a
+## preset name, or NoteRanges.sampled()}: a part's line moves whole, by octaves,
+## into that sound's range (lift), the bass with the level change that keeps it
+## as loud (trim, dB); `sounds.inTune`: whether the plucked strings are in tune
+## (the songs say, unless a player can't tune them). A note that moves has
+## `bends`, [{note, pts: [[16ths after it starts, semitones], ...]}], or `vib`
+## (vibrato's depth in semitones).
+static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: int, step: int, sounds := {}) -> Array:
 	var by_id := {}
 	for a in active:
 		by_id[a.id] = a.song
@@ -334,26 +535,63 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 			continue
 		if role == "drums":
 			for voice: String in DRUM_VOICES:
-				var id = pick_source(m.sources, bar, PICK_SALT.get(voice, PICK_SALT.drums))
+				var id = part_source(harmony, voice, m.sources, by_id, bar, PICK_SALT.get(voice, PICK_SALT.drums))
 				if id == null:
 					continue
 				var pat = by_id[id].tracks.get("drums", {}).get("pattern", {}).get(voice)
 				if pat and float(pat[step]) > 0.0:
 					events.append({"role": role, "id": id, "voice": voice, "notes": [], "vel": float(pat[step]), "gate": 1})
 			continue
-		var sid = pick_source(m.sources, bar, PICK_SALT[role])
+		var sid = part_source(harmony, role, m.sources, by_id, bar, PICK_SALT[role])
 		if sid == null:
 			continue
 		var t: Dictionary = by_id[sid].tracks[role]
-		var bar_pat = t.pattern[bar % t.pattern.size()]
+		var pat_bar: int = bar % t.pattern.size()
+		var bar_pat = t.pattern[pat_bar]
 		var ev = bar_pat[step] if bar_pat else null
 		if ev == null:
 			continue
+		var sound: String = sounds.get(role, FROM_MIX)
+		if sound == FROM_MIX:
+			sound = mix_sound(m)
+		var kit = choose_kit(m.kits, "")
+		var reach := NoteBends.reach(role, sound, bool(sounds.get("inTune", kit != null and kit.get("inTune", false))))
 		if role == "keys":
-			events.append({"role": role, "id": sid, "notes": harmony.chord_voices(bar, int(round(m.params.get("octave", 4))), int(round(m.params.get("voicing", 3)))), "vel": float(ev.v), "gate": float(ev.g)})
+			var octave := int(round(m.params.get("octave", 4)))
+			var size := int(round(m.params.get("voicing", 3)))
+			var up := _chords_up(harmony, role, bar, octave, size, sound)
+			var k := {"role": role, "id": sid, "notes": harmony.chord_voices(bar, octave, size).map(func(n): return n + 12 * up), "vel": float(ev.v), "gate": float(ev.g)}
+			if up != 0:
+				k.lift = up
+			if (ev.has("bend") or ev.has("to")) and reach > 0:
+				var bends := _chord_bends(harmony, bar, ev, k.notes, octave, step, float(ev.g))
+				if not bends.is_empty():
+					k.bends = bends
+			events.append(k)
 		else:
-			var midi := fold_into_range(role, chord_tone(key, chord_deg, int(ev.d), part_octave(by_id[sid], role) + int(ev.get("o", 0))))
-			events.append({"role": role, "id": sid, "notes": [midi], "vel": float(ev.v), "gate": float(ev.g)})
+			var d := NoteRanges.changed_step(NoteRanges.changes_at(t, bar), pat_bar, step, int(ev.d))
+			if t.get("free", false):
+				d = home_step(d, chord_deg)
+			var written := chord_tone(key, chord_deg, d, part_octave(by_id[sid], role) + int(ev.get("o", 0)))
+			var step_sec := 15.0 / target_tempo(active)
+			var progression: Array = harmony.song.progression
+			var octave := part_octave(by_id[sid], role)
+			# The bass asks every bar, since its tempo may be moving; the others every fourth, in case the song is being edited.
+			var at := _placed(harmony, role, [sid, harmony.id, sound, bar if role == "bass" else bar / 4], sound, func(): return NoteRanges.part_line(role, t, t.pattern, progression, key, octave, step_sec, bar, bar))
+			var heard := (written if role == "bass" else fold_into_range(role, written)) + 12 * int(at.up)
+			var e := {"role": role, "id": sid, "notes": [NoteRanges.note_in_range(at.range, heard, float(ev.g) * 0.95 * step_sec) if role == "bass" else heard], "vel": float(ev.v), "gate": float(ev.g)}
+			if at.up != 0:
+				e.lift = at.up
+			if at.trim != 0.0:
+				e.trim = at.trim
+			var o := part_octave(by_id[sid], role) + int(ev.get("o", 0))
+			var low := NoteRanges.bend_floor(at.range) if role == "bass" and not at.range.is_empty() else 0
+			var pts := _note_moves(harmony, role, ev, e.notes[0], bar * 16 + step, reach, low, int(at.range.get("high", BEND_TOP)), func(x): return chord_tone(key, chord_deg, d + x, o) - written)
+			if not pts.is_empty():
+				e.bends = [{"note": e.notes[0], "pts": pts}]
+			if float(ev.get("vib", 0.0)) > 0.0 and e.notes[0] >= low and reach > 0:
+				e.vib = float(ev.vib)
+			events.append(e)
 	var late := swing_of(active) if step % 2 else 0.0
 	if late > 0.0:
 		for e in events:
@@ -368,6 +606,9 @@ class Harmony:
 	var phrase_bars := 1
 	var id = null
 	var song: Dictionary = {}
+	var lines := {} # where each part's line sits, {part: {of, range, up, trim}}: decided again when anything in `of` changes (_placed)
+	var last := {} # the last note each part played, {part: {pitch, at, end}} in 16ths: where a slide starts (_note_moves)
+	var parts := {} # which song each part is playing, {part: {id, phrase, from}}: kept until its phrase ends (part_source)
 
 	func update(active: Array, bar: int) -> bool:
 		if active.is_empty():

@@ -82,6 +82,8 @@ export class PartSampler {
     this.live = null; // the program loaded and playing
     this.loading = null;
     this.wanted = null;
+    this.level = 1; // the program's own
+    this.trim = 0; // dB
   }
 
   /** Asks for a program (null = none). Resolves true when `id` is live. */
@@ -108,8 +110,9 @@ export class PartSampler {
         this.synth.setParam("voice.quality", 0);
         this.synth.setParam("voice.count", 16);
       }
-      this.out.gain.value = program.level ?? 1;
+      this.level = program.level ?? 1;
       this.live = id;
+      this.setTrim(this.trim, true);
       return this.wanted === id;
     } catch (e) {
       console.warn("[samples]", e?.message ?? e);
@@ -117,6 +120,16 @@ export class PartSampler {
     } finally {
       if (this.loading === id) this.loading = null;
     }
+  }
+
+  /** dB on top of the program's own level, from the song that plays it (songmix.js sampledTrim). */
+  setTrim(db, now = false) {
+    if (!now && db === this.trim) return;
+    this.trim = db;
+    if (!this.out) return;
+    const g = this.level * Math.pow(10, db / 20);
+    if (now) this.out.gain.value = g;
+    else this.out.gain.setTargetAtTime(g, this.kit.context.currentTime, 0.05);
   }
 
   get ready() { return !!this.live && this.live === this.wanted; }

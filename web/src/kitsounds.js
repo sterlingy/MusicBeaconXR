@@ -14,6 +14,8 @@
 // and the tune can darken a part more than it can brighten it.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
+import { partLines, linesFit, sampled } from "./ranges.js";
+import { inSet, holds } from "./soundsets.js";
 
 /** The synth each part plays unless its preset says otherwise (as kitplayer.js INSTRUMENT). */
 export const KIT_INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
@@ -39,6 +41,8 @@ export const LATER_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => [p, [...ne
 /** Presets that live in data/beacon_presets.json (the rest are SynthKit's factory presets). */
 export const BEACON_PRESETS = new Set(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[4] === "beacon").map((e) => e[0])));
 export const TUNES = ["bright", "space", "grit", "width"];
+/** A drum kit's tune may also set its kick (src/lowend.js): the pitch it settles on (Hz), and how long it rings against the preset's. */
+export const KICK_TUNES = { kick: [24, 96], ring: [0.25, 1] };
 /** How far a song's tune can go (-TUNE_MAX..TUNE_MAX); Remix can push it to -1..1. */
 export const TUNE_MAX = 0.4;
 
@@ -83,6 +87,10 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
     add("chat.tone", base("chat.tone") + t("bright") * 1.5, 0, 9);
     add("ohat.tone", base("ohat.tone") + t("bright") * 1.5, 0, 9);
     add("master.drive", base("master.drive") + t("grit") * 2, 0, Math.max(6, base("master.drive")));
+    // Always sent, so a kick that another song tuned goes back to the preset's own.
+    const of = (k, own) => (typeof tune[k] === "number" ? clamp(tune[k], ...KICK_TUNES[k]) : own);
+    add("kick.tune", tune.kick != null ? 12 * Math.log2(of("kick", 48) / 48) : base("kick.tune"), -12, 12);
+    add("kick.decay", base("kick.decay") + 2.5 * Math.log2(of("ring", 1)), 0, 10);
   } else if (instrument === "Driftwood") {
     add("model.brightness", (base("model.brightness") + t("bright") * 1.5) * Math.sqrt(bright), 0, 9);
     add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
@@ -99,21 +107,83 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
 export const KIT_READS = {
   Prism: ["f1.cutoff", "f1.resonance", "send.space", "send.echo", "fx1.amount"],
   Undertow: ["filter.cutoff", "filter.emphasis"],
-  Pulsar: ["chat.tone", "ohat.tone", "master.drive"],
+  Pulsar: ["chat.tone", "ohat.tone", "master.drive", "kick.tune", "kick.decay"],
   Driftwood: ["model.brightness", "reverb.mix"],
   Lumen: ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
   Tangle: [],
 };
 
 /**
+ * How busy a line each bass family suits, from 0 (a held note a bar) to 1 (six
+ * notes a bar or more): short, quick sounds take busy riffs, thick ones slower
+ * lines, and ones that swell or ring the sparse ones. SynthKit's own six vary,
+ * so each has its own place. Judged from how the sounds are built.
+ */
+const BASS_PACE = {
+  Pluck: 0.9, Rubber: 0.9, Octave: 0.9, Engine: 0.9, Reed: 0.9, Sub: 0.5, Felt: 0.5, Warmth: 0.5, Tar: 0.5, Dub: 0.2, Breath: 0.2, Swell: 0.2,
+  "Riptide Pluck": 0.9, "Acid Tide": 0.9, "Deep Current": 0.6, "Sub Floor": 0.5, "Hollow Reed": 0.4, "Wobble Deep": 0.2,
+};
+
+/** The same for the recorded basses: a plucked string takes quick lines, a bowed one held notes. */
+const SAMPLED_PACE = { contrabass_pizz: 0.9, tuba: 0.7, bassoon: 0.5, contrabass: 0.2 };
+
+/** How well a sound that suits lines as busy as `centre` suits a song's bass line: 3 at best, never less than 0.5, so any sound can still turn up. */
+function suitsLine(song, centre) {
+  const { pattern, patternB } = song.tracks.bass, bars = [...pattern, ...(patternB || [])];
+  const pace = Math.min(1, bars.reduce((n, b) => n + b.filter(Boolean).length, 0) / bars.length / 6);
+  return 0.5 + 2.5 * Math.max(0, 1 - Math.abs(pace - centre) / 0.5);
+}
+const bassSuits = (song, family, preset) => suitsLine(song, BASS_PACE[preset] ?? BASS_PACE[family] ?? 0.5);
+/** The recorded instrument a roll of 0..1 lands on for a part, a bass leaning towards those that suit the song's line; one whose range the part's lines don't fit gives way to one they do, or to the synth (null). */
+export function pickSampled(role, roll, song, ids) {
+  const suits = ids.map((id) => (role === "bass" ? suitsLine(song, SAMPLED_PACE[id] ?? 0.5) : 1)), lines = role === "drums" ? [] : partLines(song, role), fits = (id) => linesFit(role, lines, sampled(id));
+  const id = ids[weighted(roll, suits)];
+  if (fits(id)) return id;
+  return !ids.some(fits) ? null : ids[weighted(roll, suits.map((s, i) => (fits(ids[i]) ? s : 0)))];
+}
+
+/**
+ * Families a part leans towards, against 1 for the others: the warm pads are
+ * the usual synth pad (the user found many of the older ones harsh), and the
+ * others still turn up. The app's twin is KitSounds.FAMILY_LEAN.
+ */
+export const FAMILY_LEAN = { pad: { "Warm Pad": 9 } };
+
+/**
+ * Sounds new songs no longer choose: the user found these pads harsh. They stay
+ * in the catalog, so songs that already name one play as they did. The app's
+ * twin is KitSounds.RETIRED.
+ */
+export const RETIRED = { pad: ["Glimmer Choir", "Quay Choir", "Lilac Veil", "Sway Bloom", "Silver Veil", "Rain Strings", "Scale Bloom"] };
+
+/**
+ * Sounds a new song plays another of the same family instead of. Amber Hum is a
+ * steady tone that is mostly reverb, so on some notes its two sides nearly cancel
+ * when both speakers play the same (over 6 dB lost); Slate Hum has less reverb.
+ * Songs that already name one play as they did. The app's twin is KitSounds.STAND_INS.
+ */
+export const STAND_INS = { "Amber Hum": "Slate Hum" };
+
+/** Which of `weights` a roll of 0..1 lands on. */
+function weighted(roll, weights) {
+  let x = roll * weights.reduce((a, b) => a + b, 0), i = 0;
+  while (i < weights.length - 1 && x >= weights[i]) x -= weights[i++];
+  return i;
+}
+
+/**
  * Chooses a SynthKit sound for each part with its own random stream (`r`), so
- * a song's notes are the same with or without kits: first a family of sounds
+ * a song's notes are the same with or without kits, from the song's sound set
+ * (src/soundsets.js) if it has one: first a family of sounds
  * that suits the song's energy (each weighted by the square root of how many
  * it has, so a big family doesn't crowd out a small one), then one of its
- * presets that suits it. Ambient songs keep their hats dark, as the generator
- * always has.
+ * presets that suits it. The pad leans towards the warm family (FAMILY_LEAN), the
+ * bass towards sounds that suit its line, and a sound whose range the part's
+ * lines don't fit (src/ranges.js) gives way to one they do: from the set at that
+ * energy, else at any, else from outside the set (never one that holds like a pad).
+ * Ambient songs keep their hats dark, as the generator always has.
  */
-export function chooseKits(r, song, pick, range) {
+export function chooseKits(r, song, pick, range, set = null) {
   const e = Number(song.energy ?? 0.5);
   const tune = () => {
     const out = {};
@@ -121,13 +191,28 @@ export function chooseKits(r, song, pick, range) {
     return out;
   };
   for (const role of KIT_PARTS) {
-    let fams = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
-    if (!fams.length) fams = KIT_FAMILIES[role];
-    const weights = fams.map((f) => Math.sqrt(f.sounds.length));
-    let x = r() * weights.reduce((a, b) => a + b, 0), fi = 0;
-    while (fi < fams.length - 1 && x >= weights[fi]) x -= weights[fi++];
-    const [preset] = pick(r, fams[fi].sounds);
-    const kit = { preset, tune: tune() };
+    const offered = KIT_FAMILIES[role].map((f) => ({ family: f.family, sounds: f.sounds.filter(([n]) => !RETIRED[role]?.includes(n) && (!set || inSet(set, role, f.family, n))) }));
+    const near = (list) => list.map((f) => ({ family: f.family, sounds: f.sounds.filter(([, en]) => Math.abs(en - e) <= 0.3) })).filter((f) => f.sounds.length);
+    const any = offered.filter((f) => f.sounds.length), close = near(offered), fams = close.length ? close : any;
+    const suit = (list) => list.map((f) => f.sounds.map(([n]) => (role === "bass" ? bassSuits(song, f.family, n) : FAMILY_LEAN[role]?.[f.family] ?? 1)));
+    const rolls = [r(), r()];
+    const draw = (fams, by) => {
+      const fi = weighted(rolls[0], fams.map((f, i) => Math.sqrt(f.sounds.length) * by[i].reduce((a, b) => a + b, 0) / f.sounds.length));
+      return fams[fi].sounds[weighted(rolls[1], by[fi])][0];
+    };
+    let preset = draw(fams, suit(fams));
+    if (role !== "drums") {
+      const lines = partLines(song, role);
+      if (!linesFit(role, lines, preset)) {
+        for (const list of [fams, any, ...(set ? [near(KIT_FAMILIES[role])] : [])]) {
+          const suits = suit(list), fit = list.map((f, i) => f.sounds.map(([n], j) => (linesFit(role, lines, n) && !RETIRED[role]?.includes(n) && !(list !== fams && list !== any && holds(role, n)) ? suits[i][j] : 0)));
+          if (!fit.some((f) => f.some(Boolean))) continue;
+          preset = draw(list, fit);
+          break;
+        }
+      }
+    }
+    const kit = { preset: STAND_INS[preset] ?? preset, tune: tune() };
     if (role === "drums" && song.family === "ambient") kit.tune.bright = Math.min(kit.tune.bright, -0.3);
     if (role === "pad") song.pad = { ...(song.pad || {}), kit };
     else if (song.tracks[role]) song.tracks[role].kit = kit;
@@ -139,6 +224,7 @@ export function checkKit(role, kit) {
   if (!kit || typeof kit !== "object") return "kit must be an object";
   if (!KIT_SOUNDS[role]?.some(([n]) => n === kit.preset)) return `unknown ${role} kit preset ${kit.preset}`;
   for (const [k, v] of Object.entries(kit.tune || {})) {
+    if (role === "drums" && KICK_TUNES[k]) { if (typeof v !== "number" || v < KICK_TUNES[k][0] || v > KICK_TUNES[k][1]) return `kit tune ${k} must be ${KICK_TUNES[k].join(" to ")}`; continue; }
     if (!TUNES.includes(k)) return `unknown kit tune ${k}`;
     if (typeof v !== "number" || v < -1 || v > 1) return `kit tune ${k} must be -1..1`;
   }

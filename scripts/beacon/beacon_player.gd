@@ -21,14 +21,12 @@ const BASE_PRESET := {"drums": "Classic Eight", "bass": "Deep Current", "keys": 
 ## Every part the player plays: the song parts, plus a pad that holds the harmony's chords.
 const PARTS := ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"]
 ## Moods that lean on a pad (others get less of it).
-const PAD_MOODS := ["Drift", "Glow", "Tide"]
 const DRUM_NOTE := {"kick": 36, "snare": 38, "clap": 39, "hat": 42, "open": 46}
 ## The songs' part levels are mixed for SynthKit (web/src/song.js MIX). This
-## boosts the whole mix, and PAD_MIX is the pad's share of it; the mix effects
+## boosts the whole mix, and SongMix.PAD_MIX is the pad's share of it; the mix effects
 ## set the final loudness and stop peaks (BeaconMixFx).
 ## Same values in web/src/kit/kitplayer.js.
 const KIT_GAIN_DB := 7.5
-const PAD_MIX := 0.379
 
 var field: BeaconField = BeaconField.make_grid()
 var songs := {} # beacon id -> song
@@ -59,6 +57,15 @@ var meters := {}
 var _applied := {} # role -> {synth param id: value}
 var _param_t := 0.0
 var _gain := {} # role -> smoothed linear gain
+var _bends := NoteBends.new() # notes sliding or bending right now
+var _bend_clock := 0.0 # seconds of music scheduled, which _bends counts in
+var _bend_step := 0 # the 16th that clock is at
+## Whether this SynthKit can bend one note of a chord. Older ones (Android's, until it's rebuilt) play the notes plain.
+var _can_bend := false
+## Whether it can put Driftwood's strings in tune; and the parts whose song wants that.
+var _can_tune := false
+var _kit_in_tune := {}
+var bent := 0 # bends sent (for tests)
 var _pad_notes: Array = [] # the chord the pad is holding
 var _awake := {} # role -> Prism part awake (out.gain 1) or asleep (0)
 ## SynthKit sounds (KitSounds): the preset each part has loaded ("" = its base
@@ -73,6 +80,7 @@ var _presets := {} # instrument -> {preset name: preset}
 ## the program the blend wants has loaded.
 var samples: SampleBank = null
 var sample_rigs := {} # role -> InstrumentRig (Sampler)
+var _bass_trim := 0.0 # dB that keeps a bass line moved up an octave as loud (BeaconMixer.step_events)
 var _sample_live := {} # role -> program id loaded in that rig
 var _sample_want := {} # role -> program id the blend wants ("" = synth)
 var _sample_level := {} # role -> dB matching the program to the synth (program.json level)
@@ -106,6 +114,9 @@ func _ready() -> void:
 	if quality == null:
 		quality = AudioQuality.new()
 	mix_fx = BeaconMixFx.new()
+	var can: Dictionary = ClassDB.class_call_static("JamSynth", "get_capabilities") if ClassDB.class_has_method("JamSynth", "get_capabilities") else {}
+	_can_bend = ClassDB.class_has_method("JamSynth", "note_bend") and bool(can.get("note_bend", false))
+	_can_tune = bool(can.get("string_tune", false))
 	effects_on = bool(FieldPrefs.get_value("effects", true))
 	pumping_on = bool(FieldPrefs.get_value("pumping", true))
 	for role in PARTS:
@@ -116,8 +127,6 @@ func _ready() -> void:
 		add_child(rig)
 		rig.sequencer.enabled = false # the beacon blend plays these, not their own sequencers
 		rig.player.bus = mix_fx.bus(role)
-		if role == "drums" and mix_fx.fx:
-			mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 		var base := _preset(INSTRUMENT[role], BASE_PRESET[role])
 		if not base.is_empty():
 			rig.load_preset(base)
@@ -310,6 +319,7 @@ func _process(delta: float) -> void:
 		return
 	if Transport.running and quality.update(audio_load(), delta):
 		_apply_quality()
+	mix_fx.hear(_synth_for("drums"))
 	if samples:
 		samples.poll()
 		for role in rigs:
@@ -320,9 +330,9 @@ func _process(delta: float) -> void:
 		var want := float(mix[role].gain) if Transport.running and audible(role) else 0.0
 		_gain[role] = lerpf(_gain[role], want, minf(1.0, delta * 6.0))
 		var db := linear_to_db(maxf(_gain[role], 0.0001)) + KIT_GAIN_DB
-		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")))
+		rigs[role].set_volume_db(-80.0 if _swapping.get(role, false) else db + KitSounds.trim(kit_loaded.get(role, "")) + (_bass_trim if role == "bass" else 0.0))
 		if sample_rigs.has(role):
-			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)))
+			sample_rigs[role].set_volume_db(db + float(_sample_level.get(role, 0.0)) + _sampled_trim(role))
 		# A Prism part faded out of the blend (or played by its Sampler) sleeps: no voices, no CPU.
 		if _awake.has(role): # kept for every part: its next preset may be Prism's
 			var awake: bool = _gain[role] > 0.0005 and not _use_sampler.get(role, false)
@@ -334,9 +344,17 @@ func _process(delta: float) -> void:
 	_param_t -= delta
 	if _param_t <= 0.0:
 		_param_t = 0.1
+		_mark_bar()
 		for role in rigs:
 			_apply_params(role)
 		_apply_fx()
+
+
+## Where the music is, in bars: what a song's own moves are counted from.
+func _mark_bar() -> void:
+	var bar := Transport.current_beat() / 4.0 if Transport.running else 0.0
+	for a in active:
+		a["bar"] = maxf(0.0, bar)
 
 
 func _apply_fx() -> void:
@@ -372,9 +390,12 @@ func _apply_params(role: String) -> void:
 			_load_kit(role, want.preset)
 		_swapping[role] = false
 		_kit_tune[role] = want.tune if want.tune is Dictionary else {}
+		_kit_in_tune[role] = bool(want.get("inTune", false))
 	var target: Dictionary
 	if kit_loaded.get(role, "") != "":
-		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}))
+		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}), SongMoves.bright(active, mix[role].get("sources", []), role))
+		if _can_tune and rigs[role].instrument == "Driftwood": # (a preset load turns it off)
+			target["model.in_tune"] = 1.0 if _kit_in_tune.get(role, false) else 0.0
 	else:
 		target = ParamMap.to_synth(role, mix[role].params)
 	var done: Dictionary = _applied[role]
@@ -440,7 +461,7 @@ func _update_meters(delta: float) -> void:
 		var peak := maxf(pk.x, pk.y)
 		if sample_rigs.has(role):
 			var sp: Vector2 = sample_rigs[role].synth.take_peak()
-			peak = maxf(peak, maxf(sp.x, sp.y) * db_to_linear(float(_sample_level.get(role, 0.0))))
+			peak = maxf(peak, maxf(sp.x, sp.y) * db_to_linear(float(_sample_level.get(role, 0.0)) + _sampled_trim(role)))
 		var level := peak * float(_gain.get(role, 0.0)) * kit
 		var v := clampf((linear_to_db(maxf(level, 1e-6)) - METER_FLOOR_DB) / -METER_FLOOR_DB, 0.0, 1.0)
 		var was := float(meters.get(role, 0.0))
@@ -516,6 +537,13 @@ func _wanted_sample(role: String) -> String:
 	return str(mix.get(role, {}).get("sample", ""))
 
 
+## What the song playing a part adds to its recorded instrument, in dB.
+func _sampled_trim(role: String) -> float:
+	if role == "pad":
+		return SongMix.sampled_trim(harmony.song, "pad") if not harmony.song.is_empty() else 0.0
+	return float(mix.get(role, {}).get("sampledTrim", 0.0))
+
+
 func _want_sample(role: String, id: String) -> void:
 	if id == _sample_want.get(role, ""):
 		return
@@ -550,8 +578,6 @@ func _sample_rig(role: String) -> InstrumentRig:
 	rig.sequencer.enabled = false
 	rig.set_volume_db(-80.0)
 	rig.player.bus = mix_fx.bus(role)
-	if role == "drums" and mix_fx.fx:
-		mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 	sample_rigs[role] = rig
 	return rig
 
@@ -598,9 +624,18 @@ func _play_step(index: int, beat: float) -> void:
 		if absf(target - Transport.bpm) > 0.5:
 			# Glide: close a third of the gap per bar (Transport applies it on the next bar line).
 			Transport.set_tempo(Transport.bpm + (target - Transport.bpm) * 0.35)
+	var sixteenth := 15.0 / Transport.bpm
+	_bend_clock += (index - _bend_step) * sixteenth if index > _bend_step else sixteenth
+	_bend_step = index
 	if step == 0:
-		_play_pad(bar, beat)
-	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step):
+		_play_pad(bar, beat, sixteenth)
+	var sounds := {}
+	for role in BeaconMixer.ROLES:
+		sounds[role] = _sound_of(role)
+	sounds.inTune = _can_tune and bool(_kit_in_tune.get("pluck", false))
+	for ev in BeaconMixer.step_events(active, mix, harmony, bar, step, sounds):
+		if ev.role == "bass":
+			_bass_trim = float(ev.get("trim", 0.0))
 		var synth: JamSynth = _synth_for(ev.role)
 		# A swung note starts late but ends where it's written, so it can't cut off the same note played next.
 		var on := Transport.frame_for(synth, beat + float(ev.get("late", 0.0)) * 0.25)
@@ -608,13 +643,27 @@ func _play_step(index: int, beat: float) -> void:
 			var n: int = DRUM_NOTE[ev.voice]
 			synth.note_on(n, ev.vel, on)
 			synth.note_off(n, Transport.frame_for(synth, beat + 0.2))
+			if ev.voice == "kick":
+				mix_fx.kick(synth, ev.vel, on)
 		else:
 			var off := Transport.frame_for(synth, beat + ev.gate * 0.25 * 0.95)
 			for n in ev.notes:
 				synth.note_on(n, ev.vel, on)
 				synth.note_off(n, off)
+			var late := float(ev.get("late", 0.0))
+			_bends.strike(ev.role, ev.notes, _bend_clock + late * sixteenth, (float(ev.gate) * 0.95 - late) * sixteenth, sixteenth, ev.get("bends", []), ev.get("vib", 0.0))
 		played[ev.role] += 1
 		note_played.emit(ev.role, ev.id)
+	for b in _bends.take(_bend_clock + sixteenth):
+		if _can_bend:
+			var synth := _synth_for(b[0])
+			bent += 1
+			synth.note_bend(b[1], b[2], Transport.frame_for(synth, beat + (b[3] - _bend_clock) / sixteenth * 0.25))
+
+
+## The sound a part's notes play on right now, as in BeaconMixer.step_events' `sounds`.
+func _sound_of(role: String) -> String:
+	return BeaconMixer.NoteRanges.sampled(sample_playing(role)) if _use_sampler.get(role, false) else str(kit_loaded.get(role, ""))
 
 
 func transport_stopped() -> void:
@@ -623,23 +672,28 @@ func transport_stopped() -> void:
 	for role in sample_rigs:
 		sample_rigs[role].synth.all_notes_off()
 	_pad_notes = []
+	_bends.clear()
+	harmony.last = {}
 
 
-## How much pad a song wants: calm, low-energy songs lean on it.
+## How much pad a song puts in the mix. `loop` turns it down where the song's
+## verses have none: only the verse plays here.
 static func pad_level(song: Dictionary) -> float:
-	var energy := float(song.get("energy", 0.5))
-	var mood_k := 1.0 if song.get("mood", "") in PAD_MOODS else 0.6
-	# A remixed song may carry its own pad level (Remix's pad slider).
-	return clampf(0.75 - energy * 0.6, 0.12, 0.7) * mood_k * PAD_MIX * float(song.get("padLevel", 1.0))
+	var pad = song.get("pad")
+	var loops := float(pad.get("loop", 1.0)) if pad is Dictionary else 1.0
+	return SongMix.pad_level(song) * SongMix.part_gain(song, "pad") * loops
 
 
 ## The pad holds the harmony's chord (root, third, fifth, seventh), tied across
 ## bars while the chord stays the same so it swells instead of retriggering.
-func _play_pad(bar: int, beat: float) -> void:
+func _play_pad(bar: int, beat: float, sixteenth: float) -> void:
 	if mix.get("pad", {}).get("gain", 0.0) <= 0.001 or harmony.song.is_empty():
 		return
-	var chord: Array = harmony.chord_voices(bar, 3, 4)
+	var chord := BeaconMixer.pad_chord(harmony, bar, _sound_of("pad"))
+	var bends := BeaconMixer.pad_bends(harmony, bar, chord, _sound_of("pad"))
 	if chord == _pad_notes:
+		_bends.settle("pad", _bend_clock)
+		_bends.move("pad", _bend_clock, sixteenth, bends)
 		return
 	var synth: JamSynth = _synth_for("pad")
 	var at := Transport.frame_for(synth, beat)
@@ -648,5 +702,6 @@ func _play_pad(bar: int, beat: float) -> void:
 	for n in chord:
 		synth.note_on(n, 0.7, at)
 	_pad_notes = chord
+	_bends.strike("pad", chord, _bend_clock, 16.0 * sixteenth, sixteenth, bends)
 	played["pad"] += 1
 	note_played.emit("pad", harmony.id)

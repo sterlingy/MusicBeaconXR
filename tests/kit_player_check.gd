@@ -85,6 +85,13 @@ func _ready() -> void:
 
 	Transport.stop()
 	FieldPrefs.set_value("remix", was_remix)
+	# A pad that rests in the verses is silent here, and a song stored without `loop` keeps its pad.
+	var calm := {"energy": 0.3, "mood": "Glow"}
+	var usual := BeaconPlayer.pad_level(calm)
+	calm["pad"] = {"loop": 0}
+	check(usual > 0.1 and BeaconPlayer.pad_level(calm) == 0.0, "a pad with loop 0 rests while the verse loops")
+	calm["pad"] = {"sample": "strings"}
+	check(BeaconPlayer.pad_level(calm) == usual, "a pad without loop plays as before")
 	print("kit_player_check: ", "OK" if failures == 0 else "FAILED", " (%d failure(s))" % failures)
 	get_tree().quit(1 if failures else 0)
 

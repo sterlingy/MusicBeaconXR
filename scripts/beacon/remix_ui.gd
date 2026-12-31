@@ -295,7 +295,7 @@ static func swap_label(sw: String) -> String:
 
 
 func _next_swap(part: String) -> void:
-	var i: int = (_swaps[part].get_meta("swap", 0) + 1) % Remix.SWAPS[part].size()
+	var i := Remix.next_swap(part, int(_swaps[part].get_meta("swap", 0)))
 	_swaps[part].set_meta("swap", i)
 	if not _on.button_pressed:
 		_on.set_pressed_no_signal(true) # changing the sound means you want to hear it

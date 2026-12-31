@@ -115,7 +115,7 @@ func check_presets() -> int:
 	return bad
 
 
-## Plays four bars of a song's part like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
+## Plays a song's part once through, four to eleven bars, like BeaconPlayer: same notes, same settings. `chorus` plays its chorus notes and chords.
 func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Array:
 	var t: Dictionary = song.tracks.get(role, {})
 	var kit = t.get("kit")
@@ -153,7 +153,22 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 	var pending := {} # frame -> notes to release
 	var frame := 0
 	var progression: Array = song.sections.chorus.progression if chorus else song.progression
-	for bar in 4:
+	var in_range := {} # every part plays inside its sound's range (note_ranges.gd)
+	var ranges := BeaconMixer.NoteRanges
+	var up := 0
+	var step_sec := 15.0 / float(song.bpm)
+	if role != "drums":
+		in_range = ranges.sound_range(role, kit.preset if kit is Dictionary else "")
+	if not in_range.is_empty():
+		var line: Array
+		if role == "pad":
+			line = ranges.chord_line(song.key, progression, ranges.PAD_VOICING[0], ranges.PAD_VOICING[1])
+		elif role == "keys":
+			line = ranges.chord_line(song.key, progression, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
+		else:
+			line = ranges.part_line(role, t, t.patternB if chorus else t.pattern, progression, song.key, BeaconMixer.part_octave(song, role), step_sec)
+		up = ranges.settle(role, line, in_range).up
+	for bar in clampi(t.pattern.size() if t.pattern is Array else 4, 4, 11):
 		var bar_pat
 		if role == "drums":
 			bar_pat = t.pattern if bar % 2 == 0 or not t.has("patternB") else t.patternB
@@ -181,7 +196,10 @@ func render(role: String, song: Dictionary, chorus := false) -> PackedVector2Arr
 				elif role == "keys":
 					notes = BeaconMixer.voiced_chord(song.key, progression, bar, int(round(t.params.get("octave", 4))), int(round(t.params.get("voicing", 3))))
 				else:
-					notes = [BeaconMixer.fold_into_range(role, BeaconMixer.chord_tone(song.key, chord, int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0))))]
+					var written: int = BeaconMixer.chord_tone(song.key, chord, BeaconMixer.home_step(int(ev.d), chord) if t.get("free", false) else int(ev.d), BeaconMixer.part_octave(song, role) + int(ev.get("o", 0)))
+					notes = [ranges.note_in_range(in_range, written + 12 * up, float(ev.g) * 0.95 * step_sec) if role == "bass" else BeaconMixer.fold_into_range(role, written) + 12 * up]
+				if role == "pad" or role == "keys":
+					notes = notes.map(func(n): return n + 12 * up)
 				for n in notes:
 					s.note_on(n, float(ev.v))
 				var off := frame + int(step_frames * float(ev.g) * 0.95)

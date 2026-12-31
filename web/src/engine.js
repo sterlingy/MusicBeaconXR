@@ -5,10 +5,13 @@
 // instruments (synthMode "web", kept for comparing until they're retired).
 
 import { weigh } from "./beacons.js";
-import { generateSong, ROLES } from "./song.js";
-import { blend, Harmony, stepEvents, targetTempo } from "./mixer.js";
+import { ROLES } from "./song.js";
+import { builtInSong } from "./songpicks.js";
+import { blend, Harmony, padChord, padBends, stepEvents, targetTempo } from "./mixer.js";
+import { NoteBends } from "./bends.js";
 import { Bus, makeInstruments } from "./synths.js";
 import { songPosition } from "./form.js";
+import { sampledTrim } from "./songmix.js";
 import { makeKitInstruments, padGain } from "./kit/kitplayer.js";
 import { mixFx } from "./mixfx.js";
 import * as Remix from "./remix.js";
@@ -27,6 +30,7 @@ export class BeaconEngine {
     this.songCache = new Map();
     this.opts = { active: 3, sharpness: 1.5 };
     this.harmony = new Harmony();
+    this.bends = new NoteBends(); // notes sliding or bending right now
     this.bpm = 108;
     this.tempoGlide = 0.35; // fraction of the gap closed per bar
     this.lookahead = 0.12;
@@ -37,10 +41,12 @@ export class BeaconEngine {
     this.recent = []; // recently played events, for the UI
     this.stepLog = [];
     this.clockT = null; // song-clock time sampled at the last bar line (while playing)
+    this.within = 0; // how far into its bar the music is scheduled, for what moves inside a bar
     this.anchor = { t: 0, beat: 0, bpm: 108 }; // audio time -> beats, for automation
     this.beatAt = (t) => this.anchor.beat + ((t - this.anchor.t) * this.anchor.bpm) / 60;
     this.synthMode = "kit";
     this.samplesOn = true; // orchestral samples, or every part on its own synth
+    this._gains = {}; // the level each part was last sent
     this.effectsOn = true; // the mix's reverb, echo, pumping and glue (src/mixfx.js)
     this.pumpingOn = true; // the synths dipping after each kick
     // Remix (src/remix.js): the listener's own settings over whatever plays. Off: untouched.
@@ -85,7 +91,7 @@ export class BeaconEngine {
     if (this.overrides.has(id)) return this.overrides.get(id);
     let s = this.songCache.get(id);
     if (!s) {
-      s = generateSong(`${this.field.kind}:${id}`);
+      s = builtInSong(this.field.kind, id);
       this.songCache.set(id, s);
     }
     return s;
@@ -135,8 +141,8 @@ export class BeaconEngine {
    * to a different bar in the middle of one.
    */
   _position(t = this.running && this.clockT != null ? this.clockT : wallNow() + this.timeOffset) {
-    for (const a of this.active) a.pos = songPosition(a.song, t);
-    if (this.harmony.song) this.harmony.pos = this.active.find((a) => a.id === this.harmony.id)?.pos || songPosition(this.harmony.song, t);
+    for (const a of this.active) a.pos = songPosition(a.song, t, this.within);
+    if (this.harmony.song) this.harmony.pos = this.active.find((a) => a.id === this.harmony.id)?.pos || songPosition(this.harmony.song, t, this.within);
   }
 
   /** Recomputes weights and the blended mix for the current position. */
@@ -185,8 +191,11 @@ export class BeaconEngine {
     this.bus.master.gain.value = this.volume;
     this.running = true;
     this.step = 0;
+    this.bends.clear();
+    this.harmony.last = {};
     this.nextTime = this.ctx.currentTime + 0.1;
     this.clockT = null;
+    this.within = 0;
     this.refresh();
     this.bpm = targetTempo(this.active);
     this._setTempo(this.bpm);
@@ -220,6 +229,7 @@ export class BeaconEngine {
       for (const r of this._parts()) this.inst.channels[r].set("level", 0, 0.05);
       this.inst.stop?.();
     }
+    this._gains = {};
     this._emit();
   }
 
@@ -305,11 +315,21 @@ export class BeaconEngine {
     if (this.mix && this.inst) this._applyFx();
   }
 
-  _applyFx() {
+  /**
+   * The mix effects for the blend. Their settings can't be given a time and glide
+   * by themselves, so what's due `at` a beat ahead (the end of a move) waits until
+   * just before it. A hidden page's timers are too slow for that: it sends at once.
+   */
+  _applyFx(at = 0) {
     if (!this.inst.fx) return;
     const sampled = {};
     for (const role of this._parts()) sampled[role] = !!this.inst[role].useSampler;
-    this.inst.fx.setParams(mixFx(this.active, this.mix, { sampled, effects: this.effectsOn, pumping: this.pumpingOn, quality: this.inst.fxQuality }));
+    const { fx } = this.inst, params = mixFx(this.active, this.mix, { sampled, effects: this.effectsOn, pumping: this.pumpingOn, quality: this.inst.fxQuality });
+    if (!this.inst.partEq) for (const id of Object.keys(params)) if (id.includes(".eq_")) delete params[id];
+    if (!this.inst.lowDuck) for (const id of Object.keys(params)) if (id.includes(".low_duck")) delete params[id];
+    const wait = at - this.ctx.currentTime - 0.02, turn = (this._fxTurn = (this._fxTurn || 0) + 1);
+    if (wait > 0.01 && wait < 0.5) setTimeout(() => { if (this.running && this.inst?.fx === fx && turn >= this._fxTurn - 1) fx.setParams(params); }, wait * 1000);
+    else fx.setParams(params);
   }
 
   setVolume(v) {
@@ -317,24 +337,31 @@ export class BeaconEngine {
     if (this.bus) this.bus.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 
-  _applyMix(tc = 0.15) {
+  /** Sends the blend to the instruments. `at`: the beat it's for, when songs that fade and move are playing. */
+  _applyMix(tc = 0.15, at = 0) {
+    const level = (part, gain) => {
+      // A part that starts on this beat without a fade is there for its first note.
+      const starts = at && gain > 0.001 && !((this._gains[part] || 0) > 0.001);
+      this.inst.channels[part].set("level", gain, starts ? 0.004 : tc, starts ? at - 0.02 : at);
+      this._gains[part] = gain;
+    };
     for (const role of ROLES) {
       const m = this.mix.roles[role];
       const inst = this.inst[role];
       inst.setKit?.(m.kits, m.bright);
       inst.setParams(m.params);
-      inst.setSample?.(this.samplesOn ? m.sample : null);
+      inst.setSample?.(this.samplesOn ? m.sample : null, m.sampledTrim);
       inst.setAutomation(m.automation, this.beatAt);
-      this.inst.channels[role].set("level", m.gain, tc);
+      level(role, m.gain);
       inst.applyChannel(this.ctx.currentTime, tc);
     }
     if (this.inst.pad) {
-      this.inst.channels.pad.set("level", padGain(this.active), tc);
-      this.inst.pad.setSample?.((this.samplesOn && this.harmony?.song?.pad?.sample) || null);
+      level("pad", padGain(this.active));
+      this.inst.pad.setSample?.((this.samplesOn && this.harmony?.song?.pad?.sample) || null, sampledTrim(this.harmony?.song, "pad"));
       const padKit = this.harmony?.song?.pad?.kit;
       this.inst.pad.setKit?.([{ preset: padKit?.preset || "", tune: padKit?.tune || null, share: 1 }], 1);
     }
-    this._applyFx();
+    this._applyFx(at);
   }
 
   _tick() {
@@ -354,9 +381,11 @@ export class BeaconEngine {
       // Move every song to the bar it's on at the middle of this bar, then
       // re-blend: sections change layers, brightness and chords on bar lines.
       this.clockT = wallNow() + this.timeOffset + (t - this.ctx.currentTime) + 120 / this.bpm;
+      this.within = 0;
       this._position();
       this.mix = blend(this.active);
-      this._applyMix(0.25);
+      this._applyMix(0.25, this.active.some((a) => a.song.ring > 0 || a.pos.moving || this._moved) ? t : 0);
+      this._moved = this.active.some((a) => a.pos.moving);
       if (this.harmony.update(this.active, bar)) this._note("harmony", this.harmony.describe(bar));
       this.harmony.pos = this.active.find((a) => a.id === this.harmony.id)?.pos || songPosition(this.harmony.song, this.clockT);
       const target = targetTempo(this.active);
@@ -365,8 +394,18 @@ export class BeaconEngine {
       this._setTempo(this.bpm);
       // SynthKit's pad holds the harmony's chord (root, third, fifth, seventh).
       if (this.inst.pad && this.harmony.song && padGain(this.active) > 0.001) {
-        this.inst.pad.hold(this.harmony.chordVoices(bar, 3, 4), t);
+        const sound = this.inst.pad.sound, chord = padChord(this.harmony, bar, sound), sixteenth = 60 / this.bpm / 4;
+        if (this.inst.pad.hold(chord, t)) this.bends.strike("pad", chord, t, 16 * sixteenth, sixteenth);
+        else this.bends.settle("pad", t);
+        this.bends.move("pad", t, sixteenth, padBends(this.harmony, bar, chord, sound));
       }
+    }
+    else if (this.active.some((a) => a.pos?.moving)) {
+      // Fades and moves carry on through the bar.
+      this.within = s / 16;
+      this._position();
+      this.mix = blend(this.active);
+      this._applyMix(0.25, t);
     }
     const stepDur = 60 / this.bpm / 4;
     this.anchor = { t, beat: n / 4, bpm: this.bpm };
@@ -375,7 +414,9 @@ export class BeaconEngine {
       const a = this.mix.roles[role].automation;
       if (a && (a["reverb.send"] || a["delay.send"] || a["chorus.mix"] || a["master.drive"] || a.drive)) this.inst[role].applyChannel(t, 0.03);
     }
-    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s) : []) {
+    const sounds = Object.fromEntries(ROLES.map((role) => [role, this.inst[role].sound ?? ""]));
+    sounds.inTune = !!this.inst.pluck.inTune;
+    for (const ev of this.harmony.song ? stepEvents(this.active, this.mix, this.harmony, bar, s, sounds) : []) {
       const inst = this.inst[ev.role];
       // A swung note starts late but ends where it's written, so it can't cut off the same note played next.
       const late = ev.late || 0, at = t + late * stepDur, dur = (ev.gate * 0.95 - late) * stepDur;
@@ -384,9 +425,11 @@ export class BeaconEngine {
         if (ev.voice === "kick") this.inst.fx?.kick(ev.vel, at);
       }
       else if (ev.role === "keys") inst.chord(ev.notes, at, dur, ev.vel);
-      else inst.note(ev.notes[0], at, dur, ev.vel);
+      else inst.note(ev.notes[0], at, dur, ev.vel, ev.trim);
+      if (ev.role !== "drums") this.bends.strike(ev.role, ev.notes, at, dur, stepDur, ev.bends, ev.vib);
       this.recent.push({ ...ev, time: at });
     }
+    for (const [role, note, semis, at] of this.bends.take(t + stepDur)) this.inst[role]?.bend?.(note, semis, at);
     if (this.recent.length > 200) this.recent.splice(0, this.recent.length - 200);
     this.position = { bar, step: s };
     this.stepLog.push({ time: t, bar, step: s });

@@ -13,35 +13,29 @@ import { toSynth } from "./parammap.js";
 import { SampleLibrary, PartSampler } from "./samples.js";
 import { kitParams, kitTrim, kitInstrument, KIT_READS, BEACON_PRESETS } from "../kitsounds.js";
 import { chooseKit } from "../mixer.js";
+import { sampled } from "../ranges.js";
 import { FX_PARTS, QUALITY } from "../mixfx.js";
+import { padLevel, partGain } from "../songmix.js";
+
+export { padLevel, PAD_MIX } from "../songmix.js";
 
 export const INSTRUMENT = { drums: "Pulsar", bass: "Undertow", keys: "Prism", lead: "Prism", pluck: "Driftwood", texture: "Tangle", pad: "Prism" };
 export const BASE_PRESET = { drums: "Classic Eight", bass: "Deep Current", keys: "Prism Keys", lead: "Comet Tail", pluck: "Nylon Pluck", texture: "Drone Garden", pad: "Aurora Pad" };
 export const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"];
 export const DRUM_NOTE = { kick: 36, snare: 38, clap: 39, hat: 42, open: 46 };
-const PAD_MOODS = ["Drift", "Glow", "Tide"];
 /**
- * SynthKit's output boost, and the pad's share. The songs' part levels are
+ * SynthKit's output boost (the pad's share is PAD_MIX, src/songmix.js). The songs' part levels are
  * mixed for SynthKit (song.js MIX); the mix effects set the final loudness and
  * stop peaks (src/mixfx.js). Same values in beacon_player.gd.
  */
 export const KIT_GAIN_DB = 7.5;
-export const PAD_MIX = 0.379;
 const AWAKE = 0.0005;
 /** A part fades out for this long before its synth changes (a swap cuts ringing notes, which would click). */
 const SWAP_FADE_MS = 80;
 
-/** How much pad a song wants: calm, low-energy songs lean on it (BeaconPlayer.pad_level). */
-export function padLevel(song) {
-  const energy = Number(song.energy ?? 0.5);
-  const moodK = PAD_MOODS.includes(song.mood) ? 1 : 0.6;
-  // A remixed song may carry its own pad level (Remix's pad slider, src/remix.js).
-  return Math.max(0.12, Math.min(0.7, 0.75 - energy * 0.6)) * moodK * PAD_MIX * Number(song.padLevel ?? 1);
-}
-
-/** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants. */
+/** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants (or its verse, `pad.loop`, when only that loops). */
 export function padGain(active) {
-  return active.reduce((s, a) => s + a.w * padLevel(a.song) * (a.pos?.shaped ? a.pos.pad ?? 1 : 1), 0);
+  return active.reduce((s, a) => s + a.w * padLevel(a.song) * partGain(a.song, "pad") * (a.pos?.shaped ? (a.pos.pad ?? 1) + (a.pos.rings?.pad ?? 0) : a.song.pad?.loop ?? 1), 0);
 }
 
 /** Phones get Prism's light voices and a smaller voice budget, like the app on Android. */
@@ -62,17 +56,21 @@ export function changedParams(done, target) {
 }
 
 export class KitPart {
-  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1 } = {}) {
+  constructor(role, synth, channel, sampler = null, { instrument = INSTRUMENT[role], presetFor = null, prepare = () => {}, gain = 1, bends = false, tunes = false } = {}) {
     this.role = role;
     this.synth = synth;
     this.channel = channel;
     this.instrument = instrument;
     this.presetFor = presetFor; // (instrument, name) => preset JSON
     this.prepare = prepare; // re-applies the device's voice settings after a preset load
+    this.bends = bends; // whether this SynthKit can bend one note
+    this.tunes = tunes; // whether it can put Driftwood's strings in tune
+    this.kitInTune = false; // whether the song wants them so
     this.gain = gain; // the channel's input gain before the preset's trim
     this.kitName = ""; // the SynthKit preset loaded ("" = the base preset, played through parammap)
     this.kitBase = {}; // the loaded preset's values kitParams moves
     this.kitTune = null;
+    this.trim = 0; // dB for a line moved up an octave (note())
     this.kitBright = 1;
     this.loading = null;
     this.loads = Promise.resolve(); // preset loads run one at a time: a load can change the synth's instrument
@@ -86,8 +84,11 @@ export class KitPart {
   setParams(params) {
     if (this.loading !== null) return;
     const target = this.kitName ? kitParams(this.instrument, (id) => this.kitBase[id] ?? 0, this.kitTune || {}, this.kitBright) : toSynth(this.role, params || {});
+    if (this.kitName && this.tunes && this.instrument === "Driftwood") target["model.in_tune"] = this.kitInTune ? 1 : 0; // (a preset load turns it off)
     for (const [id, v] of Object.entries(changedParams(this.applied, target))) this.synth.setParam(id, v);
   }
+  /** Whether this part's strings are in tune right now (stepEvents' `sounds.inTune`). */
+  get inTune() { return this.tunes && this.kitInTune; }
   /** The SynthKit sounds the blend asks for (mixer.js kitShares): keeps the loaded one until another is clearly louder. */
   setKit(kits, bright = 1) {
     if (!this.presetFor) return;
@@ -96,6 +97,7 @@ export class KitPart {
     this.kitBright = bright;
     if (want.preset === this.kitName && this.loading === null) {
       this.kitTune = want.tune;
+      this.kitInTune = !!want.inTune;
       return;
     }
     if (this.loading === want.preset) return;
@@ -127,14 +129,21 @@ export class KitPart {
     for (const id of KIT_READS[this.instrument] || []) this.kitBase[id] = this.synth.getParam(id);
     this.kitName = want.preset;
     this.kitTune = want.tune;
+    this.kitInTune = !!want.inTune;
     this.applied = {};
+    this.trim = 0; // the next note brings the new sound's own
     level.cancelScheduledValues(now());
-    level.setTargetAtTime(this.gain * Math.pow(10, (want.preset ? kitTrim(want.preset) : 0) / 20), now(), 0.005);
+    level.setTargetAtTime(this._gain(), now(), 0.005);
     this.loading = null;
   }
-  /** The sampled instrument the blend wants for this part (null = the synth). */
-  setSample(id) {
+  /** The synth's level: the part's, its preset's trim, and the trim of a line moved up an octave. */
+  _gain() { return this.gain * Math.pow(10, ((this.kitName ? kitTrim(this.kitName) : 0) + this.trim) / 20); }
+  /** The sound notes play on right now, as stepEvents' `sounds` takes it. */
+  get sound() { return this.useSampler ? sampled(this.sampler.live) : this.kitName; }
+  /** The sampled instrument the blend wants for this part (null = the synth), and the dB its song adds to it. */
+  setSample(id, trim = 0) {
     if (!this.sampler) return;
+    if (id) this.sampler.setTrim(trim);
     if (!id) {
       this._switch(false);
       this.sampler.wanted = null;
@@ -162,11 +171,17 @@ export class KitPart {
     s.noteOff(n, t + 0.1);
   }
   chord(notes, t, dur, vel) { for (const n of notes) this.note(n, t, dur, vel); }
-  note(n, t, dur, vel) {
+  note(n, t, dur, vel, trim = 0) {
+    if (!this.useSampler && trim !== this.trim && this.loading === null) { // (recorded sounds have none)
+      this.trim = trim;
+      this.channel.input.gain.setTargetAtTime(this._gain(), t, 0.003);
+    }
     const s = this.target;
     s.noteOn(n, vel, t);
     s.noteOff(n, t + dur);
   }
+  /** Bends one sounding note, in semitones (src/bends.js). A SynthKit without it plays the notes plain. */
+  bend(n, semis, t) { if (this.bends) this.target.noteBend(n, semis, t); }
   /** The pad holds a chord, tied across bars while it stays the same so it swells instead of retriggering. */
   hold(notes, t) {
     if (notes.length === this.held.length && notes.every((n, i) => n === this.held[i])) return false;
@@ -239,7 +254,7 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     sampleIn.connect(ch.level);
     const sampler = library && role !== "texture" ? new PartSampler(kit, library, sampleIn, { phone }) : null;
     if (sampler) samplers.push(sampler);
-    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain });
+    out[role] = new KitPart(role, synth, ch, sampler, { presetFor, prepare, gain, bends: !!kit.capabilities?.note_bend, tunes: !!kit.capabilities?.string_tune });
     synths.push(synth);
   }));
   // The whole mix through SynthKit's mix effects (src/mixfx.js), instead of the browser's compressor.
@@ -251,6 +266,8 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     });
     bus.useMixFx(fx);
     out.fx = fx;
+    out.lowDuck = !!kit.capabilities?.low_duck; // the bass's lows making way under the kick
+    out.partEq = !!kit.capabilities?.part_eq; // each part's own EQ, for what moves (src/moves.js)
     out.fxQuality = phone ? QUALITY.phone : QUALITY.web;
   }
   out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); fx?.setTempo(bpm); };

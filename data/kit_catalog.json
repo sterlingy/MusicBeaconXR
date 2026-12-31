@@ -2346,6 +2346,3505 @@
    "beacon",
    "Lumen",
    "2026-12-30"
+  ],
+  [
+   "Cellar Hearth",
+   "Warm Pad",
+   0.15,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Ember Hearth",
+   "Warm Pad",
+   0.22,
+   -6.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Woollen Hearth",
+   "Warm Pad",
+   0.3,
+   -9.7,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Harvest Hearth",
+   "Warm Pad",
+   0.38,
+   -6.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Cedar Hearth",
+   "Warm Pad",
+   0.46,
+   -10.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Tidal Hearth",
+   "Warm Pad",
+   0.52,
+   -10.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Amber Hearth",
+   "Warm Pad",
+   0.6,
+   -6.3,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Copper Hearth",
+   "Warm Pad",
+   0.68,
+   -7.4,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Velvet Hearth",
+   "Warm Pad",
+   0.75,
+   -9.1,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
+  ],
+  [
+   "Daybreak Hearth",
+   "Warm Pad",
+   0.84,
+   -7.9,
+   "beacon",
+   "Lumen",
+   "2026-12-30"
   ]
- ]
+ ],
+ "ranges": {
+  "bass": {
+   "Deep Current": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.1,
+     -4
+    ]
+   },
+   "Riptide Pluck": {
+    "short": 52,
+    "held": 45,
+    "high": 65,
+    "up": [
+     -3.6,
+     -4.3
+    ]
+   },
+   "Sub Floor": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -7.9,
+     -12.1
+    ]
+   },
+   "Acid Tide": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2.2,
+     -3.6
+    ]
+   },
+   "Hollow Reed": {
+    "short": 28,
+    "held": 21,
+    "high": 48,
+    "up": [
+     -1.3,
+     -2.2
+    ]
+   },
+   "Wobble Deep": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.8,
+     -3.5
+    ]
+   },
+   "Harbor Sub": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -4.3,
+     -5.7
+    ]
+   },
+   "Aquarium Sub": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -4.3,
+     -5.9
+    ]
+   },
+   "Lagoon Sub": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.9,
+     -4.3
+    ]
+   },
+   "Meadow Sub": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.9,
+     -4.3
+    ]
+   },
+   "Velvet Sub": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.6,
+     -3.4
+    ]
+   },
+   "Fog Warmth": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.3,
+     -4.4
+    ]
+   },
+   "Bubble Warmth": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.8,
+     -4.3
+    ]
+   },
+   "Ripple Warmth": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2.7,
+     -3.4
+    ]
+   },
+   "Sunlit Warmth": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.7,
+     -2.7
+    ]
+   },
+   "Haze Warmth": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.3,
+     -3.9
+    ]
+   },
+   "Candle Warmth": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.6,
+     -3.2
+    ]
+   },
+   "Lantern Pluck": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.4,
+     -6.2
+    ]
+   },
+   "Neon Pluck": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.2,
+     -5.7
+    ]
+   },
+   "Reef Pluck": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2,
+     -3.5
+    ]
+   },
+   "Harvest Pluck": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.3,
+     -4.4
+    ]
+   },
+   "Ember Pluck": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.4,
+     -4.8
+    ]
+   },
+   "Ashen Pluck": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.9,
+     -3.4
+    ]
+   },
+   "Tidewater Reed": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.4,
+     -5.7
+    ]
+   },
+   "Gill Reed": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.4,
+     -5.9
+    ]
+   },
+   "Spiral Reed": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.8,
+     -3.5
+    ]
+   },
+   "Orchard Reed": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2.2,
+     -3.4
+    ]
+   },
+   "Smoke Reed": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.2,
+     -5.6
+    ]
+   },
+   "Lament Reed": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2.6,
+     -2.8
+    ]
+   },
+   "Mooring Octave": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -1.8,
+     -3.5
+    ]
+   },
+   "Coral Octave": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.1,
+     -3.9
+    ]
+   },
+   "Fern Octave": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -2,
+     -2.1
+    ]
+   },
+   "Seedling Octave": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.2,
+     -2.3
+    ]
+   },
+   "Lazy Octave": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.7,
+     -4.7
+    ]
+   },
+   "Vesper Octave": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.8,
+     -3.4
+    ]
+   },
+   "Slate Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3,
+     -4.2
+    ]
+   },
+   "Fizz Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.1,
+     -4.4
+    ]
+   },
+   "Pearl Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.1,
+     -4.4
+    ]
+   },
+   "Golden Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3,
+     -4.3
+    ]
+   },
+   "Amber Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3,
+     -4
+    ]
+   },
+   "Iron Felt": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3,
+     -4.2
+    ]
+   },
+   "Ebb Swell": {
+    "short": 52,
+    "held": 45,
+    "high": 78,
+    "up": [
+     -3.8,
+     -5.2
+    ]
+   },
+   "Kelp Swell": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.6,
+     -4.8
+    ]
+   },
+   "Lotus Swell": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.7,
+     -4.1
+    ]
+   },
+   "Hayfield Swell": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.6,
+     -4.1
+    ]
+   },
+   "Dusk Swell": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.5,
+     -4.9
+    ]
+   },
+   "Longing Swell": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -3.7,
+     -4.1
+    ]
+   },
+   "Gull Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.7,
+     -6.4
+    ]
+   },
+   "Mirror Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.7,
+     -6.3
+    ]
+   },
+   "Mangrove Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.7,
+     -6.5
+    ]
+   },
+   "Clover Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.7,
+     -6.4
+    ]
+   },
+   "Hammock Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.6,
+     -6.3
+    ]
+   },
+   "Rain Dub": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -3.7,
+     -6.4
+    ]
+   },
+   "Quay Rubber": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.3,
+     -3.4
+    ]
+   },
+   "Glimmer Rubber": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.3,
+     -3.3
+    ]
+   },
+   "Pool Rubber": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.5,
+     -1.9
+    ]
+   },
+   "Barley Rubber": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.5,
+     -1.9
+    ]
+   },
+   "Opal Rubber": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.3,
+     -3.4
+    ]
+   },
+   "Linen Rubber": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -1.2,
+     -1.4
+    ]
+   },
+   "Brine Breath": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -5,
+     -8.4
+    ]
+   },
+   "Scale Breath": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -5,
+     -8.4
+    ]
+   },
+   "Dew Breath": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -5.6,
+     -7.1
+    ]
+   },
+   "Furrow Breath": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -5,
+     -6.4
+    ]
+   },
+   "Sway Breath": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -5.2,
+     -8.8
+    ]
+   },
+   "Hush Breath": {
+    "short": 40,
+    "held": 33,
+    "high": 67,
+    "up": [
+     -4.6,
+     -6.2
+    ]
+   },
+   "Harbour Engine": {
+    "short": 52,
+    "held": 33,
+    "high": 79,
+    "up": [
+     -2.6,
+     -3.7
+    ]
+   },
+   "Night Engine": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.2,
+     -4.1
+    ]
+   },
+   "Tram Engine": {
+    "short": 52,
+    "held": 33,
+    "high": 79,
+    "up": [
+     -2.3,
+     -3.7
+    ]
+   },
+   "Diesel Engine": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.8,
+     -4.1
+    ]
+   },
+   "Turbine Engine": {
+    "short": 40,
+    "held": 33,
+    "high": 79,
+    "up": [
+     -2,
+     -3.8
+    ]
+   },
+   "Rail Engine": {
+    "short": 52,
+    "held": 45,
+    "high": 79,
+    "up": [
+     -2.2,
+     -3.9
+    ]
+   },
+   "Black Tar": {
+    "short": 28,
+    "held": 21,
+    "high": 55,
+    "up": [
+     -0.3,
+     2.5
+    ]
+   },
+   "River Tar": {
+    "short": 28,
+    "held": 22,
+    "high": 55,
+    "up": [
+     -2.4,
+     -2.5
+    ]
+   },
+   "Warm Tar": {
+    "short": 28,
+    "held": 21,
+    "high": 55,
+    "up": [
+     0.3,
+     1.3
+    ]
+   },
+   "Heavy Tar": {
+    "short": 28,
+    "held": 21,
+    "high": 55,
+    "up": [
+     -2.3,
+     -1.6
+    ]
+   },
+   "Street Tar": {
+    "short": 28,
+    "held": 21,
+    "high": 55,
+    "up": [
+     -2.3,
+     -3.3
+    ]
+   },
+   "Molten Tar": {
+    "short": 28,
+    "held": 21,
+    "high": 55,
+    "up": [
+     -2.7,
+     -1.1
+    ]
+   },
+   "": {
+    "short": 52,
+    "held": 45,
+    "high": 71,
+    "up": [
+     -2.9,
+     -4.4
+    ]
+   },
+   "sample:contrabass_pizz": {
+    "short": 28,
+    "held": 26,
+    "high": 55,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:contrabass": {
+    "short": 28,
+    "held": 28,
+    "high": 55,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:tuba": {
+    "short": 32,
+    "held": 32,
+    "high": 55,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:bassoon": {
+    "short": 32,
+    "held": 32,
+    "high": 55,
+    "up": [
+     0,
+     0
+    ]
+   }
+  },
+  "keys": {
+   "Prism Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Glass EP": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harbor Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Aquarium Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lagoon Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Meadow Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Velvet Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ballad Felt Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fog Tine": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Haze Tine": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Candle Tine": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lantern Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Neon Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Reef Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harvest Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ember Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ashen Organ": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tidewater Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gill Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Spiral Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Orchard Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Smoke Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lament Glass Keys": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:piano": {
+    "short": 48,
+    "held": 48,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   }
+  },
+  "lead": {
+   "Comet Tail": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Talking Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Mooring Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Coral Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fern Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Seedling Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lazy Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Vesper Song Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Slate Flute": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fizz Flute": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Pearl Flute": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Golden Flute": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Iron Flute": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Silk Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dune Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Copper Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harbour Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Signal Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Meteor Ribbon": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Willow Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Marsh Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Cane Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "River Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lantern Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Street Reed Lead": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Violet Dusk": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Rainlit Dusk": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Copper Dusk": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Skyline Dusk": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Beacon Dusk": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Cavern Hollow": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Birch Hollow": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tidal Hollow": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Neon Hollow": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Voltage Hollow": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Meadow Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Night Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hillside Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ferry Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Rooftop Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Station Whistle": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:horn": {
+    "short": 52,
+    "held": 52,
+    "high": 82,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:flute": {
+    "short": 55,
+    "held": 55,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:clarinet": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:oboe": {
+    "short": 53,
+    "held": 53,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:trumpet": {
+    "short": 52,
+    "held": 52,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   }
+  },
+  "pluck": {
+   "Nylon Pluck": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Steel Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 86,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Muted Pluck": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Marimba": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Temple Bell": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Glass Drops": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harbor Nylon": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Aquarium Nylon": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lagoon Nylon": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Meadow Nylon": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Velvet Nylon": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fog Steel": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Bubble Steel": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Sunlit Steel": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Haze Steel": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Candle Steel": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lantern Palm": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Neon Palm": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Reef Palm": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harvest Palm": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ember Palm": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tidewater Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gill Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Spiral Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Orchard Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Smoke Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lament Harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fern Mallet": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Seedling Mallet": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Slate Shimmer": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Iron Shimmer": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ebb Thumb": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Kelp Thumb": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hayfield Thumb": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dusk Thumb": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gull Bell": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Clover Bell": {
+    "short": 52,
+    "held": 52,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Quay Drops": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Barley Drops": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Opal Drops": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Brine Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Scale Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dew Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Furrow Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Sway Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hush Koto": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Moss Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Clay Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tin Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Marble Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Amber Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Spark Bead": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:harp": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:strings_pizz": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:marimba": {
+    "short": 48,
+    "held": 48,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:glock": {
+    "short": 74,
+    "held": 74,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:xylo": {
+    "short": 62,
+    "held": 62,
+    "high": 91,
+    "up": [
+     0,
+     0
+    ]
+   }
+  },
+  "texture": {
+   "Drone Garden": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Basic Voice": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "FM Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harbor Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Aquarium Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lagoon Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Meadow Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Velvet Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ballad Drone": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fog Mist": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lantern Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Neon Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Reef Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harvest Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ember Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ashen Glow": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tidewater Shimmer Pulse": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gill Shimmer Pulse": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Spiral Shimmer Pulse": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Orchard Shimmer Pulse": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Smoke Shimmer Pulse": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Mooring Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Coral Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fern Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Seedling Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lazy Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Vesper Echo Bell": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Slate Hum": {
+    "short": 64,
+    "held": 64,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Fizz Hum": {
+    "short": 64,
+    "held": 64,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Amber Hum": {
+    "short": 64,
+    "held": 64,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ebb Tide": {
+    "short": 40,
+    "held": 40,
+    "high": 78,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Kelp Tide": {
+    "short": 40,
+    "held": 40,
+    "high": 83,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lotus Tide": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hayfield Tide": {
+    "short": 40,
+    "held": 40,
+    "high": 77,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dusk Tide": {
+    "short": 40,
+    "held": 40,
+    "high": 81,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gull Fifths": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Mangrove Fifths": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hammock Fifths": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Rain Fifths": {
+    "short": 52,
+    "held": 52,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Quay Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Glimmer Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Pool Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 80,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Barley Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Opal Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Linen Grain": {
+    "short": 40,
+    "held": 40,
+    "high": 83,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Brine Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Scale Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dew Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Furrow Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Sway Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hush Reed Wind": {
+    "short": 40,
+    "held": 40,
+    "high": 84,
+    "up": [
+     0,
+     0
+    ]
+   }
+  },
+  "pad": {
+   "Aurora Pad": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Glass Choir": {
+    "short": 48,
+    "held": 48,
+    "high": 75,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dust Halo": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Gull Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Mirror Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Mangrove Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Clover Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hammock Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Rain Strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Quay Choir": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Glimmer Choir": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Opal Choir": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Brine Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Scale Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Dew Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Furrow Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Sway Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Hush Bloom": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Morning Haze": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Valley Haze": {
+    "short": 50,
+    "held": 50,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Coast Haze": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Amber Haze": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "City Haze": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Summer Haze": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Frost Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "River Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Lilac Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Paper Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Silver Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Sunrise Veil": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Cellar Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Ember Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Woollen Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Harvest Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Cedar Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Tidal Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Amber Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Copper Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Velvet Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "Daybreak Hearth": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:strings": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:trombone": {
+    "short": 48,
+    "held": 48,
+    "high": 70,
+    "up": [
+     0,
+     0
+    ]
+   },
+   "sample:horn": {
+    "short": 48,
+    "held": 48,
+    "high": 79,
+    "up": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "tails": {
+  "keys": {
+   "Prism Keys": [
+    0,
+    -10,
+    0.1
+   ],
+   "Glass EP": [
+    0,
+    -10,
+    0.15
+   ],
+   "Harbor Felt Keys": [
+    0,
+    -15,
+    0.15
+   ],
+   "Aquarium Felt Keys": [
+    0,
+    -10,
+    0.1
+   ],
+   "Lagoon Felt Keys": [
+    0,
+    -17,
+    0.05
+   ],
+   "Meadow Felt Keys": [
+    0,
+    -15,
+    0.1
+   ],
+   "Velvet Felt Keys": [
+    0,
+    -12,
+    0.15
+   ],
+   "Ballad Felt Keys": [
+    0,
+    -9,
+    0.25
+   ],
+   "Fog Tine": [
+    0.05,
+    -10,
+    0.15
+   ],
+   "Haze Tine": [
+    0.05,
+    -17,
+    0
+   ],
+   "Candle Tine": [
+    0,
+    -12,
+    0.15
+   ],
+   "Lantern Organ": [
+    0,
+    -3,
+    0.2
+   ],
+   "Neon Organ": [
+    0,
+    -1,
+    0.15
+   ],
+   "Reef Organ": [
+    0,
+    -4,
+    0.25
+   ],
+   "Harvest Organ": [
+    0,
+    -2,
+    0.2
+   ],
+   "Ember Organ": [
+    0,
+    -2,
+    0.1
+   ],
+   "Ashen Organ": [
+    0,
+    -3,
+    0.15
+   ],
+   "Tidewater Glass Keys": [
+    0,
+    -16,
+    0.1
+   ],
+   "Gill Glass Keys": [
+    0,
+    -17,
+    0.05
+   ],
+   "Spiral Glass Keys": [
+    0,
+    -21,
+    0
+   ],
+   "Orchard Glass Keys": [
+    0,
+    -17,
+    0.1
+   ],
+   "Smoke Glass Keys": [
+    0,
+    -24,
+    0
+   ],
+   "Lament Glass Keys": [
+    0,
+    -17,
+    0.05
+   ],
+   "sample:piano": [
+    0,
+    -22,
+    0
+   ]
+  },
+  "pluck": {
+   "Nylon Pluck": [
+    0,
+    -77,
+    0
+   ],
+   "Steel Harp": [
+    0,
+    -49,
+    0
+   ],
+   "Muted Pluck": [
+    0,
+    -81,
+    0
+   ],
+   "Marimba": [
+    0,
+    -14,
+    0.85
+   ],
+   "Temple Bell": [
+    0,
+    -2,
+    5
+   ],
+   "Glass Drops": [
+    0,
+    -9,
+    4.85
+   ],
+   "Harbor Nylon": [
+    0,
+    -73,
+    0
+   ],
+   "Aquarium Nylon": [
+    0,
+    -75,
+    0
+   ],
+   "Lagoon Nylon": [
+    0,
+    -79,
+    0
+   ],
+   "Meadow Nylon": [
+    0,
+    -78,
+    0
+   ],
+   "Velvet Nylon": [
+    0,
+    -79,
+    0
+   ],
+   "Fog Steel": [
+    0,
+    -37,
+    0
+   ],
+   "Bubble Steel": [
+    0,
+    -35,
+    0
+   ],
+   "Sunlit Steel": [
+    0,
+    -39,
+    0
+   ],
+   "Haze Steel": [
+    0,
+    -63,
+    0
+   ],
+   "Candle Steel": [
+    0,
+    -40,
+    0
+   ],
+   "Lantern Palm": [
+    0,
+    -81,
+    0
+   ],
+   "Neon Palm": [
+    0,
+    -81,
+    0
+   ],
+   "Reef Palm": [
+    0,
+    -81,
+    0
+   ],
+   "Harvest Palm": [
+    0,
+    -82,
+    0
+   ],
+   "Ember Palm": [
+    0,
+    -82,
+    0
+   ],
+   "Tidewater Harp": [
+    0,
+    -35,
+    0
+   ],
+   "Gill Harp": [
+    0,
+    -38,
+    0
+   ],
+   "Spiral Harp": [
+    0,
+    -37,
+    0
+   ],
+   "Orchard Harp": [
+    0,
+    -40,
+    0
+   ],
+   "Smoke Harp": [
+    0,
+    -48,
+    0
+   ],
+   "Lament Harp": [
+    0,
+    -31,
+    0
+   ],
+   "Fern Mallet": [
+    0,
+    -10,
+    1.8
+   ],
+   "Seedling Mallet": [
+    0,
+    -24,
+    0
+   ],
+   "Slate Shimmer": [
+    0.1,
+    -8,
+    5
+   ],
+   "Iron Shimmer": [
+    0.1,
+    -9,
+    2.45
+   ],
+   "Ebb Thumb": [
+    0,
+    -29,
+    0
+   ],
+   "Kelp Thumb": [
+    0,
+    -20,
+    0
+   ],
+   "Hayfield Thumb": [
+    0,
+    -22,
+    0
+   ],
+   "Dusk Thumb": [
+    0,
+    -40,
+    0
+   ],
+   "Gull Bell": [
+    0,
+    -4,
+    5
+   ],
+   "Clover Bell": [
+    0,
+    -3,
+    5
+   ],
+   "Quay Drops": [
+    0,
+    -8,
+    4.4
+   ],
+   "Barley Drops": [
+    0,
+    -12,
+    1.7
+   ],
+   "Opal Drops": [
+    0,
+    -18,
+    0.35
+   ],
+   "Brine Koto": [
+    0,
+    -81,
+    0
+   ],
+   "Scale Koto": [
+    0,
+    -80,
+    0
+   ],
+   "Dew Koto": [
+    0,
+    -81,
+    0
+   ],
+   "Furrow Koto": [
+    0,
+    -82,
+    0
+   ],
+   "Sway Koto": [
+    0,
+    -81,
+    0
+   ],
+   "Hush Koto": [
+    0,
+    -77,
+    0
+   ],
+   "Moss Bead": [
+    0,
+    -21,
+    0
+   ],
+   "Clay Bead": [
+    0,
+    -19,
+    0
+   ],
+   "Tin Bead": [
+    0,
+    -30,
+    0
+   ],
+   "Marble Bead": [
+    0,
+    -25,
+    0
+   ],
+   "Amber Bead": [
+    0,
+    -37,
+    0
+   ],
+   "Spark Bead": [
+    0,
+    -36,
+    0
+   ],
+   "sample:harp": [
+    0,
+    -28,
+    0
+   ],
+   "sample:strings_pizz": [
+    0,
+    -132,
+    0
+   ],
+   "sample:marimba": [
+    0,
+    -53,
+    0
+   ],
+   "sample:glock": [
+    0,
+    -21,
+    0
+   ],
+   "sample:xylo": [
+    0,
+    -52,
+    0
+   ]
+  },
+  "texture": {
+   "Drone Garden": [
+    1.2,
+    -2,
+    1.75
+   ],
+   "Basic Voice": [
+    0.45,
+    -9,
+    0.15
+   ],
+   "FM Bell": [
+    0,
+    -30,
+    0
+   ],
+   "Harbor Drone": [
+    1,
+    -4,
+    1.8
+   ],
+   "Aquarium Drone": [
+    1.6,
+    -1,
+    1.55
+   ],
+   "Lagoon Drone": [
+    1.1,
+    -4,
+    1.35
+   ],
+   "Meadow Drone": [
+    1,
+    -1,
+    2.35
+   ],
+   "Velvet Drone": [
+    1.4,
+    -1,
+    2.1
+   ],
+   "Ballad Drone": [
+    1.2,
+    -2,
+    2.3
+   ],
+   "Fog Mist": [
+    1.2,
+    0,
+    2.95
+   ],
+   "Lantern Glow": [
+    0.75,
+    -4,
+    0.85
+   ],
+   "Neon Glow": [
+    0.8,
+    -3,
+    1.25
+   ],
+   "Reef Glow": [
+    1.4,
+    -3,
+    1.05
+   ],
+   "Harvest Glow": [
+    1.25,
+    -2,
+    1
+   ],
+   "Ember Glow": [
+    1.25,
+    -6,
+    0.75
+   ],
+   "Ashen Glow": [
+    1.2,
+    -4,
+    0.95
+   ],
+   "Tidewater Shimmer Pulse": [
+    0.4,
+    -2,
+    1
+   ],
+   "Gill Shimmer Pulse": [
+    0.45,
+    -2,
+    1.6
+   ],
+   "Spiral Shimmer Pulse": [
+    0.5,
+    -2,
+    1.35
+   ],
+   "Orchard Shimmer Pulse": [
+    0.2,
+    -2,
+    0.8
+   ],
+   "Smoke Shimmer Pulse": [
+    1,
+    -3,
+    1.45
+   ],
+   "Mooring Echo Bell": [
+    0,
+    -39,
+    0
+   ],
+   "Coral Echo Bell": [
+    0,
+    -32,
+    0
+   ],
+   "Fern Echo Bell": [
+    0,
+    -28,
+    0
+   ],
+   "Seedling Echo Bell": [
+    0,
+    -29,
+    0
+   ],
+   "Lazy Echo Bell": [
+    0,
+    -32,
+    0
+   ],
+   "Vesper Echo Bell": [
+    0,
+    -28,
+    0
+   ],
+   "Slate Hum": [
+    0.6,
+    0,
+    2.3
+   ],
+   "Fizz Hum": [
+    0.95,
+    0,
+    3.4
+   ],
+   "Amber Hum": [
+    0.9,
+    0,
+    3.1
+   ],
+   "Ebb Tide": [
+    0.8,
+    0,
+    2.05
+   ],
+   "Kelp Tide": [
+    0.8,
+    -1,
+    1.95
+   ],
+   "Lotus Tide": [
+    0.75,
+    -1,
+    2.3
+   ],
+   "Hayfield Tide": [
+    0.85,
+    0,
+    2.1
+   ],
+   "Dusk Tide": [
+    0.75,
+    -2,
+    2.6
+   ],
+   "Gull Fifths": [
+    1.05,
+    0,
+    2.15
+   ],
+   "Mangrove Fifths": [
+    0.8,
+    -1,
+    2.4
+   ],
+   "Hammock Fifths": [
+    0.8,
+    -1,
+    1.55
+   ],
+   "Rain Fifths": [
+    1,
+    0,
+    2.2
+   ],
+   "Quay Grain": [
+    0.25,
+    -3,
+    1.55
+   ],
+   "Glimmer Grain": [
+    0.15,
+    -3,
+    1.85
+   ],
+   "Pool Grain": [
+    0.2,
+    -3,
+    1.45
+   ],
+   "Barley Grain": [
+    0.1,
+    -1,
+    1.65
+   ],
+   "Opal Grain": [
+    0.45,
+    -2,
+    1.75
+   ],
+   "Linen Grain": [
+    0.15,
+    -5,
+    1.5
+   ],
+   "Brine Reed Wind": [
+    0.4,
+    -1,
+    1.6
+   ],
+   "Scale Reed Wind": [
+    1,
+    0,
+    1.85
+   ],
+   "Dew Reed Wind": [
+    0.9,
+    -1,
+    2.45
+   ],
+   "Furrow Reed Wind": [
+    0.4,
+    0,
+    2.2
+   ],
+   "Sway Reed Wind": [
+    1.1,
+    0,
+    1.65
+   ],
+   "Hush Reed Wind": [
+    0.55,
+    -1,
+    1.55
+   ]
+  }
+ }
 }

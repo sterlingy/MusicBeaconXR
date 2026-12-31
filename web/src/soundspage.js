@@ -5,7 +5,7 @@
 // copied out as a list.
 
 import { KIT_CATALOG } from "./kitcatalog.js";
-import { kitInstrument, KIT_INSTRUMENT, KIT_PARTS } from "./kitsounds.js";
+import { kitInstrument, KIT_INSTRUMENT, KIT_PARTS, RETIRED } from "./kitsounds.js";
 import { DRUM_NOTE } from "./kit/kitplayer.js";
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +144,7 @@ async function list() {
       const from = (descriptions[name] || "").match(/Inspired by (.*)\.$/)?.[1];
       return `<div class="sound ${m || ""}" data-name="${esc(name)}"><button class="play" type="button" data-i="${i}" data-f="${esc(f.family)}" aria-pressed="false" aria-label="Play ${esc(name)}">▶</button>
         <span class="name">${esc(name)}</span><span class="vote"><button class="k" type="button" aria-pressed="${m === "keep"}">Keep</button><button class="d" type="button" aria-pressed="${m === "drop"}">Drop</button></span>
-        <span class="meta">energy ${energy.toFixed(2)}${from ? ` · ${esc(from)}` : ""}</span></div>`;
+        <span class="meta">energy ${energy.toFixed(2)}${RETIRED[part]?.includes(name) ? " · retired: only in songs that already have it" : ""}${from ? ` · ${esc(from)}` : ""}</span></div>`;
     }).join("")}</div></section>`;
   }).join("");
   $("list").querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => play(fams.find((f) => f.family === b.dataset.f).entries[+b.dataset.i], b)));

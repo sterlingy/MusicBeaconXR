@@ -67,5 +67,16 @@ func _init() -> void:
 			check(float(d[dial[0]]) >= dial[2] and float(d[dial[0]]) <= dial[3], "dice %s in range" % dial[0])
 	var j := Remix.normalize({"on": true, "key": 99, "energy": "x", "parts": {"lead": {"swap": 999, "level": -3}}})
 	check(j.key == 6.0 and j.energy == 0.0 and j.parts.lead.swap == Remix.SWAPS.lead.size() - 1 and j.parts.lead.level == 0.0, "normalize makes junk safe")
+	# Swap steps through every sound but the retired ones, which keep their places.
+	for part in Remix.PARTS:
+		var steps := []
+		var at := 0
+		for k in Remix.SWAPS[part].size():
+			at = Remix.next_swap(part, at)
+			if at == 0:
+				break
+			steps.append(at)
+		check(same(steps, fx.swap_steps[part], "swap steps") == "" and at == 0, "%s: Swap steps as the website's" % part)
+		check(same(Remix.SWAPS[part], fx.swaps[part], "swaps") == "", "%s: the same Swap list" % part)
 	print("remix_check: %s (%d cases, %d failure(s))" % ["OK" if failures == 0 else "FAILED", n, failures])
 	quit(0 if failures == 0 else 1)

@@ -66,6 +66,13 @@ const NAME_B := ["Harbor", "Orchard", "Signal", "Lantern", "Canyon", "Garden", "
 const PLAY_ODDS := {"verse": 0.7, "pre": 0.8, "chorus": 0.9, "bridge": 0.55, "break": 0.4}
 const TABLES := "res://songs/gen_tables.json"
 const Compose := preload("res://scripts/beacon/song_compose.gd")
+const Express := preload("res://scripts/beacon/song_express.gd")
+const Changes := preload("res://scripts/beacon/song_changes.gd")
+const LongSlide := preload("res://scripts/beacon/song_long_slide.gd")
+const Space := preload("res://scripts/beacon/song_space.gd")
+const Clarity := preload("res://scripts/beacon/song_clarity.gd")
+const Sparse := preload("res://scripts/beacon/song_sparse.gd")
+const LowEnd := preload("res://scripts/beacon/song_low_end.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -234,17 +241,58 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 		return c)
 	for role in ROLES:
 		song.tracks[role].level = rnd(float(song.tracks[role].level) * MIX[role], 3)
-	assign_samples(song, seed)
-	# Each part's SynthKit sound (KitSounds), from the seed's own stream so the notes don't change.
+	# Sounds that go together (SoundSets), from the seed's own streams so the notes don't change.
+	var st := SongGen.new()
+	st._a = hash_string(seed + "|set")
+	var chosen := SoundSets.choose_set(st, song)
+	song["set"] = chosen.set.name
+	assign_samples(song, seed, chosen.set)
+	# Each part's SynthKit sound (KitSounds).
 	var k := SongGen.new()
 	k._a = hash_string(seed + "|kit")
-	KitSounds.choose_kits(k, song)
+	KitSounds.choose_kits(k, song, chosen.set)
+	SoundSets.place_pads(song, chosen.plan)
+	# Its own mix (SongMix).
+	var m := SongGen.new()
+	m._a = hash_string(seed + "|mix")
+	song["fx"] = SongMix.choose_mix(m, song, chosen.set)
+	# Some bass notes beside the kick instead of on it (song_low_end.gd), before they slide.
+	var po := SongGen.new()
+	po._a = hash_string(seed + "|pocket")
+	LowEnd.off_the_kick(po, song)
+	# How its notes move: slides, bends and falls (song_express.gd), from their own streams.
+	Express.express_notes(song, func(part: String) -> SongGen:
+		var x := SongGen.new()
+		x._a = hash_string(seed + "|" + part)
+		return x)
+	# How one section turns into the next (song_changes.gd).
+	var c := SongGen.new()
+	c._a = hash_string(seed + "|changes")
+	Changes.smooth_changes(c, song)
+	# Now and then the band hits and stops, and the bass slides alone (song_long_slide.gd).
+	var l := SongGen.new()
+	l._a = hash_string(seed + "|solo")
+	LongSlide.long_slides(l, song)
+	# Reverb and echo (song_space.gd), room between the parts (song_clarity.gd), and its thin places (song_sparse.gd).
+	var sp := SongGen.new()
+	sp._a = hash_string(seed + "|space")
+	Space.give_space(sp, song, chosen.set)
+	var cl := SongGen.new()
+	cl._a = hash_string(seed + "|clear")
+	Clarity.clear_mix(cl, song)
+	var th := SongGen.new()
+	th._a = hash_string(seed + "|thin")
+	Sparse.fill_thin(th, song)
+	# Kick and bass share out the low end (song_low_end.gd).
+	var lo := SongGen.new()
+	lo._a = hash_string(seed + "|lows")
+	LowEnd.share_lows(lo, song)
 	return song
 
 
 ## Sampled instruments (SynthKit's Sampler; packs built by tools/build_samples.py):
 ## which recorded instrument a part may play instead of its synth, in the order
-## the parts are rolled. Same as web/src/song.js SAMPLE_CHOICES and SAMPLE_ODDS.
+## the parts are rolled. Same as web/src/song.js SAMPLE_CHOICES.
 const SAMPLE_CHOICES := {
 	"drums": ["orch_kit"],
 	"bass": ["contrabass_pizz", "contrabass", "tuba", "bassoon"],
@@ -253,24 +301,24 @@ const SAMPLE_CHOICES := {
 	"pluck": ["harp", "strings_pizz", "marimba", "glock", "xylo"],
 	"pad": ["strings", "strings", "trombone", "horn"],
 }
-const SAMPLE_ODDS := {
-	"ambient": {"drums": 0.1, "bass": 0.3, "keys": 0.5, "lead": 0.45, "pluck": 0.5, "pad": 0.6},
-	"journey": {"drums": 0.25, "bass": 0.35, "keys": 0.45, "lead": 0.55, "pluck": 0.45, "pad": 0.6},
-	"song": {"drums": 0.15, "bass": 0.3, "keys": 0.45, "lead": 0.35, "pluck": 0.35, "pad": 0.4},
-	"groove": {"drums": 0.08, "bass": 0.2, "keys": 0.3, "lead": 0.2, "pluck": 0.3, "pad": 0.25},
-}
 
 
 ## Picks the song's sampled parts from its own seed (seed + "|samples"), so the
-## notes and synth sounds stay the same. A player without the sample plays the synth.
-static func assign_samples(song: Dictionary, seed: String) -> void:
+## notes and synth sounds stay the same: those its sound set records, as often as
+## the set says. The bass leans towards the recorded
+## basses that suit its line, and a part whose lines don't fit the instrument it
+## drew takes one they do fit, or keeps its synth. A player without the sample plays the synth.
+static func assign_samples(song: Dictionary, seed: String, sounds: Dictionary) -> void:
 	var g := SongGen.new()
 	g._a = hash_string(seed + "|samples")
-	var odds: Dictionary = SAMPLE_ODDS.get(song.get("family", "song"), SAMPLE_ODDS.song)
+	var recorded: Dictionary = sounds.get("recorded", {})
 	for role in SAMPLE_CHOICES:
 		var roll := g.r()
-		var id: String = g.pick(SAMPLE_CHOICES[role])
-		if roll >= float(odds[role]):
+		var which := g.r()
+		if not recorded.has(role) or roll >= float(recorded.odds):
+			continue
+		var id: String = KitSounds.pick_sampled(role, which, song, recorded[role])
+		if id == "":
 			continue
 		if role == "pad":
 			song["pad"] = {"sample": id}
@@ -292,6 +340,7 @@ func _song(hint := {}) -> Dictionary:
 	song.bars = 4
 	song.steps = 16
 	song.realOctaves = true
+	song.inTune = true
 	song.progression = _pick_progression(family, mode).duplicate()
 	song.tracks = {}
 	song.morph = {}

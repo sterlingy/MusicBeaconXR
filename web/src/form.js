@@ -20,8 +20,16 @@
 // own `layers` (0..1 per part) and `enter` (part -> fraction of the section
 // after which it comes in). The defaults below only apply where a song says
 // nothing, e.g. a hand-written song with just a list of sections.
+//
+// A part can also stop early (`leave`, a fraction of the section), and come in
+// or go out over a few bars (`fadeIn`, `fadeOut`), so one section grows out of
+// another. `enter`, `leave` and the fades take the "pad" too. With `ring` (bars)
+// in the song, a part that stops isn't cut: its last notes die away over that
+// long. A section can end on a chord of its own (`last`), leading into the next.
 
 import { hashString, ROLES } from "./song.js";
+import { movesAt, movesIn } from "./moves.js";
+import { chordsFor } from "./lastchord.js";
 
 export const SECTION_TYPES = ["intro", "verse", "pre", "chorus", "bridge", "break", "outro"];
 export const SECTION_LABEL = { intro: "Intro", verse: "Verse", pre: "Pre-chorus", chorus: "Chorus", bridge: "Bridge", break: "Breakdown", outro: "Outro", loop: "Loop" };
@@ -65,18 +73,22 @@ function phase(song) {
 }
 
 /**
- * Where `song` is at wall-clock time `t` (seconds). Returns
- * {bar, length, seconds, totalSeconds, index, type, barInSection, bars, repeat, count, isLast, next, energy, layers, material, feel, progression}.
+ * Where `song` is at wall-clock time `t` (seconds). Songs move on bar by bar;
+ * `within` (0..1) is how far into the bar the fades and moves are. Returns
+ * {bar, length, seconds, totalSeconds, index, type, barInSection, bars, repeat, count, isLast, next, energy, layers, material, feel, progression,
+ * within, moving: whether anything changes inside this bar, moves (moves.js movesAt), rings: {part: level} of those just stopped}.
  */
-export function songPosition(song, t) {
+export function songPosition(song, t, within = 0) {
   const L = totalBars(song), spb = secondsPerBar(song);
   const exact = t / spb + phase(song) * L;
   const bar = ((Math.floor(exact) % L) + L) % L;
   const base = song.energy ?? 0.5;
   if (!hasForm(song)) {
+    const place = { bar, total: L };
     return {
       bar, length: L, seconds: bar * spb, totalSeconds: L * spb, index: 0, type: "loop", barInSection: bar, bars: L,
       repeat: 0, count: 1, isLast: true, next: "loop", energy: base, layers: ALL, pad: 1, material: "A", feel: null, fill: false, progression: song.progression, shaped: false,
+      within, moving: movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within }), rings: null,
     };
   }
   let start = 0, index = 0;
@@ -102,15 +114,63 @@ export function songPosition(song, t) {
 
   // Layers: this entry's lineup, parts that enter partway, and a fade if the section has one.
   const layers = entryLayers(song, f);
-  for (const [r, at] of Object.entries(f.enter || {})) if (barInSection < Math.round(at * f.bars)) layers[r] = 0;
-  if (spec.fade) for (const r of ROLES) layers[r] *= 1 - 0.75 * (barInSection / f.bars);
+  const at = barInSection + within, drop = (x) => (spec.fade ? 1 - 0.75 * (x / f.bars) : 1);
+  for (const r of ROLES) layers[r] *= entryAt(f, r, at) * drop(at);
+  let pad = (f.pad ?? 1) * entryAt(f, "pad", at);
+  // One bar where the parts hit and stop, and the bass slides alone (longslide.js): the pad gets out of the way and the slide grows a little.
+  const solo = f.solo?.bar === barInSection ? f.solo : null;
+  let rings = null;
+  if (song.ring > 0) {
+    for (const r of [...ROLES, "pad"]) {
+      if ((r === "pad" ? pad : layers[r]) > 0) continue;
+      const last = r === "pad" ? (g) => g.pad ?? 1 : (g) => entryLayers(song, g)[r] * (sectionSpec(song, g.section).fade && spanOf(g, r)[1] >= g.bars ? 0.25 : 1);
+      const v = ringOf(song, index, r, at, last);
+      if (v > 0) (rings ||= {})[r] = v;
+    }
+  }
+  if (solo) {
+    if (within >= solo.at / 16) pad *= solo.pad ?? 0;
+    if (within >= solo.start / 16) layers.bass *= 1 + 0.35 * ((16 * within - solo.start) / (16 - solo.start));
+    if (solo.join) { layers[solo.join.part] = solo.join.level; if (rings) delete rings[solo.join.part]; }
+  }
+  const fades = ["fadeIn", "fadeOut"].some((k) => Object.entries(f[k] || {}).some(([r, n]) => {
+    const [from, to] = spanOf(f, r);
+    return n > 0 && (k === "fadeIn" ? barInSection >= from && barInSection < from + n : barInSection < to && barInSection + 1 > to - n);
+  }));
+  const place = { bar, index, inSection: barInSection, total: L };
 
   return {
     bar, length: L, seconds: (exact % L + L) % L * spb, totalSeconds: L * spb, index, type, barInSection, bars: f.bars,
-    repeat, count, isLast, next: nextF.section, energy, layers, pad: f.pad ?? 1, material: spec.material, feel: spec.feel || null,
+    repeat, count, isLast, next: nextF.section, energy, layers, pad, material: spec.material, feel: spec.feel || null,
     fill: barInSection === f.bars - 1 && nextSpec.energy > spec.energy,
-    progression: spec.progression || song.progression, shaped: true,
+    progression: chordsFor(f, spec.progression || song.progression), shaped: true,
+    within, ...(solo ? { solo } : {}), ...(f.kick != null ? { kick: f.kick } : {}), moving: fades || !!solo || !!rings || (!!spec.fade && song.ring > 0) || movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within, inSection: at }), rings,
   };
+}
+
+/** How loud a fade starts (or ends): its first notes should just be heard. */
+const FADE_FLOOR = 0.05;
+const fade = (x) => (x >= 1 ? 1 : FADE_FLOOR + (1 - FADE_FLOOR) * Math.max(0, x) * Math.sqrt(Math.max(0, x)));
+/** The bars a part starts and stops at in form entry `f`. */
+export const spanOf = (f, role) => [Math.round((f.enter?.[role] ?? 0) * f.bars), Math.round((f.leave?.[role] ?? 1) * f.bars)];
+/** How much of its level a part (or the pad) has `at` bars into form entry `f`: 0 before it enters and after it leaves, less than 1 in a fade. */
+function entryAt(f, role, at) {
+  const [from, to] = spanOf(f, role), up = f.fadeIn?.[role], down = f.fadeOut?.[role];
+  if (at < from || at >= to) return 0;
+  return (up > 0 ? fade((at - from) / up) : 1) * (down > 0 ? fade((to - at) / down) : 1);
+}
+/** The level a part had when it stopped, dying away over the song's `ring` bars (0 once it has, or when it had already faded out). */
+function ringOf(song, index, role, at, levelIn) {
+  const f = song.form[index], level = levelIn(f), [from, to] = spanOf(f, role);
+  let was = f, since = at - to;
+  if (!(level > 0) || at < from) {
+    was = song.form[(index + song.form.length - 1) % song.form.length];
+    if (spanOf(was, role)[1] < was.bars) return 0;
+    since = at;
+  } else if (at < to) return 0;
+  if (since >= song.ring || was.fadeOut?.[role] > 0) return 0;
+  const x = since / song.ring;
+  return levelIn(was) * (1 - x * x);
 }
 
 /** "3:05" */

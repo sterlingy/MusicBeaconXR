@@ -1,4 +1,5 @@
 // Node tests for the pure logic (no audio, no DOM): node --test web/tests
+import { partGain } from "../src/songmix.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { makeGridField, makeGlobeField, makeLocalGridField, localGridShape, MAX_LOCAL_STEPS, KM_M, weigh, greatCircleKm, nearest, normalizeLatLon } from "../src/beacons.js";
@@ -122,7 +123,7 @@ test("blend: at a beacon it is exactly that song", () => {
   const song = generateSong("grid:" + b.id);
   const mix = blend([{ id: b.id, w: 1, song }]);
   for (const role of ROLES) {
-    assert.ok(Math.abs(mix.roles[role].gain - song.tracks[role].level) < 1e-9);
+    assert.ok(Math.abs(mix.roles[role].gain - song.tracks[role].level * partGain(song, role)) < 1e-9);
     for (const [k, v] of Object.entries(song.tracks[role].params)) {
       if (typeof v === "number") assert.ok(Math.abs(mix.roles[role].params[k] - v) < 1e-6 * Math.max(1, Math.abs(v)), `${role}.${k}`);
       else assert.equal(mix.roles[role].params[k], v);
@@ -324,7 +325,7 @@ test("generated songs have a real form, 2 to 5 minutes long", () => {
     assert.ok(types.includes("verse"));
     assert.equal(types[0], "intro");
     for (const f of s.form) assert.ok(f.bars % 4 === 0);
-    for (const role of ROLES) assert.ok(s.tracks[role].patternB, `${role} has chorus material`);
+    for (const role of ROLES) assert.ok(s.tracks[role].patternB || s.tracks[role].free, `${role} has chorus material`);
     if (s.family !== "ambient") assert.notDeepEqual(s.sections.chorus.progression, s.progression, "chorus has its own chords");
   }
 });
@@ -526,7 +527,7 @@ test("arrangements are free: any number of parts, and each section has its own l
     const verses = s.form.filter((f) => f.section === "verse").map((f) => ROLES.filter((r) => f.layers[r] > 0).join());
     if (verses.length > 1 && verses[0] !== verses[1]) echoedWithChange++;
   }
-  assert.deepEqual([...introSizes], [2], "a song opens with one part, and a second joins it");
+  assert.deepEqual([...introSizes].sort(), [2, 3, 4, 5], "openings run from one part joined by a second to nearly the whole band");
   assert.deepEqual([...paletteSizes].sort(), [2, 3, 4, 5, 6]);
   assert.ok(echoedWithChange > 100, "later verses usually differ from the first");
   assert.ok(builds > 100, "parts sometimes enter partway through a section");
@@ -556,7 +557,7 @@ test("bass notes fold into a real bass range (E1-G3)", () => {
 
 test("generator v2: families, borrowed chords, and each family's shape", () => {
   const seen = {};
-  let borrowed = 0;
+  let borrowed = 0, held = 0;
   for (let i = 0; i < 400; i++) {
     const s = generateSong("v2:" + i);
     seen[s.family] = (seen[s.family] || 0) + 1;
@@ -575,10 +576,11 @@ test("generator v2: families, borrowed chords, and each family's shape", () => {
     }
     if (s.family === "groove") {
       assert.ok(on("drums") && on("bass"), "a groove keeps its beat and bass");
-      assert.ok(s.tracks.bass.pattern[0][0].g >= 6, "sub-bass holds");
+      if (s.tracks.bass.pattern[0][0].g >= 6) held++;
     }
   }
   for (const f of ["song", "journey", "ambient", "groove"]) assert.ok(seen[f] > 30, `${f}: ${seen[f]}`);
+  assert.ok(held > seen.groove * 0.35 && held < seen.groove * 0.8, `some grooves open on a held bass note and some move: ${held} of ${seen.groove}`);
   assert.ok(borrowed > 40, `borrowed-chord verses: ${borrowed}`);
 });
 

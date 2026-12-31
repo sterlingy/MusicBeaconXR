@@ -28,6 +28,9 @@ const SOUND = {
   texture: [["fm.index", "FM depth", 0, 10, 0.1], ["lfo.rate", "LFO rate", 0.02, 2, 0.01], ["filter.cutoff", "Cutoff", 200, 6000, 10], ["reverb.send", "Reverb", 0, 1, 0.01]],
 };
 
+/** What a section of the form may hold about how its parts come and go (src/form.js, src/moves.js). */
+const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves", "solo", "kick"];
+
 export class SongEditor {
   constructor(root, { onChange }) {
     this.root = root;
@@ -35,7 +38,7 @@ export class SongEditor {
     this.song = null;
     this.role = "bass";
     this.bar = 0;
-    this.material = "A"; // which patterns the grid edits: A = verse, B = chorus
+    this.material = "A"; // which patterns the grid edits: A = verse, B = chorus, L = the last chorus, for a part with its own notes there
     this.chordSection = "verse";
     this.formError = "";
   }
@@ -55,13 +58,18 @@ export class SongEditor {
 
   /** The pattern the grid edits (verse or chorus material). */
   _pat(t) {
-    if (this.material === "B") {
+    if (t.free) return t.pattern; // the same loop in every section
+    if (this.material === "L" && t.patternLast) return t.patternLast;
+    if (this.material !== "A") {
       if (!t.patternB) t.patternB = structuredClone(t.pattern); // start the chorus from the verse
       return t.patternB;
     }
     return t.pattern;
   }
-  _setPat(t, v) { if (this.material === "B") t.patternB = v; else t.pattern = v; }
+  _setPat(t, v) { if (t.free) t.pattern = v; else if (this.material === "L" && t.patternLast) t.patternLast = v; else if (this.material !== "A") t.patternB = v; else t.pattern = v; }
+
+  /** How many bars the grid shows: the part's own, four at least. */
+  _bars(t) { return this.role === "drums" ? 1 : Math.max(4, this._pat(t).length); }
 
   /** The chords being edited: the song's own (verse) or a section's. */
   _prog() {
@@ -95,8 +103,10 @@ export class SongEditor {
         `<option value="${chordValue(x.c)}"${chordValue(x.c) === cur ? " selected" : ""}>${x.name}${isBorrowed(x.c) ? ` (${romanName(s.key, x.c)})` : ""}</option>`).join("")}</select>`;
     }).join("");
     const tabs = ROLES.map((r) => `<button class="etab" data-role="${r}" aria-pressed="${r === this.role}">${ROLE_LABEL[r]}${s.tracks[r]?.level > 0 ? "" : " ·off"}</button>`).join("");
-    const mat = s.form ? `<div class="etabs" role="group" aria-label="Material"><button class="etab" data-mat="A" aria-pressed="${this.material === "A"}">Verse material</button><button class="etab" data-mat="B" aria-pressed="${this.material === "B"}">Chorus material</button></div>` : "";
-    const bars = this.role === "drums" ? "" : `<div class="ebars">${[0, 1, 2, 3].map((b) => `<button class="etab" data-bar="${b}" aria-pressed="${b === this.bar}">Bar ${b + 1}</button>`).join("")}
+    const mat = s.form ? `<div class="etabs" role="group" aria-label="Material"><button class="etab" data-mat="A" aria-pressed="${this.material === "A"}">Verse material</button><button class="etab" data-mat="B" aria-pressed="${this.material === "B" || (this.material === "L" && !t.patternLast)}">Chorus material</button>${t.patternLast ? `<button class="etab" data-mat="L" aria-pressed="${this.material === "L"}">Last chorus</button>${this.material === "L" ? `<button class="btn small" data-act="samelast">Play the chorus's notes instead</button>` : ""}` : ""}</div>` : "";
+    const count = this._bars(t);
+    this.bar = Math.min(this.bar, this.role === "drums" ? 7 : count - 1);
+    const bars = this.role === "drums" ? "" : `<div class="ebars">${Array.from({ length: count }, (_, b) => `<button class="etab" data-bar="${b}" aria-pressed="${b === this.bar}">Bar ${b + 1}</button>`).join("")}
       <button class="btn small" data-act="copybar">Copy bar ${this.bar + 1} to all</button><button class="btn small" data-act="clearbar">Clear bar</button></div>`;
     const sound = (SOUND[this.role] || []).map(([id, name, lo, hi, stepv]) => {
       const v = t.params[id] ?? lo;
@@ -123,6 +133,9 @@ export class SongEditor {
       </div>
       ${mat}
       ${bars}
+      ${t.free ? `<p class="hint">This part runs on its own loop of ${t.pattern.length} bars, whatever the section, so it meets the others differently each time round. Its rows count from the key's home note, and each note moves to the nearest one in the chord.</p>` : ""}
+      ${t.evolve ? `<p class="hint">This part changes a note or two every ${t.evolve.bars} bars. The grid shows how it starts. <button class="btn small" data-act="steady">Keep it as written</button></p>` : ""}
+      ${this.role !== "drums" && notesOf(t).some(movesOn) ? `<p class="hint">Some of this part's notes slide or bend (marked ~). A note you move keeps its bend. <button class="btn small" data-act="straight">Play it straight</button></p>` : ""}
       <div class="esteps" role="grid" aria-label="${ROLE_LABEL[this.role]} steps">${this._grid()}</div>
       <p class="hint">Click cells to add or remove notes. Melodic rows are steps above the current chord's root, so a part fits any key.${s.form ? " Verse material plays in the intro, verses, pre-chorus and bridge; chorus material in the choruses and outro. Sections also decide which parts play and how busy the drums are." : ""}</p>`;
     this._wire();
@@ -132,6 +145,7 @@ export class SongEditor {
   _arrangement() {
     const s = this.song;
     if (!s.form) return "";
+    const smoothed = s.form.some((f) => SMOOTH.some((k) => f[k] !== undefined));
     const counts = {}, seen = {};
     for (const f of s.form) counts[f.section] = (counts[f.section] || 0) + 1;
     const head = `<span></span>${ROLES.map((r) => `<span class="ah${s.tracks[r]?.level > 0 ? "" : " off"}" title="${s.tracks[r]?.level > 0 ? "" : "This part is off for the whole song (its level is 0)"}">${ROLE_LABEL[r]}</span>`).join("")}`;
@@ -140,11 +154,12 @@ export class SongEditor {
       const name = SECTION_LABEL[f.section] + (counts[f.section] > 1 ? ` ${seen[f.section]}` : "");
       const lay = entryLayers(s, f);
       return `<span class="an" style="border-color:${SECTION_COLOR[f.section]}">${name} <small>${f.bars}</small></span>` + ROLES.map((r) => {
-        const on = lay[r] > 0, enter = f.enter?.[r];
-        return `<button class="acell${on ? " on" : ""}" data-arr="${i}:${r}" aria-pressed="${on}" aria-label="${ROLE_LABEL[r]} in ${name}" title="${on && enter ? `Comes in ${Math.round(enter * 100)}% of the way through` : ""}">${on && enter ? "↗" : ""}</button>`;
+        const on = lay[r] > 0, enter = on && f.enter?.[r] > 0, leave = on && f.leave?.[r] < 1, up = on && f.fadeIn?.[r], down = on && f.fadeOut?.[r];
+        const how = [enter && `Comes in ${Math.round(f.enter[r] * 100)}% of the way through`, up && `Fades in over ${up} bar${up === 1 ? "" : "s"}`, leave && `Stops ${Math.round(f.leave[r] * 100)}% of the way through`, down && `Fades out over ${down} bar${down === 1 ? "" : "s"}`].filter(Boolean).join(". ");
+        return `<button class="acell${on ? " on" : ""}" data-arr="${i}:${r}" aria-pressed="${on}" aria-label="${ROLE_LABEL[r]} in ${name}" title="${how}">${enter || up ? "↗" : ""}${leave || down ? "↘" : ""}</button>`;
       }).join("");
     }).join("");
-    return `<div class="earr"><span class="hint">Arrangement · click to choose which parts play in each section</span><div class="agrid">${head}${rows}</div></div>`;
+    return `<div class="earr"><span class="hint">Arrangement · click to choose which parts play in each section${smoothed ? ` (↗ comes in later or fades in, ↘ stops early or fades out). <button class="btn small" data-act="plainform">Take out the fades and moves</button>` : ""}</span><div class="agrid">${head}${rows}</div></div>`;
   }
 
   _grid() {
@@ -159,14 +174,14 @@ export class SongEditor {
       }
     } else if (role === "keys") {
       const bar = pat[this.bar] || [];
-      rows += `<span class="rl">chord</span>` + Array.from({ length: 16 }, (_, i) => cell(!!bar[i], `k:${i}`, i, bar[i]?.v)).join("");
+      rows += `<span class="rl">chord</span>` + Array.from({ length: 16 }, (_, i) => cell(!!bar[i], `k:${i}`, i, bar[i]?.v, movesOn(bar[i]))).join("");
     } else {
       const bar = pat[this.bar] || [];
       for (const d of DEGREE_ROWS) {
         rows += `<span class="rl">${DEGREE_NAMES[d]}</span>` + Array.from({ length: 16 }, (_, i) => {
           const ev = bar[i];
           // Notes below the root or above the octave show on the edge rows.
-          return cell(!!ev && Math.max(0, Math.min(7, ev.d)) === d, `${d}:${i}`, i, ev?.v);
+          return cell(!!ev && Math.max(0, Math.min(7, ev.d)) === d, `${d}:${i}`, i, ev?.v, movesOn(ev));
         }).join("");
       }
     }
@@ -186,11 +201,14 @@ export class SongEditor {
         if (!el.value.trim()) { delete s.form; this.formError = ""; }
         else {
           try {
-            // Keep each section's lineup where the section is still there.
+            // Keep each section's lineup, fades and moves where the section is still there.
             const old = s.form || [];
             s.form = parseForm(el.value).map((f, i) => {
               const was = old[i]?.section === f.section ? old[i] : old.find((g) => g.section === f.section);
-              return was ? { ...f, ...(was.layers ? { layers: { ...was.layers } } : {}), ...(was.enter ? { enter: { ...was.enter } } : {}) } : f;
+              if (!was) return f;
+              const kept = { ...structuredClone(was), ...f };
+              if (f.bars !== was.bars) { delete kept.moves; delete kept.solo; } // they're placed by bar
+              return kept;
             });
             s.version = 2; this.formError = "";
           }
@@ -207,10 +225,22 @@ export class SongEditor {
       const lay = entryLayers(s, f);
       const on = !(lay[role] > 0);
       f.layers = { ...lay, [role]: on ? 1 : 0 };
-      if (f.enter) { delete f.enter[role]; if (!Object.keys(f.enter).length) delete f.enter; }
+      for (const k of ["enter", "leave", "fadeIn", "fadeOut"]) if (f[k]) { delete f[k][role]; if (!Object.keys(f[k]).length) delete f[k]; }
+      if (role === "bass") delete f.solo; // it needs the bass
+      else if (f.solo) { delete f.solo.hits[role]; if (f.solo.join?.part === role) delete f.solo.join; }
+      if (f.moves) { f.moves = f.moves.filter((m) => m.part !== role); if (!f.moves.length) delete f.moves; }
       if (on && !(s.tracks[role].level > 0)) s.tracks[role].level = 0.6; // turning a part on somewhere brings it into the song
       this._commit();
     }));
+    R.querySelector('[data-act="plainform"]')?.addEventListener("click", () => {
+      for (const f of s.form) {
+        // A part that only plays on from the section before goes too.
+        for (const r of Object.keys(f.fadeOut || {})) if (f.leave?.[r] < 1) { if (r === "pad") f.pad = 0; else if (f.layers) f.layers[r] = 0; }
+        for (const k of SMOOTH) delete f[k];
+      }
+      delete s.ring;
+      this._commit();
+    });
     R.querySelectorAll("[data-mat]").forEach((el) => el.addEventListener("click", () => { this.material = el.dataset.mat; this.render(); }));
     R.querySelectorAll("[data-role]").forEach((el) => el.addEventListener("click", () => { this.role = el.dataset.role; this.render(); }));
     R.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => { this.bar = +el.dataset.bar; this.render(); }));
@@ -229,7 +259,21 @@ export class SongEditor {
     R.querySelector('[data-act="copybar"]')?.addEventListener("click", () => {
       const t = s.tracks[this.role];
       const src = structuredClone(this._pat(t)[this.bar] || Array(16).fill(null));
-      this._setPat(t, [0, 1, 2, 3].map(() => structuredClone(src)));
+      this._setPat(t, Array.from({ length: this._bars(t) }, () => structuredClone(src)));
+      this._commit();
+    });
+    R.querySelector('[data-act="steady"]')?.addEventListener("click", () => {
+      delete s.tracks[this.role].evolve;
+      this._commit();
+    });
+    R.querySelector('[data-act="straight"]')?.addEventListener("click", () => {
+      const t = s.tracks[this.role];
+      for (const k of ["pattern", "patternB", "patternLast"]) if (t[k]) t[k] = t[k].map((bar) => bar && bar.map((ev) => { if (!ev) return ev; const { slide, bend, turn, vib, tone, to, ...note } = ev; return note; }));
+      this._commit();
+    });
+    R.querySelector('[data-act="samelast"]')?.addEventListener("click", () => {
+      delete s.tracks[this.role].patternLast;
+      this.material = "B";
       this._commit();
     });
     R.querySelector('[data-act="clearbar"]')?.addEventListener("click", () => {
@@ -249,14 +293,15 @@ export class SongEditor {
       pat[a][i] = pat[a][i] > 0 ? 0 : (i % 4 === 0 ? 0.9 : 0.7);
     } else {
       const old = this._pat(t);
-      this._setPat(t, [0, 1, 2, 3].map((n) => old[n] ? old[n].slice() : Array(16).fill(null))); // bars stop sharing one array
+      this._setPat(t, Array.from({ length: this._bars(t) }, (_, n) => old[n] ? old[n].slice() : Array(16).fill(null))); // bars stop sharing one array
       const bar = this._pat(t)[this.bar];
       if (role === "keys") bar[i] = bar[i] ? null : { v: 0.7, g: 2 };
       else {
         const d = +a;
         const ev = bar[i];
         const same = ev && Math.max(0, Math.min(7, ev.d)) === d;
-        bar[i] = same ? null : { d, o: 0, v: i % 4 === 0 ? 0.9 : 0.75, g: role === "bass" ? 2 : role === "texture" ? 16 : 1 };
+        // Moved up or down, a note keeps its length, how hard it's played and its slide or bend.
+        bar[i] = same ? null : ev ? { ...ev, d, o: 0 } : { d, o: 0, v: i % 4 === 0 ? 0.9 : 0.75, g: role === "bass" ? 2 : role === "texture" ? 16 : 1 };
       }
     }
     if (t.level === 0) t.level = 0.6; // adding notes to a silent part turns it on
@@ -264,8 +309,12 @@ export class SongEditor {
   }
 }
 
-function cell(on, key, i, v) {
-  return `<button class="cell${on ? " on" : ""}${i % 4 === 0 ? " beat" : ""}" data-k="${key}" aria-pressed="${on}" style="${on ? `opacity:${0.45 + 0.55 * (v || 0.8)}` : ""}" aria-label="Step ${i + 1}"></button>`;
+/** Whether a note slides, bends or shakes (the song format in song.js). */
+const movesOn = (ev) => !!ev && !!(ev.slide || ev.bend || ev.turn || ev.vib || ev.to);
+const notesOf = (t) => ["pattern", "patternB", "patternLast"].flatMap((k) => (t[k] || []).flatMap((bar) => (bar || []).filter(Boolean)));
+
+function cell(on, key, i, v, moves = false) {
+  return `<button class="cell${on ? " on" : ""}${i % 4 === 0 ? " beat" : ""}" data-k="${key}" aria-pressed="${on}" style="${on ? `opacity:${0.45 + 0.55 * (v || 0.8)}` : ""}" aria-label="Step ${i + 1}${on && moves ? ", slides or bends" : ""}">${on && moves ? "~" : ""}</button>`;
 }
 function fmt(v) { return v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
 function attr(s) { return String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" }[c])); }

@@ -9,6 +9,8 @@
 //   bpm, bars: 4, steps: 16 (per bar),
 //   realOctaves?: true,              // lead and pluck notes are written where they sound; songs without it (made before
 //                                    // 2026-12-30) wrote them an octave high, and the mixer still plays those right
+//   inTune?: true,                   // its plucked strings are tuned true. Songs without it (made before 2026-12-31) keep
+//                                    // Driftwood's own tuning, where some strings sound up to half a semitone flat
 //   swing?: 0..0.5,                  // how late every second 16th comes, as part of a 16th (default 0, straight)
 //   progression: [chord per bar: a scale degree, 0-based, e.g. [0, 5, 3, 4],
 //                 or a borrowed chord { d, m }: degree d of mode m on the same
@@ -20,15 +22,32 @@
 //       params: { <param id>: value },   // the instrument's sound (see params.js)
 //       automation?: { <param id>: { shape, bars, depth, phase } },  // params that move over time
 //       preset?: "name",                  // the factory preset the sound started from
+//       loop?: 0..1,                      // its level in a player that only loops the verse with every part (the app), default 1
 //       sample?: "id",                    // a sampled instrument to play instead (SAMPLE_CHOICES)
 //       lift?: 0 | 1,                     // lead only: whether the last chorus takes it up an octave (default 1)
-//       pattern: [...]                    // see below
+//       pattern: [...], patternB?: [...], // see below
+//       patternLast?: [...],              // the last chorus's own notes, where they differ from patternB
+//       free?: true,                      // runs on its own loop: `pattern` goes round from the song's start, whatever the section,
+//                                         // and `d` counts from the key's home note, moved to the nearest note of the chord
+//       evolve?: {bars, sets}             // a sequence that changes slowly: every `bars` bars it moves on to the next set of
+//                                         // changes, [[at, d], ...] (at: 16ths from the start of a pair of bars), after the last
+//                                         // one back to the pattern as written
 //     }
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
-//   pad?: { sample: "id" },          // the harmony pad on a sampled instrument (strings, brass)
+//   pad?: { sample: "id", loop?: 0, moves?: [...] }, // the harmony pad on a sampled instrument (strings, brass)
+//   (a generated song's tracks and pad also have kit: { preset, tune }, its SynthKit sound: kitsounds.js; the drums' tune may hold the kick's pitch and length: lowend.js)
+//   fx?: { ..., moves?: [...] },     // the song's own mix, and what moves in it over the whole song (moves.js): levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
+//   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
-//            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
+//            layers?: { <role>: 0..1 }, pad?: 0..1,   // how much of each part, and of the pad, plays
+//            enter?: { <role>: 0..1 }, leave?: { <role>: 0..1 },   // how far into the section a part comes in, or stops ("pad" too)
+//            fadeIn?: { <role>: bars }, fadeOut?: { <role>: bars },  // how long it takes to come up, or to go
+//            kick?: 0..1,               // how hard the kick is played in it (1 without it: sparse.js)
+//            last?: chord,              // the section's last bar plays this chord instead, leading into the next section
+//            solo?: {...},              // one bar where the parts hit and stop and the bass slides alone (longslide.js)
+//            moves?: [...] }],          // reverb, echo, tone, EQ and filters that move over its bars (moves.js)
+//   ring?: bars,                       // a part that stops dies away over this long instead of being cut
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
 // }
 //
@@ -39,16 +58,37 @@
 //
 // Patterns are scale-relative so any song can play over any harmony:
 //   drums:  { kick: [16 velocities], snare: [...], hat: [...], open: [...], clap: [...] }
-//   others: one bar (16 steps) per entry; a step is null (rest) or
+//   others: one bar (16 steps) per entry, any number of them, played round and round (tunes have eight, older
+//           songs four); a step is null (rest) or
 //           { d: scale degree above the chord root, o: octave offset, v: velocity, g: gate in steps }
 //   keys:   steps are { v, g } (the whole chord plays)
+//
+// A note can also move while it sounds (all optional; src/bends.js plays them, and a player that can't plays it plain):
+//   slide: n              it arrives from the note the part played before it, over n 16ths
+//   bend: [[at, d], ...]  it goes from point to point: at 16ths after it starts, d scale steps from it. A scoop is
+//                         [[0, -1], [1, 0]], a fall [[2, 0], [4, -3]]
+//   turn: [[at, d], ...]  as bend, instead of it in the last bar before a bigger section
+//   vib: n                slow vibrato, n semitones either way, once it has been held a while
+//   keys: bend moves one note of the chord, tone (0 root, 1 third, 2 fifth, 3 seventh); or to: n, one note
+//         glides into the next bar's chord over the last n 16ths of this one
+//   pad.moves: one entry a bar, going round: null, or { tone, bend } or { to } as for the keys
 
 export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "break", "outro"];
 
 import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
-import { chooseKits, checkKit } from "./kitsounds.js";
+import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
+import { checkMoves } from "./moves.js";
+import { smoothChanges } from "./changes.js";
+import { longSlides, checkSolo } from "./longslide.js";
 import { compose } from "./compose.js";
+import { chooseSet, placePads } from "./soundsets.js";
+import { giveSpace } from "./space.js";
+import { clearMix } from "./clarity.js";
+import { fillThin } from "./sparse.js";
+import { chooseMix, checkMix } from "./songmix.js";
+import { offTheKick, shareLows } from "./lowend.js";
+import { expressNotes } from "./express.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
 export const ROLE_INSTRUMENT = {
@@ -354,6 +394,7 @@ export function generateSong(seedString, hint = {}) {
     bars: 4,
     steps: 16,
     realOctaves: true,
+    inTune: true,
     progression: pickProgression(r, family, mode).slice(),
     tracks: {},
     morph: {},
@@ -376,9 +417,31 @@ export function generateSong(seedString, hint = {}) {
   compose(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // Part levels are mixed for SynthKit, the instruments every platform plays.
   for (const role of ROLES) song.tracks[role].level = round(song.tracks[role].level * MIX[role], 3);
-  assignSamples(song, seedString);
-  // Each part's SynthKit sound (src/kitsounds.js), from the seed's own stream so the notes don't change.
-  chooseKits(rng(hashString(`${seedString}|kit`)), song, pick, range);
+  // Sounds that go together (src/soundsets.js), from the seed's own streams so the notes don't change.
+  const { set, plan } = chooseSet(rng(hashString(`${seedString}|set`)), song);
+  song.set = set.name;
+  assignSamples(song, seedString, set);
+  // Each part's SynthKit sound (src/kitsounds.js).
+  chooseKits(rng(hashString(`${seedString}|kit`)), song, pick, range, set);
+  placePads(song, plan);
+  // Its own mix (src/songmix.js).
+  song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
+  // Some bass notes beside the kick instead of on it (src/lowend.js), before they slide.
+  if (hint.offTheKick !== false) offTheKick(rng(hashString(`${seedString}|pocket`)), song);
+  // How its notes move: slides, bends and falls (src/express.js), from their own streams.
+  expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
+  // How one section turns into the next (src/changes.js).
+  if (hint.changes !== false) smoothChanges(rng(hashString(`${seedString}|changes`)), song);
+  // Now and then the band hits and stops, and the bass slides alone (src/longslide.js).
+  if (hint.changes !== false) longSlides(rng(hashString(`${seedString}|solo`)), song);
+  // Reverb and echo: a wet lead, echo at the ends of phrases (src/space.js).
+  giveSpace(rng(hashString(`${seedString}|space`)), song, set);
+  // Room between the parts: small EQ dips, width, when the reverb starts (src/clarity.js).
+  clearMix(rng(hashString(`${seedString}|clear`)), song);
+  // Its thin places: the kick, a lone bass, an ambient opening (src/sparse.js).
+  if (hint.changes !== false) fillThin(rng(hashString(`${seedString}|thin`)), song);
+  // Kick and bass share out the low end (src/lowend.js).
+  shareLows(rng(hashString(`${seedString}|lows`)), song);
   return song;
 }
 
@@ -395,26 +458,21 @@ export const SAMPLE_CHOICES = {
   pluck: ["harp", "strings_pizz", "marimba", "glock", "xylo"],
   pad: ["strings", "strings", "trombone", "horn"],
 };
-/** How often each family's parts go acoustic: ambient and journey songs lean orchestral, grooves stay electronic. */
-export const SAMPLE_ODDS = {
-  ambient: { drums: 0.1, bass: 0.3, keys: 0.5, lead: 0.45, pluck: 0.5, pad: 0.6 },
-  journey: { drums: 0.25, bass: 0.35, keys: 0.45, lead: 0.55, pluck: 0.45, pad: 0.6 },
-  song: { drums: 0.15, bass: 0.3, keys: 0.45, lead: 0.35, pluck: 0.35, pad: 0.4 },
-  groove: { drums: 0.08, bass: 0.2, keys: 0.3, lead: 0.2, pluck: 0.3, pad: 0.25 },
-};
 
 /**
  * Picks the song's sampled parts from its own seed (seed + "|samples"), so the
- * notes and synth sounds are the same as without them. A player that doesn't
+ * notes and synth sounds are the same as without them: those its sound set
+ * records, as often as the set says. The bass leans towards
+ * the recorded basses that suit its line, and a part whose lines don't fit the
+ * instrument it drew takes one they do fit, or keeps its synth. A player that doesn't
  * have a sample (still loading, or not in its pack) plays the part's synth.
  */
-function assignSamples(song, seedString) {
+function assignSamples(song, seedString, set) {
   const r = rng(hashString(`${seedString}|samples`));
-  const odds = SAMPLE_ODDS[song.family] || SAMPLE_ODDS.song;
   for (const role of Object.keys(SAMPLE_CHOICES)) {
     const roll = r();
-    const id = pick(r, SAMPLE_CHOICES[role]);
-    if (roll >= odds[role]) continue;
+    const which = r(), ids = set.recorded?.[role], id = ids && roll < set.recorded.odds && pickSampled(role, which, song, ids);
+    if (!id) continue;
     if (role === "pad") song.pad = { sample: id };
     else if (song.tracks[role]) song.tracks[role].sample = id;
   }
@@ -867,6 +925,13 @@ export function defaultMorph(role) {
 const okChord = (c) => Number.isInteger(c) || (isBorrowed(c) && Number.isInteger(c.d) && !!MODES[c.m]);
 
 /** Checks a song (e.g. one a contributor uploads). Returns a list of problems, empty if OK. */
+const okEvolve = (role, e) => !["drums", "keys"].includes(role) && Number.isInteger(e.bars) && e.bars >= 1 && e.bars <= 64 && Array.isArray(e.sets) && e.sets.length > 0 && e.sets.length <= 16
+  && e.sets.every((set) => Array.isArray(set) && set.length <= 32 && set.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && c[0] >= 0 && c[0] < 32 && Number.isInteger(c[1]) && Math.abs(c[1]) <= 14));
+const okPoints = (p) => p == null || (Array.isArray(p) && p.length > 0 && p.length <= 16 && p.every((x, i) => Array.isArray(x) && Number.isFinite(x[0]) && x[0] >= 0 && x[0] <= 32 && Number.isInteger(x[1]) && Math.abs(x[1]) <= 14 && (!i || x[0] > p[i - 1][0])));
+const okLength = (n) => n == null || (Number.isFinite(n) && n > 0 && n <= 16);
+/** Whether what a note does while it sounds (slide, bend, turn, vib, tone, to) is something the players can play. */
+const okMoves = (e) => e == null || typeof e !== "object" || (okPoints(e.bend) && okPoints(e.turn) && okLength(e.slide) && okLength(e.to) && (e.vib == null || (e.vib >= 0 && e.vib <= 1)) && (e.tone == null || [0, 1, 2, 3].includes(e.tone)));
+const okBars = (bars) => bars == null || !Array.isArray(bars) || bars.every((bar) => !Array.isArray(bar) || bar.every(okMoves));
 export function validateSong(s) {
   const errs = [];
   if (!s || typeof s !== "object") return ["not an object"];
@@ -875,6 +940,7 @@ export function validateSong(s) {
   if (!s.key || !(s.key.root >= 0 && s.key.root <= 11) || !MODES[s.key.mode]) errs.push("key needs root 0-11 and a known mode");
   if (!(s.bpm >= 40 && s.bpm <= 220)) errs.push("bpm must be 40-220");
   if (s.swing != null && !(s.swing >= 0 && s.swing <= 0.5)) errs.push("swing must be 0-0.5");
+  if (s.inTune != null && typeof s.inTune !== "boolean") errs.push("inTune must be true or false");
   if (!Array.isArray(s.progression) || s.progression.length < 1) errs.push("progression must be a non-empty array");
   else if (!s.progression.every(okChord)) errs.push("progression entries must be scale degrees or {d, m} borrowed chords");
   if (!s.tracks || typeof s.tracks !== "object") errs.push("tracks missing");
@@ -883,23 +949,37 @@ export function validateSong(s) {
     else if (!(t.level >= 0 && t.level <= 1)) errs.push(`${role}.level must be 0-1`);
     else if (role === "drums" ? typeof t.pattern !== "object" : !Array.isArray(t.pattern)) errs.push(`${role}.pattern has the wrong shape`);
     else if (t.patternB != null && (role === "drums" ? typeof t.patternB !== "object" : !Array.isArray(t.patternB) || !t.patternB.length)) errs.push(`${role}.patternB has the wrong shape`);
+    else if (t.patternLast != null && (role === "drums" || !Array.isArray(t.patternLast) || !t.patternLast.length)) errs.push(`${role}.patternLast has the wrong shape`);
+    else if (t.free != null && (t.free !== true || ["drums", "keys", "bass"].includes(role))) errs.push(`${role}.free can only be true, on a lead, pluck or texture`);
+    else if (t.evolve != null && !okEvolve(role, t.evolve)) errs.push(`${role}.evolve has the wrong shape`);
+    else if (role !== "drums" && ![t.pattern, t.patternB, t.patternLast].every(okBars)) errs.push(`${role}: a note's slide or bend has the wrong shape`);
+    else if (t.loop != null && !(t.loop >= 0 && t.loop <= 1)) errs.push(`${role}.loop must be 0-1`);
     else if (t.sample != null && typeof t.sample !== "string") errs.push(`${role}.sample must be a sample id`);
     else if (t.kit != null && checkKit(role, t.kit)) errs.push(`${role}: ${checkKit(role, t.kit)}`);
     else for (const e of checkAutomation(ROLE_INSTRUMENT[role], t.automation)) errs.push(`${role}: ${e}`);
   }
   if (s.pad != null && (typeof s.pad !== "object" || (s.pad.sample != null && typeof s.pad.sample !== "string"))) errs.push("pad.sample must be a sample id");
   else if (s.pad?.kit != null && checkKit("pad", s.pad.kit)) errs.push(`pad: ${checkKit("pad", s.pad.kit)}`);
+  if (s.pad?.moves != null && !(Array.isArray(s.pad.moves) && s.pad.moves.length > 0 && s.pad.moves.length <= 64 && s.pad.moves.every(okMoves))) errs.push("pad.moves has the wrong shape");
+  if (s.pad?.loop != null && !(s.pad.loop >= 0 && s.pad.loop <= 1)) errs.push("pad.loop must be 0-1");
+  if (s.fx != null) errs.push(...checkMix(s.fx));
+  if (s.ring != null && !(typeof s.ring === "number" && s.ring >= 0 && s.ring <= 8)) errs.push("ring must be 0-8 bars");
+  if (s.set != null && (typeof s.set !== "string" || s.set.length > 40)) errs.push("set must be a short name");
   if (s.form != null) {
     if (!Array.isArray(s.form) || !s.form.length) errs.push("form must be a non-empty array");
     else s.form.forEach((f, i) => {
       if (!f || !SONG_SECTIONS.includes(f.section)) errs.push(`form[${i}].section must be one of ${SONG_SECTIONS.join(", ")}`);
       if (!(Number.isInteger(f?.bars) && f.bars >= 1 && f.bars <= 64)) errs.push(`form[${i}].bars must be a whole number 1-64`);
       if (f?.pad != null && !(f.pad >= 0 && f.pad <= 1)) errs.push(`form[${i}].pad must be 0-1`);
-      for (const [k, obj] of [["layers", f?.layers], ["enter", f?.enter]]) {
+      for (const [k, most] of [["layers", 1], ["enter", 1], ["leave", 1], ["fadeIn", 64], ["fadeOut", 64]]) {
+        const obj = f?.[k];
         if (obj == null) continue;
         if (typeof obj !== "object") errs.push(`form[${i}].${k} must be an object`);
-        else for (const [role, v] of Object.entries(obj)) if (!ROLES.includes(role) || !(v >= 0 && v <= 1)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-1`);
+        else for (const [role, v] of Object.entries(obj)) if (!(ROLES.includes(role) || (role === "pad" && k !== "layers")) || !(typeof v === "number" && v >= 0 && v <= most)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-${most}`);
       }
+      if (f?.kick != null && !(typeof f.kick === "number" && f.kick >= 0 && f.kick <= 1)) errs.push(`form[${i}].kick must be 0-1`);
+      if (f?.last != null && !okChord(f.last)) errs.push(`form[${i}].last must be a scale degree or a {d, m} borrowed chord`);
+      errs.push(...checkMoves(f?.moves, `form[${i}].moves`), ...checkSolo(f?.solo, `form[${i}].solo`, f?.bars));
     });
   }
   if (s.sections != null) {
