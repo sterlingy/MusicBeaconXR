@@ -21,6 +21,8 @@ const TUNE_MAX := 0.4
 const FAMILY_LEAN := {"pad": {"Warm Pad": 9.0}}
 ## Sounds new songs no longer choose (kitsounds.js RETIRED); songs that already name one play as they did.
 const RETIRED := {"pad": ["Glimmer Choir", "Quay Choir", "Lilac Veil", "Sway Bloom", "Silver Veil", "Rain Strings", "Scale Bloom"]}
+## Sounds a new song plays another of the same family instead of (kitsounds.js STAND_INS says why).
+const STAND_INS := {"Amber Hum": "Slate Hum"}
 const CATALOG_PATH := "res://data/kit_catalog.json"
 const PRESETS_PATH := "res://data/beacon_presets.json"
 ## part -> [[name, family, energy, trim dB, "factory" | "beacon"]], and for sounds
@@ -272,7 +274,7 @@ static func choose_kits(g: SongGen, song: Dictionary, chosen := {}) -> void:
 		var tune := {}
 		for k in TUNES:
 			tune[k] = SongGen.rnd(g.rng_range(-TUNE_MAX, TUNE_MAX), 2)
-		var kit := {"preset": preset, "tune": tune}
+		var kit := {"preset": STAND_INS.get(preset, preset), "tune": tune}
 		if role == "drums" and song.get("family", "") == "ambient":
 			tune.bright = minf(tune.bright, -0.3)
 		if role == "pad":

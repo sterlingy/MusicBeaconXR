@@ -150,6 +150,14 @@ export const FAMILY_LEAN = { pad: { "Warm Pad": 9 } };
  */
 export const RETIRED = { pad: ["Glimmer Choir", "Quay Choir", "Lilac Veil", "Sway Bloom", "Silver Veil", "Rain Strings", "Scale Bloom"] };
 
+/**
+ * Sounds a new song plays another of the same family instead of. Amber Hum is a
+ * steady tone that is mostly reverb, so on some notes its two sides nearly cancel
+ * when both speakers play the same (over 6 dB lost); Slate Hum has less reverb.
+ * Songs that already name one play as they did. The app's twin is KitSounds.STAND_INS.
+ */
+export const STAND_INS = { "Amber Hum": "Slate Hum" };
+
 /** Which of `weights` a roll of 0..1 lands on. */
 function weighted(roll, weights) {
   let x = roll * weights.reduce((a, b) => a + b, 0), i = 0;
@@ -198,7 +206,7 @@ export function chooseKits(r, song, pick, range, set = null) {
         }
       }
     }
-    const kit = { preset, tune: tune() };
+    const kit = { preset: STAND_INS[preset] ?? preset, tune: tune() };
     if (role === "drums" && song.family === "ambient") kit.tune.bright = Math.min(kit.tune.bright, -0.3);
     if (role === "pad") song.pad = { ...(song.pad || {}), kit };
     else if (song.tracks[role]) song.tracks[role].kit = kit;

@@ -10,7 +10,7 @@
 //       --no-pumping     without the pumping
 //       --no-mix         without any of the song's own mix, as songs played before 2026-12-30
 //       --lufs=-16       turned down to this loudness, to compare songs or versions fairly
-//   node web/tools/song_mixes.mjs --check [--every=3]  every built-in song (or every third): loudness, limiter,
+//   node web/tools/song_mixes.mjs --check [--every=3]  every built-in song (or every third, or --songs=): loudness, limiter,
 //       balance, what is lost in mono, and that their compression and warmth never make the drums or bass shrill
 //   Add --no-samples to play every part on its synth.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -48,18 +48,24 @@ export function describe(song) {
     `whole song ${signed(f.out)} dB`].filter(Boolean).join(", ") + `\n      levels: ${trims.join(", ")}`;
 }
 
+/**
+ * How early a window starts (seconds). Notes are played a little before or after the beat, and a
+ * window that starts right on it can hold just the first few milliseconds of the next note after
+ * two silent bars. Any sound looks bright in so short a slice, so each note is measured whole.
+ */
+const EARLY = 0.025;
 /** Every two bars' level and share of energy above 2.5 kHz in dB, measured as tools/tone_check.gd does. */
 function treble({ l, r }, bpm) {
-  const a = Math.exp((-2 * Math.PI * 2500) / SR), n = Math.round((SR * 480) / bpm), lp = [0, 0, 0, 0], out = [];
-  for (let f = 0; f + n <= l.length; f += n) {
+  const a = Math.exp((-2 * Math.PI * 2500) / SR), lp = [0, 0, 0, 0], out = [];
+  for (let w = 0, f = 0, end; (end = Math.round((++w * SR * 480) / bpm - EARLY * SR)) <= l.length; f = end) {
     let all = 0, hi = 0;
-    for (let i = f; i < f + n; i++) {
+    for (let i = f; i < end; i++) {
       let x = (l[i] + r[i]) / 2;
       all += x * x;
       for (let k = 0; k < 4; k++) { lp[k] = x + a * (lp[k] - x); x -= lp[k]; }
       hi += x * x;
     }
-    out.push({ level: 10 * Math.log10(all / n + 1e-12), high: 10 * Math.log10((hi + 1e-15) / (all + 1e-12)) });
+    out.push({ level: 10 * Math.log10(all / (end - f) + 1e-12), high: 10 * Math.log10((hi + 1e-15) / (all + 1e-12)) });
   }
   return out;
 }

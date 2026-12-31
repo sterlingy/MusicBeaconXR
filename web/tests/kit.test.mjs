@@ -10,7 +10,7 @@ import { toSynth } from "../src/kit/parammap.js";
 import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_FAMILIES, RETIRED, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_FAMILIES, RETIRED, STAND_INS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -164,7 +164,7 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
     }
   }
   // Every listed sound is used by some song, unless it is retired.
-  for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.equal(seen[role].has(name), !RETIRED[role]?.includes(name), `${role} ${name}`);
+  for (const [role, list] of Object.entries(KIT_SOUNDS)) for (const [name] of list) assert.equal(seen[role].has(name), !RETIRED[role]?.includes(name) && !(name in STAND_INS), `${role} ${name}`);
   // Every beacon preset is listed, and every listed one exists.
   const beacon = JSON.parse(read("data/beacon_presets.json")).presets;
   for (const [instrument, list] of Object.entries(beacon)) for (const p of list) {
