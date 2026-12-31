@@ -20,6 +20,7 @@ const ALSO_ECHO := [-20.0, -16.0]
 const MOST := {"reverb.send": 0.7, "delay.send": 0.5}
 const THROW := {"song": 0.65, "groove": 0.6, "journey": 0.55, "ambient": 0.7}
 const THROWN := [-8.5, -5.5]
+const LOUDEST := -5.0
 const BLOOM := 0.4
 const BLOOMS := [1.8, 2.8]
 const OTHERS := 0.3
@@ -171,6 +172,10 @@ func _run(warm: float) -> void:
 	for i in 10:
 		rolls.append(g.r())
 	var lean := func(x: float) -> float: return clampf(0.5 + 0.35 * warm + (x - 0.5) * 0.7, 0.0, 1.0)
+	var was_room := float(song.fx.reverb.amount)
+	var given := {}
+	for p in ["lead", "pluck", "keys", "texture"]:
+		given[p] = song.tracks[p].params.duplicate()
 	if calm:
 		song.fx.reverb.amount = _r3(maxf(float(song.fx.reverb.amount), 0.95 + 0.15 * rolls[0]))
 
@@ -188,6 +193,28 @@ func _run(warm: float) -> void:
 		_raise(p, "reverb.send", FLOOR.get(song.family, FLOOR.song))
 	if rolls[4] < ALSO.get(song.family, ALSO.song) and not others.is_empty():
 		_raise(others[mini(others.size() - 1, int(floorf(rolls[5] * rolls[5] * others.size())))], "delay.send", _between(ALSO_ECHO, rolls[6]))
+	# The moves that were there: no louder than they were, or LOUDEST.
+	for f in song.form:
+		for m in f.get("moves", []):
+			var p := str(m.get("part", ""))
+			if not m.what in ["reverb", "echo"] or not given.has(p):
+				continue
+			var id := "reverb.send" if m.what == "reverb" else "delay.send"
+			var now := _param(p, id) * _share(p, id)
+			if not now > 0.0:
+				continue
+			var room := float(song.fx.reverb.amount)
+			var before := float(given[p].get(id, 0.0)) * _share(p, id) * (was_room / room if m.what == "reverb" and room > 0.0 else 1.0)
+			var most := 0.0
+			for q in m.points:
+				most = maxf(most, float(q[1]))
+			if not most > 1.0:
+				continue
+			var less := minf(1.0, maxf(before * most, _gain(LOUDEST)) / (now * most))
+			if less < 1.0:
+				for q in m.points:
+					if float(q[1]) > 1.0:
+						q[1] = _r3(maxf(1.0, float(q[1]) * less))
 
 	if calm and rolls[7] < BREATHES:
 		var n: int = BREATH[int(floorf(rolls[8] * BREATH.size()))]

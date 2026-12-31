@@ -39,6 +39,8 @@ const ALSO = { song: 0.4, groove: 0.8, journey: 0.8, ambient: 0.5 }, ALSO_ECHO =
 const MOST = { "reverb.send": 0.7, "delay.send": 0.5 };
 /** How often the end of a phrase is thrown into the echo (half as often in the middle of an eight-bar tune), never twice running; and what the last note sends then (dB). */
 const THROW = { song: 0.65, groove: 0.6, journey: 0.55, ambient: 0.7 }, THROWN = [-8.5, -5.5];
+/** Effects that already move a part at a section change (changes.js) started from a drier part: they reach what they did, or this much (dB), but no more. */
+const LOUDEST = -5;
 /** How often a long last note (half a bar or more) blooms in the reverb instead, and how many times over. */
 const BLOOM = 0.4, BLOOMS = [1.8, 2.8];
 /** How often the pluck or the keys end a section without a lead on an echo. */
@@ -54,6 +56,7 @@ export function giveSpace(r, song, set) {
   const warm = set.warmth || 0, calm = song.family === "ambient", rules = LEAD_SPACE[song.family] || LEAD_SPACE.song, { lead } = song.tracks;
   const rolls = Array.from({ length: 10 }, () => r()), lean = (x) => clamp(0.5 + 0.35 * warm + (x - 0.5) * 0.7, 0, 1);
   const plays = (p) => song.tracks[p].level > 0 && song.form.some((f) => f.layers[p] > 0);
+  const wasRoom = song.fx.reverb.amount, given = Object.fromEntries(["lead", "pluck", "keys", "texture"].map((p) => [p, { ...song.tracks[p].params }]));
   if (calm) song.fx.reverb.amount = r3(Math.max(song.fx.reverb.amount, 0.95 + 0.15 * rolls[0]));
   /** What a part sends to the shared reverb or echo now, before its own setting. */
   const share = (p, id) => (id === "reverb.send" ? REVERB_SEND : ECHO_SEND)[song.tracks[p].sample ? "sampled" : "synth"] * song.fx[id === "reverb.send" ? "reverb" : "echo"].amount;
@@ -76,6 +79,14 @@ export function giveSpace(r, song, set) {
   // The pluck most often, then the keys, then the texture.
   const may = others, also = rolls[4] < (ALSO[song.family] ?? ALSO.song) && may.length ? may[Math.min(may.length - 1, Math.floor(rolls[5] * rolls[5] * may.length))] : null;
   if (also) raise(also, "delay.send", between(ALSO_ECHO, rolls[6]));
+  // The moves that were there: no louder than they were, or LOUDEST.
+  for (const f of song.form) for (const m of f.moves || []) {
+    const id = { reverb: "reverb.send", echo: "delay.send" }[m.what], now = id && given[m.part] ? (song.tracks[m.part].params[id] || 0) * share(m.part, id) : 0;
+    if (!(now > 0)) continue;
+    const before = (given[m.part][id] || 0) * share(m.part, id) * (m.what === "reverb" && song.fx.reverb.amount > 0 ? wasRoom / song.fx.reverb.amount : 1), most = Math.max(...m.points.map(([, v]) => v));
+    const less = Math.min(1, Math.max(before * most, gain(LOUDEST)) / (now * most));
+    if (most > 1 && less < 1) for (const q of m.points) if (q[1] > 1) q[1] = r3(Math.max(1, q[1] * less));
+  }
 
   if (calm && rolls[7] < BREATHES) {
     const n = BREATH[Math.floor(rolls[8] * BREATH.length)];
