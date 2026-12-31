@@ -116,7 +116,9 @@ export function songPosition(song, t, within = 0) {
   const layers = entryLayers(song, f);
   const at = barInSection + within, drop = (x) => (spec.fade ? 1 - 0.75 * (x / f.bars) : 1);
   for (const r of ROLES) layers[r] *= entryAt(f, r, at) * drop(at);
-  const pad = (f.pad ?? 1) * entryAt(f, "pad", at);
+  let pad = (f.pad ?? 1) * entryAt(f, "pad", at);
+  // One bar where the parts hit and stop, and the bass slides alone (longslide.js): the pad gets out of the way and the slide grows a little.
+  const solo = f.solo?.bar === barInSection ? f.solo : null;
   let rings = null;
   if (song.ring > 0) {
     for (const r of [...ROLES, "pad"]) {
@@ -125,6 +127,11 @@ export function songPosition(song, t, within = 0) {
       const v = ringOf(song, index, r, at, last);
       if (v > 0) (rings ||= {})[r] = v;
     }
+  }
+  if (solo) {
+    if (within >= solo.at / 16) pad *= solo.pad ?? 0;
+    if (within >= solo.start / 16) layers.bass *= 1 + 0.35 * ((16 * within - solo.start) / (16 - solo.start));
+    if (solo.join) { layers[solo.join.part] = solo.join.level; if (rings) delete rings[solo.join.part]; }
   }
   const fades = ["fadeIn", "fadeOut"].some((k) => Object.entries(f[k] || {}).some(([r, n]) => {
     const [from, to] = spanOf(f, r);
@@ -137,7 +144,7 @@ export function songPosition(song, t, within = 0) {
     repeat, count, isLast, next: nextF.section, energy, layers, pad, material: spec.material, feel: spec.feel || null,
     fill: barInSection === f.bars - 1 && nextSpec.energy > spec.energy,
     progression: chordsFor(f, spec.progression || song.progression), shaped: true,
-    within, moving: fades || !!rings || (!!spec.fade && song.ring > 0) || movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within, inSection: at }), rings,
+    within, ...(solo ? { solo } : {}), moving: fades || !!solo || !!rings || (!!spec.fade && song.ring > 0) || movesIn(song, place), moves: movesAt(song, { ...place, bar: bar + within, inSection: at }), rings,
   };
 }
 

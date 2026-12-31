@@ -29,7 +29,7 @@ const SOUND = {
 };
 
 /** What a section of the form may hold about how its parts come and go (src/form.js, src/moves.js). */
-const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves"];
+const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves", "solo"];
 
 export class SongEditor {
   constructor(root, { onChange }) {
@@ -207,7 +207,7 @@ export class SongEditor {
               const was = old[i]?.section === f.section ? old[i] : old.find((g) => g.section === f.section);
               if (!was) return f;
               const kept = { ...structuredClone(was), ...f };
-              if (f.bars !== was.bars) delete kept.moves; // they're placed by bar
+              if (f.bars !== was.bars) { delete kept.moves; delete kept.solo; } // they're placed by bar
               return kept;
             });
             s.version = 2; this.formError = "";
@@ -226,6 +226,8 @@ export class SongEditor {
       const on = !(lay[role] > 0);
       f.layers = { ...lay, [role]: on ? 1 : 0 };
       for (const k of ["enter", "leave", "fadeIn", "fadeOut"]) if (f[k]) { delete f[k][role]; if (!Object.keys(f[k]).length) delete f[k]; }
+      if (role === "bass") delete f.solo; // it needs the bass
+      else if (f.solo) { delete f.solo.hits[role]; if (f.solo.join?.part === role) delete f.solo.join; }
       if (f.moves) { f.moves = f.moves.filter((m) => m.part !== role); if (!f.moves.length) delete f.moves; }
       if (on && !(s.tracks[role].level > 0)) s.tracks[role].level = 0.6; // turning a part on somewhere brings it into the song
       this._commit();

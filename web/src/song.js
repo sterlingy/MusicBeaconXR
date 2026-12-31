@@ -43,6 +43,7 @@
 //            enter?: { <role>: 0..1 }, leave?: { <role>: 0..1 },   // how far into the section a part comes in, or stops ("pad" too)
 //            fadeIn?: { <role>: bars }, fadeOut?: { <role>: bars },  // how long it takes to come up, or to go
 //            last?: chord,              // the section's last bar plays this chord instead, leading into the next section
+//            solo?: {...},              // one bar where the parts hit and stop and the bass slides alone (longslide.js)
 //            moves?: [...] }],          // reverb, echo, tone, EQ and filters that move over its bars (moves.js)
 //   ring?: bars,                       // a part that stops dies away over this long instead of being cut
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
@@ -77,6 +78,7 @@ import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./para
 import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
 import { checkMoves } from "./moves.js";
 import { smoothChanges } from "./changes.js";
+import { longSlides, checkSolo } from "./longslide.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
 import { chooseMix, checkMix } from "./songmix.js";
@@ -422,6 +424,8 @@ export function generateSong(seedString, hint = {}) {
   expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // How one section turns into the next (src/changes.js).
   if (hint.changes !== false) smoothChanges(rng(hashString(`${seedString}|changes`)), song);
+  // Now and then the band hits and stops, and the bass slides alone (src/longslide.js).
+  if (hint.changes !== false) longSlides(rng(hashString(`${seedString}|solo`)), song);
   return song;
 }
 
@@ -958,7 +962,7 @@ export function validateSong(s) {
         else for (const [role, v] of Object.entries(obj)) if (!(ROLES.includes(role) || (role === "pad" && k !== "layers")) || !(typeof v === "number" && v >= 0 && v <= most)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-${most}`);
       }
       if (f?.last != null && !okChord(f.last)) errs.push(`form[${i}].last must be a scale degree or a {d, m} borrowed chord`);
-      errs.push(...checkMoves(f?.moves, `form[${i}].moves`));
+      errs.push(...checkMoves(f?.moves, `form[${i}].moves`), ...checkSolo(f?.solo, `form[${i}].solo`, f?.bars));
     });
   }
   if (s.sections != null) {

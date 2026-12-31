@@ -68,6 +68,7 @@ const TABLES := "res://songs/gen_tables.json"
 const Compose := preload("res://scripts/beacon/song_compose.gd")
 const Express := preload("res://scripts/beacon/song_express.gd")
 const Changes := preload("res://scripts/beacon/song_changes.gd")
+const LongSlide := preload("res://scripts/beacon/song_long_slide.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -260,6 +261,10 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var c := SongGen.new()
 	c._a = hash_string(seed + "|changes")
 	Changes.smooth_changes(c, song)
+	# Now and then the band hits and stops, and the bass slides alone (song_long_slide.gd).
+	var l := SongGen.new()
+	l._a = hash_string(seed + "|solo")
+	LongSlide.long_slides(l, song)
 	return song
 
 

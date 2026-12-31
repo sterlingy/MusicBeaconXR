@@ -326,7 +326,7 @@ test("journeys: the bass and the arpeggio change a note or two at a time, and co
       // The website: the same changes, counted from the song's start.
       for (let bar = 0; bar < L; bar++) {
         const pos = songPosition(s, (bar + 0.5) * spb), act = [{ id: "x", w: 1, song: s, pos }], m = blend(act), set = e.sets[Math.floor(pos.bar / e.bars) % cycle - 1] || [];
-        if (role !== "pluck" || pos.type === "outro" || !(m.roles.pluck.gain > 0.001)) continue;
+        if (role !== "pluck" || pos.type === "outro" || !(m.roles.pluck.gain > 0.001) || pos.solo) continue; // (it rests while the bass slides alone)
         h.update(act, bar); h.pos = pos;
         const pat = pos.material === "B" ? t.patternB : t.pattern, b = pos.barInSection % pat.length;
         for (const [at, d] of set) if (at >> 4 === b % 2 && pat[b][at % 16]) {

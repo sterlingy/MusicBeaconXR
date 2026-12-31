@@ -8,7 +8,7 @@
 // From what's written it looks at every bar line for: more than two parts starting
 // or stopping there at once without a fade; the lead stopping on the beat the bass
 // starts; the drums dropping out only to come back later in the same build; and a
-// level step of more than 5 dB that nothing leads into (no fill, move, last chord,
+// level step of more than 5 dB that nothing leads into (no fill, bass solo, move, last chord,
 // fade, or part leaving early in the two bars before). Rendered, it compares the bar
 // before each section with the bar after: the level step, and how much the balance
 // of eight octaves changes (dB, averaged).
@@ -45,14 +45,19 @@ export function look(song) {
   }
   const at = (b, x) => songPosition(song, (t0 + b + 0.5) * spb, x), lvl = (p, r) => (r === "pad" ? p.pad : p.layers[r]);
   const loud = (ps) => dB(PARTS.reduce((s, r) => s + (r in base ? ps.reduce((a, p) => a + 10 ** ((base[r] + 2 * dB(lvl(p, r) + (p.rings?.[r] || 0))) / 10), 0) / ps.length : 0), 0));
-  const P = Array.from({ length: bars }, (_, b) => [at(b, 0), at(b, 0.45), at(b, 0.94)]), lines = [];
+  const P = Array.from({ length: bars }, (_, b) => {
+    const p = at(b, 0);
+    if (!p.solo) return [p, at(b, 0.45), at(b, 0.94)];
+    if (p.solo.join) p.layers[p.solo.join.part] = 0; // a guest for the hit; the rest are only out of the bass's way (longslide.js)
+    return [p, p, p];
+  }), lines = [];
   for (let b = 1; b < bars; b++) {
     const was = P[b - 1], now = P[b], f = song.form[now[0].index], pf = song.form[was[0].index], full = (g, r) => (r === "pad" ? g.pad ?? 1 : entryLayers(song, g)[r]) || 1;
     const heard = PARTS.filter((r) => r in base);
     const ins = heard.filter((r) => !(lvl(was[2], r) > 0) && lvl(now[0], r) > 0.5 * full(f, r)), outs = heard.filter((r) => lvl(was[2], r) > 0.5 * full(pf, r) && !(lvl(now[0], r) > 0) && !(song.ring > 1)); // (an outro's own fade isn't a stop, nor is dying away over two bars)
     const fresh = now[0].index !== was[0].index, step = loud(now) - loud(was);
     const rising = heard.some((r) => !(lvl(was[2], r) > 0) && lvl(now[0], r) > 0 && lvl(now[0], r) <= 0.5 * full(f, r)); // it comes up over bars, from here
-    const led = rising || was[0].fill && lvl(was[0], "drums") > 0 || pf.last != null && fresh || [b - 1, b - 2].some((k) => k >= 0 && (P[k][0].moves || P[k][2].moves || (P[k][0].moving && k === b - 1) || (k > 0 && P[k - 1][0].index === now[0].index - 1 && heard.some((r) => lvl(P[k - 1][0], r) > 0 && !(lvl(P[k][0], r) > 0)))));
+    const led = rising || was[0].solo || was[0].fill && lvl(was[0], "drums") > 0 || pf.last != null && fresh || [b - 1, b - 2].some((k) => k >= 0 && (P[k][0].moves || P[k][2].moves || (P[k][0].moving && k === b - 1) || (k > 0 && P[k - 1][0].index === now[0].index - 1 && heard.some((r) => lvl(P[k - 1][0], r) > 0 && !(lvl(P[k][0], r) > 0)))));
     const why = [];
     if (ins.length + outs.length > 2) why.push("many");
     if (outs.includes("lead") && ins.includes("bass")) why.push("swap");

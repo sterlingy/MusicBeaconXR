@@ -7,6 +7,7 @@ import { sectionName } from "./form.js";
 import { partGain, sampledTrim } from "./songmix.js";
 import { bendFloor, changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
 import { bendReach } from "./bends.js";
+import { soloNote, soloDrum } from "./longslide.js";
 import { movedBy } from "./moves.js";
 export { foldIntoRange, homeStep, partOctave };
 
@@ -362,7 +363,7 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
     const t = song.tracks[role];
     const pat = patternOf(t, pos);
     const patBar = (!pos ? bar : t.free ? pos.bar : pos.barInSection) % pat.length, barPat = pat[patBar];
-    const ev = barPat && barPat[step];
+    const solo = pos?.solo, ev = solo ? soloNote(solo, role, step, barPat && barPat[step]) : barPat && barPat[step];
     if (!ev) return;
     const lift = role === "lead" && (t.lift ?? 1) && pos?.type === "chorus" && pos.isLast && pos.count > 1 ? 1 : 0; // last chorus: lead up an octave
     const asked = sounds[role] ?? FROM_MIX, sound = asked === FROM_MIX ? mixSound(m) : asked, reach = bendReach(role, sound, sounds.inTune ?? !!chooseKit(m.kits, "")?.inTune);
@@ -373,7 +374,7 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
       if (bends.length) e.bends = bends;
       events.push(e);
     } else {
-      const own = changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d), d = t.free ? homeStep(own, chordDeg) : own;
+      const own = solo && step >= solo.at ? ev.d : changedStep(changesAt(t, pos ? pos.bar : bar), patBar, step, ev.d), d = t.free ? homeStep(own, chordDeg) : own;
       const tone = (x) => chordTone(key, chordDeg, d + x, partOctave(song, role) + (ev.o || 0) + lift), written = tone(0);
       const stepSec = 15 / targetTempo(active), progression = harmony.pos?.progression || harmony.song.progression, chordAt = harmony.pos ? harmony.pos.barInSection : bar;
       // Where a line sits depends on how its bars meet the chords'. The bass asks every bar, since its tempo may be moving; the others every fourth, in case the song is being edited.
@@ -383,7 +384,7 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
       const e = { role, id, notes: [role === "bass" ? noteInRange(at.range, heard, ev.g * 0.95 * stepSec) : heard], vel: ev.v, gate: ev.g };
       if (at.up) e.lift = at.up;
       if (at.trim) e.trim = at.trim;
-      const low = role === "bass" && at.range ? bendFloor(at.range) : 0, pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, reach, low, at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
+      const low = role === "bass" && at.range ? bendFloor(at.range) : 0, pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, reach, low, at.range?.high ?? BEND_TOP, !!pos?.fill && !solo, (x) => tone(x) - written);
       if (pts) e.bends = [{ note: e.notes[0], pts }];
       if (ev.vib && reach && e.notes[0] >= low) e.vib = ev.vib;
       events.push(e);
@@ -404,9 +405,10 @@ export function drumHit(track, pos, voice, step) {
   const pat = pos?.material === "B" && track.patternB ? track.patternB : track.pattern;
   let v = pat?.[voice]?.[step] || 0;
   if (!pos?.shaped) return v;
+  if (pos.solo && step >= pos.solo.at) return soloDrum(pos.solo, voice, step);
   const e = pos.energy;
   const lastBar = pos.barInSection === pos.bars - 1;
-  if (pos.fill && lastBar && step >= 12) {
+  if (pos.fill && lastBar && !pos.solo && step >= 12) {
     // Fill: a rising snare run over the last beat, nothing else.
     return voice === "snare" ? 0.4 + 0.15 * (step - 12) : voice === "kick" && step === 12 ? 0.8 : 0;
   }

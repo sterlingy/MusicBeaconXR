@@ -9,6 +9,7 @@ import { mixFx } from "../src/mixfx.js";
 import { movesAt, movedBy, pointAt } from "../src/moves.js";
 import { padGain } from "../src/kit/kitplayer.js";
 import { holds } from "../src/soundsets.js";
+import { bendFloor, sampled, soundRange } from "../src/ranges.js";
 import { look, packOf } from "../tools/section_changes.mjs";
 
 /** A plain song with a form of its own: every part plays everywhere unless told not to. */
@@ -140,4 +141,50 @@ test("section changes never put two pads together or a part where its notes don'
       for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] >= spans[i - 1][1], `${id} ${f.section}: two held sounds at once`);
     }
   }
+});
+
+test("a long bass slide: the playing parts hit, the bass slides alone in range, and everyone is back on the next bar", () => {
+  const seen = { songs: 0, up: 0, down: 0, run: 0, joins: 0 }, of = {};
+  for (let i = 0; i < 900; i++) {
+    const s = generateSong(`slide:${i}`), n = s.form.filter((f) => f.solo).length;
+    (of[s.family] ||= [0, 0])[0]++;
+    if (n) of[s.family][1]++;
+    assert.ok(n <= (s.family === "ambient" ? 0 : s.family === "journey" ? 1 : 2), `${s.title}: ${n}`);
+    let start = 0;
+    s.form.forEach((f) => {
+      const o = f.solo, from = start;
+      start += f.bars;
+      if (!o) return;
+      seen.songs++;
+      if (o.join) seen.joins++;
+      assert.ok(!["intro", "break", "outro"].includes(f.section) && 16 - o.start >= 6);
+      // Played: the hit, then the bass alone.
+      const h = new Harmony(), sounds = Object.fromEntries(Object.entries(s.tracks).map(([r, t]) => [r, t.sample ? sampled(t.sample) : t.kit.preset]));
+      const bar = (b) => { const pos = posAt(s, b), active = [{ id: "a", w: 1, song: s, pos }], mix = blend(active); h.update(active, b); h.pos = pos; return Array.from({ length: 16 }, (_, x) => stepEvents(active, mix, h, b, x, sounds)); };
+      const at = from + o.bar, before = posAt(s, at - 1), steps = bar(at), hit = steps[o.at], slide = steps[o.start].find((e) => e.role === "bass");
+      assert.ok(hit.some((e) => e.role !== "bass"), `${s.title}: somebody hits`);
+      for (const e of hit) if (e.role !== "bass") { assert.ok(before.layers[e.role] > 0 || o.join?.part === e.role, `${s.title}: ${e.role} was playing`); assert.ok(e.gate <= 2); }
+      steps.forEach((es, x) => { for (const e of es) assert.ok(x < o.at ? e.role === "drums" || x + e.gate <= o.at : x === o.at || e === slide || (o.pickup && e.voice === "snare" && x >= 14), `${s.title}: ${e.role} at ${x}`); });
+      const tunes = hit.filter((e) => ["lead", "pluck", "texture"].includes(e.role)).map((e) => e.notes[0]);
+      assert.equal(new Set(tunes).size, tunes.length, "no two on one note");
+      const range = soundRange("bass", sounds.bass), pts = slide.bends?.[0].pts;
+      assert.ok(pts, `${s.title}: it slides on ${sounds.bass}`);
+      const far = pts.at(-1)[1], low = Math.min(...pts.map((p) => slide.notes[0] + p[1])), high = Math.max(...pts.map((p) => slide.notes[0] + p[1]));
+      assert.ok(Math.abs(far) >= 7 && Math.abs(far) <= 12 && low >= bendFloor(range) && high <= range.high, `${s.title}: ${far} from ${slide.notes[0]}`);
+      seen[far > 0 ? "up" : "down"]++;
+      if (pts.at(-1)[0] > 0.9 * (16 - o.start)) seen.run++;
+      if (at + 1 < totalBars(s) && posAt(s, at + 1).layers.bass > 0.5) assert.ok(posAt(s, at + 1).solo === undefined);
+      // Nothing is left moved afterwards.
+      assert.ok(Math.abs(posAt(s, at + 0.99).layers.bass - 1.35 * before.layers.bass) < 0.05 && posAt(s, at + 0.99).pad <= 0.3);
+    });
+  }
+  assert.ok(of.groove[1] / of.groove[0] > 0.3 && of.groove[1] / of.groove[0] < 0.6 && of.song[1] / of.song[0] > 0.15 && of.journey[1] / of.journey[0] > 0.1 && of.journey[1] / of.journey[0] < 0.4, JSON.stringify(of));
+  assert.ok(seen.up > seen.down * 0.8 && seen.down > 20 && seen.run > 10 && seen.joins > 5 && seen.joins < seen.songs * 0.25, JSON.stringify(seen));
+});
+
+test("a bass solo with the wrong shape is refused", () => {
+  const s = made([{ section: "verse", bars: 4 }]), good = { bar: 3, at: 0, start: 2, d: 0, o: 0, v: 0.9, bend: [[0, 0], [10, 7]], hits: { keys: { v: 0.8 } } };
+  const errs = (solo) => validateSong({ ...s, form: [{ ...s.form[0], solo }] }).length;
+  assert.equal(errs(good), 0);
+  for (const bad of [{ bar: 4 }, { start: 15 }, { d: "x" }, { bend: [] }, { bend: [[4, 0], [2, 7]] }, { hits: { horn: { v: 1 } } }, { hits: null }, { pad: 2 }, { join: { part: "horn", level: 1 } }]) assert.ok(errs({ ...good, ...bad }) > 0, JSON.stringify(bad));
 });
