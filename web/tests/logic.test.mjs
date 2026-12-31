@@ -602,3 +602,15 @@ test("borrowed chords: names, notes and melodies use the borrowed scale", () => 
   assert.equal(h.describe(0).chord, "Eb");
   assert.deepEqual(validateSong({ ...s, progression: [0, { d: 9, m: "nope" }] }).slice(0, 1), ["progression entries must be scale degrees or {d, m} borrowed chords"]);
 });
+
+test("a seed makes the same song whatever the browser's own sort does", () => {
+  const seeds = Array.from({ length: 60 }, (_, i) => `sort:${i}`), before = seeds.map((s) => JSON.stringify(generateSong(s))), own = Array.prototype.sort;
+  // A correct, stable sort that asks its questions in another order than V8's.
+  Array.prototype.sort = function (cmp = (a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)) {
+    for (let i = this.length - 1; i > 0; i--) for (let k = 0; k < i; k++) if (cmp(this[k], this[k + 1]) > 0) [this[k], this[k + 1]] = [this[k + 1], this[k]];
+    return this;
+  };
+  let after;
+  try { after = seeds.map((s) => JSON.stringify(generateSong(s))); } finally { Array.prototype.sort = own; }
+  assert.deepEqual(after.filter((s, i) => s !== before[i]).length, 0);
+});
