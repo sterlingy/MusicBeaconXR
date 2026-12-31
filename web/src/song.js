@@ -76,6 +76,7 @@ import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
 import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
 import { checkMoves } from "./moves.js";
+import { smoothChanges } from "./changes.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
 import { chooseMix, checkMix } from "./songmix.js";
@@ -419,6 +420,8 @@ export function generateSong(seedString, hint = {}) {
   song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
   // How its notes move: slides, bends and falls (src/express.js), from their own streams.
   expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
+  // How one section turns into the next (src/changes.js).
+  if (hint.changes !== false) smoothChanges(rng(hashString(`${seedString}|changes`)), song);
   return song;
 }
 

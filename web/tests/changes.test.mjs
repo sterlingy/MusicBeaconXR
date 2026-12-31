@@ -8,6 +8,8 @@ import { blend, stepEvents, Harmony } from "../src/mixer.js";
 import { mixFx } from "../src/mixfx.js";
 import { movesAt, movedBy, pointAt } from "../src/moves.js";
 import { padGain } from "../src/kit/kitplayer.js";
+import { holds } from "../src/soundsets.js";
+import { look, packOf } from "../tools/section_changes.mjs";
 
 /** A plain song with a form of its own: every part plays everywhere unless told not to. */
 export function made(form, extra = {}) {
@@ -107,4 +109,35 @@ test("a move or a fade with the wrong shape is refused", () => {
   for (const f of [{ moves: [{ what: "volume", points: [[0, 1], [1, 1]] }] }, { moves: [{ what: "low", points: [[4, 0], [2, -3]] }] }, { moves: [{ what: "high", part: "keys", points: [[0, 0], [4, 6]] }] }, { moves: [{ what: "filter", points: [[0, 0], [4, 1]] }] }, { moves: [{ what: "reverb", points: [[0, 1]] }] }, { moves: {} }, { leave: { keys: 2 } }, { fadeIn: { flute: 2 } }, { last: "V" }]) assert.ok(bad(f) > 0, JSON.stringify(f));
   assert.ok(bad({}, { ring: 20 }) > 0);
   assert.equal(bad({}), 0);
+});
+
+test("every built-in song changes section without parts all starting or stopping at once", () => {
+  const ways = {}, songs = [...packOf(), ...packOf("songs/grid.json")];
+  let steps = 0, changes = 0;
+  for (const [id, s] of songs) {
+    assert.deepEqual(validateSong(s), [], id);
+    const { lines, changes: n } = look(s);
+    changes += n;
+    for (const x of lines) for (const w of x.why) { assert.equal(w, "step", `${id} bar ${x.bar}: ${x.section} ${w}`); steps++; }
+    assert.ok(s.ring >= 1);
+    for (const f of s.form) {
+      for (const m of f.moves || []) (ways[s.family] ||= new Set()).add(m.part ? `part ${m.what}` : m.what);
+      for (const [r, x] of Object.entries(f.leave || {})) assert.ok(x > (f.enter?.[r] ?? 0), `${id}: ${r} leaves before it comes in`);
+      // Ending on the far value is a cut on the next downbeat; nothing stays moved after that.
+      for (const m of f.moves || []) assert.ok(m.points.at(-1)[0] <= f.bars, id);
+    }
+  }
+  assert.ok(steps < changes * 0.02, `${steps} level steps with no lead-in in ${changes} changes`);
+  assert.ok(ways.song.size >= 5 && ways.groove.size >= 5 && ways.journey.size >= 5 && ways.ambient.size >= 2, "more than one way of doing it");
+});
+
+test("section changes never put two pads together or a part where its notes don't fit", () => {
+  for (const [id, s] of packOf()) {
+    const held = ["keys", "pluck", "texture"].filter((r) => s.tracks[r].level > 0 && holds(r, s.tracks[r].kit?.preset));
+    for (let b = 0, f; b < totalBars(s); b += f.bars) {
+      f = posAt(s, b).index; f = s.form[f];
+      const spans = [...held, "pad"].filter((r) => (r === "pad" ? f.pad ?? 1 : f.layers[r]) > 0).map((r) => [Math.round((f.enter?.[r] ?? 0) * f.bars), Math.round((f.leave?.[r] ?? 1) * f.bars)]).sort((x, y) => x[0] - y[0]);
+      for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] >= spans[i - 1][1], `${id} ${f.section}: two held sounds at once`);
+    }
+  }
 });

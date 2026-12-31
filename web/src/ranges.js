@@ -17,6 +17,7 @@
 
 import { chordTone, voicedChord } from "./song.js";
 import { SOUND_RANGES } from "./kitcatalog.js";
+import { chordsFor } from "./lastchord.js";
 
 /** At `short`, a sound's lowest strong tone is LOW_HZ (E1) or higher; at `held`, FLOOR_HZ. A tone between them must last LOW_WAVES waves. */
 export const LOW_HZ = 41, FLOOR_HZ = 27, LOW_WAVES = 3.5;
@@ -132,8 +133,14 @@ export function bassLines(song) {
     const s = song.sections?.[type] || {}, material = s.material || (type === "chorus" ? "B" : "A");
     lines.push([material === "B" && patternB ? patternB : pattern, s.progression || song.progression]);
   }
+  for (const f of endings(song, "bass")) {
+    const s = song.sections?.[f.section] || {}, material = s.material || (f.section === "chorus" ? "B" : "A");
+    lines.push([material === "B" && patternB ? patternB : pattern, chordsFor(f, s.progression || song.progression)]);
+  }
   return lines.map(([pat, prog]) => everyStage(song.tracks.bass, pat).flatMap((p) => lineNotes(p, prog, song.key, 2, 15 / song.bpm)));
 }
+/** The form entries a part plays in that end on a chord of their own (`last`), which its line has to fit too. The pad follows the chords even while it rests (another song's pad may be playing). */
+const endings = (song, role) => (song.form || []).filter((f) => f.last != null && f.section !== "outro" && (role === "pad" || (f.layers?.[role] ?? 1) > 0));
 /** The notes a lead, pluck or texture line plays (lineNotes), each where it's heard before the line is placed; the bass's as written. */
 export function partLine(role, track, pattern, progression, key, octave, stepSec, at = 0, chordAt = 0) {
   const line = everyStage(track, pattern).flatMap((p) => lineNotes(p, progression, key, octave, stepSec, at, chordAt, !!track.free));
@@ -153,13 +160,17 @@ export function partLines(song, role) {
   const t = song.tracks[role];
   if (role === "pad" || role === "keys") {
     const [octave, size] = role === "pad" ? PAD_VOICING : [Math.round(t.params?.octave ?? 4), Math.round(t.params?.voicing ?? 3)];
-    return [...new Set([song.progression, ...heard.map(own)])].map((p) => chordLine(song.key, p, octave, size));
+    return [...new Set([song.progression, ...heard.map(own), ...endings(song, role).map((f) => chordsFor(f, own(f.section)))])].map((p) => chordLine(song.key, p, octave, size));
   }
   const lines = [[t.pattern, song.progression, 0]];
   for (const type of heard) {
     const B = (song.sections?.[type]?.material || (type === "chorus" ? "B" : "A")) === "B" && t.patternB && !t.free;
     lines.push([B ? t.patternB : t.pattern, own(type), 0]);
     if (type === "chorus" && song.form.filter((f) => f.section === type).length > 1) lines.push([(B && t.patternLast) || lines.at(-1)[0], own(type), role === "lead" && (t.lift ?? 1) ? 1 : 0]);
+  }
+  for (const f of endings(song, role)) {
+    const B = (song.sections?.[f.section]?.material || (f.section === "chorus" ? "B" : "A")) === "B" && t.patternB && !t.free;
+    lines.push([B ? t.patternB : t.pattern, chordsFor(f, own(f.section)), 0]);
   }
   return lines.map(([pattern, progression, lift]) => {
     // A free part's loop can meet the chords from any bar of either.

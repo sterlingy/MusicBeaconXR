@@ -140,15 +140,24 @@ test("lead and pluck leave each other room", () => {
 test("contrast: full choruses and one real drop in every song, grooves and journeys open thin, and some of the others open fuller", () => {
   let fuller = 0, able = 0;
   for (let i = 0; i < 400; i++) {
-    const s = generateSong(`contrast:${i}`);
-    assert.deepEqual(validateSong(s), []);
+    // The lineup as planned, then with its section changes.
+    const s = generateSong(`contrast:${i}`, { changes: false }), smooth = generateSong(`contrast:${i}`);
+    assert.deepEqual([validateSong(s), validateSong(smooth)], [[], []]);
     const palette = Object.keys(s.tracks).filter((r) => s.tracks[r].level > 0);
     // Parts playing in each bar, from the form as the player reads it.
-    const bars = [];
-    for (let b = 0, t = 0; b < totalBars(s) * 2 && bars.length < totalBars(s); b++, t += secondsPerBar(s)) {
-      const pos = songPosition(s, t + secondsPerBar(s) / 2);
-      if (bars.length || pos.bar === 0) bars.push({ n: palette.filter((r) => pos.layers[r] > 0).length, type: pos.type, pos });
-    }
+    const barsOf = (s) => {
+      const bars = [];
+      for (let b = 0, t = 0; b < totalBars(s) * 2 && bars.length < totalBars(s); b++, t += secondsPerBar(s)) {
+        const pos = songPosition(s, t + secondsPerBar(s) / 2);
+        if (bars.length || pos.bar === 0) bars.push({ n: palette.filter((r) => pos.layers[r] > 0).length, type: pos.type, pos });
+      }
+      return bars;
+    };
+    const bars = barsOf(s), changed = barsOf(smooth), middle = changed.slice(s.form[0].bars, bars.length - s.form.at(-1).bars);
+    assert.equal(changed[0].n, bars[0].n, `${s.title}: it opens as planned`);
+    assert.ok(changed.slice(0, s.form[0].bars >> 1).every((b, k) => b.n <= Math.max(bars[k].n, 2) || bars[0].n > 1), `${s.title}: a thin opening stays thin`);
+    const drop = middle.filter((b) => ["break", "bridge"].includes(b.type) && b.n === 1 && b.pos.pad < 0.5).length;
+    assert.ok(drop >= 2 && drop <= 16 && middle.every((b) => b.n >= 1), `${s.title}: still one real drop, and never silent (${drop} bars alone)`);
     // Thin: one part, and a second joins. Fuller: three or more from the first bar, with at most two gone in the next section.
     const opening = palette.filter((r) => s.form[0].layers[r] > 0), added = opening.filter((r) => s.form[1].layers[r] > 0);
     const mayFill = s.family === "song" || s.family === "ambient";

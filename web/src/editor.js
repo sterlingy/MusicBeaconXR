@@ -28,6 +28,9 @@ const SOUND = {
   texture: [["fm.index", "FM depth", 0, 10, 0.1], ["lfo.rate", "LFO rate", 0.02, 2, 0.01], ["filter.cutoff", "Cutoff", 200, 6000, 10], ["reverb.send", "Reverb", 0, 1, 0.01]],
 };
 
+/** What a section of the form may hold about how its parts come and go (src/form.js, src/moves.js). */
+const SMOOTH = ["leave", "fadeIn", "fadeOut", "last", "moves"];
+
 export class SongEditor {
   constructor(root, { onChange }) {
     this.root = root;
@@ -142,6 +145,7 @@ export class SongEditor {
   _arrangement() {
     const s = this.song;
     if (!s.form) return "";
+    const smoothed = s.form.some((f) => SMOOTH.some((k) => f[k] !== undefined));
     const counts = {}, seen = {};
     for (const f of s.form) counts[f.section] = (counts[f.section] || 0) + 1;
     const head = `<span></span>${ROLES.map((r) => `<span class="ah${s.tracks[r]?.level > 0 ? "" : " off"}" title="${s.tracks[r]?.level > 0 ? "" : "This part is off for the whole song (its level is 0)"}">${ROLE_LABEL[r]}</span>`).join("")}`;
@@ -150,11 +154,12 @@ export class SongEditor {
       const name = SECTION_LABEL[f.section] + (counts[f.section] > 1 ? ` ${seen[f.section]}` : "");
       const lay = entryLayers(s, f);
       return `<span class="an" style="border-color:${SECTION_COLOR[f.section]}">${name} <small>${f.bars}</small></span>` + ROLES.map((r) => {
-        const on = lay[r] > 0, enter = f.enter?.[r];
-        return `<button class="acell${on ? " on" : ""}" data-arr="${i}:${r}" aria-pressed="${on}" aria-label="${ROLE_LABEL[r]} in ${name}" title="${on && enter ? `Comes in ${Math.round(enter * 100)}% of the way through` : ""}">${on && enter ? "↗" : ""}</button>`;
+        const on = lay[r] > 0, enter = on && f.enter?.[r] > 0, leave = on && f.leave?.[r] < 1, up = on && f.fadeIn?.[r], down = on && f.fadeOut?.[r];
+        const how = [enter && `Comes in ${Math.round(f.enter[r] * 100)}% of the way through`, up && `Fades in over ${up} bar${up === 1 ? "" : "s"}`, leave && `Stops ${Math.round(f.leave[r] * 100)}% of the way through`, down && `Fades out over ${down} bar${down === 1 ? "" : "s"}`].filter(Boolean).join(". ");
+        return `<button class="acell${on ? " on" : ""}" data-arr="${i}:${r}" aria-pressed="${on}" aria-label="${ROLE_LABEL[r]} in ${name}" title="${how}">${enter || up ? "↗" : ""}${leave || down ? "↘" : ""}</button>`;
       }).join("");
     }).join("");
-    return `<div class="earr"><span class="hint">Arrangement · click to choose which parts play in each section</span><div class="agrid">${head}${rows}</div></div>`;
+    return `<div class="earr"><span class="hint">Arrangement · click to choose which parts play in each section${smoothed ? ` (↗ comes in later or fades in, ↘ stops early or fades out). <button class="btn small" data-act="plainform">Take out the fades and moves</button>` : ""}</span><div class="agrid">${head}${rows}</div></div>`;
   }
 
   _grid() {
@@ -196,11 +201,14 @@ export class SongEditor {
         if (!el.value.trim()) { delete s.form; this.formError = ""; }
         else {
           try {
-            // Keep each section's lineup where the section is still there.
+            // Keep each section's lineup, fades and moves where the section is still there.
             const old = s.form || [];
             s.form = parseForm(el.value).map((f, i) => {
               const was = old[i]?.section === f.section ? old[i] : old.find((g) => g.section === f.section);
-              return was ? { ...f, ...(was.layers ? { layers: { ...was.layers } } : {}), ...(was.enter ? { enter: { ...was.enter } } : {}) } : f;
+              if (!was) return f;
+              const kept = { ...structuredClone(was), ...f };
+              if (f.bars !== was.bars) delete kept.moves; // they're placed by bar
+              return kept;
             });
             s.version = 2; this.formError = "";
           }
@@ -217,10 +225,20 @@ export class SongEditor {
       const lay = entryLayers(s, f);
       const on = !(lay[role] > 0);
       f.layers = { ...lay, [role]: on ? 1 : 0 };
-      if (f.enter) { delete f.enter[role]; if (!Object.keys(f.enter).length) delete f.enter; }
+      for (const k of ["enter", "leave", "fadeIn", "fadeOut"]) if (f[k]) { delete f[k][role]; if (!Object.keys(f[k]).length) delete f[k]; }
+      if (f.moves) { f.moves = f.moves.filter((m) => m.part !== role); if (!f.moves.length) delete f.moves; }
       if (on && !(s.tracks[role].level > 0)) s.tracks[role].level = 0.6; // turning a part on somewhere brings it into the song
       this._commit();
     }));
+    R.querySelector('[data-act="plainform"]')?.addEventListener("click", () => {
+      for (const f of s.form) {
+        // A part that only plays on from the section before goes too.
+        for (const r of Object.keys(f.fadeOut || {})) if (f.leave?.[r] < 1) { if (r === "pad") f.pad = 0; else if (f.layers) f.layers[r] = 0; }
+        for (const k of SMOOTH) delete f[k];
+      }
+      delete s.ring;
+      this._commit();
+    });
     R.querySelectorAll("[data-mat]").forEach((el) => el.addEventListener("click", () => { this.material = el.dataset.mat; this.render(); }));
     R.querySelectorAll("[data-role]").forEach((el) => el.addEventListener("click", () => { this.role = el.dataset.role; this.render(); }));
     R.querySelectorAll("[data-bar]").forEach((el) => el.addEventListener("click", () => { this.bar = +el.dataset.bar; this.render(); }));

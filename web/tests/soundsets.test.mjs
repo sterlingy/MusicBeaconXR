@@ -71,8 +71,14 @@ test("one pad-like part at a time: in every bar of the song, and in a player tha
 });
 
 test("less pad: about a quarter of songs have none and a third only lift the choruses, ambient keeps more, and nothing is left empty", () => {
-  const share = {};
-  for (const s of songs) {
+  const share = {}, silent = (s, f) => { // whether a section has a bar without any notes but the bass's or drums'
+    const on = (r, k) => (r === "pad" ? f.pad : f.layers[r]) > 0 && k >= Math.round((f.enter?.[r] ?? 0) * f.bars) && k < Math.round((f.leave?.[r] ?? 1) * f.bars);
+    return Array.from({ length: f.bars }, (_, k) => k).some((k) => !["pad", ...ROLES].some((r) => on(r, k)));
+  };
+  // The plan for the pad, before section changes let a part play on or start early (changes.test.mjs checks those).
+  const planned = STYLES.flatMap((family) => Array.from({ length: 400 }, (_, i) => generateSong(`sets:${i}`, { family, changes: false })));
+  for (const s of songs) for (const f of s.form) assert.ok(!silent(s, f), `${s.title}: a silent bar in the ${f.section}`);
+  for (const s of planned) {
     const on = s.form.filter((f) => f.pad > 0), verses = on.filter((f) => f.section === "verse").length, c = (share[s.family] ||= { none: 0, lifts: 0, full: 0 });
     c[!on.length ? "none" : (s.family === "ambient" ? on.length === 1 : on.every((f) => ["pre", "chorus"].includes(f.section))) ? "lifts" : "full"]++;
     if (holds("pluck", s.tracks.pluck.kit.preset) && s.tracks.pluck.level > 0) assert.equal(s.pad.loop, 0, `${s.title}: long bells leave no room for a pad in the loop`);

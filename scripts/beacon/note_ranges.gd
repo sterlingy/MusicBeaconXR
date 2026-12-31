@@ -168,7 +168,26 @@ static func bass_lines(song: Dictionary) -> Array:
 		var s: Dictionary = song.get("sections", {}).get(type, {})
 		var material: String = s.get("material", "B" if type == "chorus" else "A")
 		lines.append([bass.patternB if material == "B" and bass.get("patternB") != null else bass.pattern, s.get("progression", song.progression)])
+	for f in _endings(song, "bass"):
+		var s: Dictionary = song.get("sections", {}).get(f.section, {})
+		var material: String = s.get("material", "B" if f.section == "chorus" else "A")
+		lines.append([bass.patternB if material == "B" and bass.get("patternB") != null else bass.pattern, _chords_for(f, s.get("progression", song.progression))])
 	return _once(lines).map(func(l): return every_stage(bass, l[0], l[1], song.key, 2, 15.0 / float(song.bpm)))
+
+
+## The form entries a part plays in that end on a chord of their own (`last`), which its line has to fit too. The
+## pad follows the chords even while it rests (another song's pad may be playing).
+static func _endings(song: Dictionary, role: String) -> Array:
+	return song.get("form", []).filter(func(f):
+		return f.get("last") != null and f.section != "outro" and (role == "pad" or float(f.get("layers", {}).get(role, 1)) > 0.0))
+
+
+## A section's chords, bar by bar, ending on its own last chord.
+static func _chords_for(f: Dictionary, progression: Array) -> Array:
+	var out := []
+	for i in int(f.bars):
+		out.append(f.last if i == int(f.bars) - 1 else progression[i % progression.size()])
+	return out
 
 
 ## The notes a lead, pluck or texture line plays (line_notes), each where it's heard before the line is placed; the bass's as written.
@@ -204,7 +223,7 @@ static func part_lines(song: Dictionary, role: String) -> Array:
 		var p: Dictionary = t.get("params", {})
 		var octave: int = PAD_VOICING[0] if role == "pad" else int(round(p.get("octave", 4)))
 		var size: int = PAD_VOICING[1] if role == "pad" else int(round(p.get("voicing", 3)))
-		return _once([song.progression] + heard.map(own)).map(func(x): return chord_line(song.key, x, octave, size))
+		return _once([song.progression] + heard.map(own) + _endings(song, role).map(func(f): return _chords_for(f, own.call(f.section)))).map(func(x): return chord_line(song.key, x, octave, size))
 	var free: bool = t.get("free", false)
 	var lines := [[t.pattern, song.progression, 0]]
 	for type: String in heard:
@@ -213,6 +232,9 @@ static func part_lines(song: Dictionary, role: String) -> Array:
 		if type == "chorus" and form.filter(func(f): return f.section == type).size() > 1:
 			var last: Array = t.patternLast if b and t.get("patternLast") != null else lines[-1][0]
 			lines.append([last, own.call(type), 1 if role == "lead" and t.get("lift", 1) else 0])
+	for f in _endings(song, role):
+		var b: bool = song.get("sections", {}).get(f.section, {}).get("material", "B" if f.section == "chorus" else "A") == "B" and t.get("patternB") != null and not free
+		lines.append([t.patternB if b else t.pattern, _chords_for(f, own.call(f.section)), 0])
 	return _once(lines).map(func(l):
 		# A free part's loop can meet the chords from any bar of either.
 		var out := []

@@ -29,6 +29,7 @@
 
 import { hashString, ROLES } from "./song.js";
 import { movesAt, movesIn } from "./moves.js";
+import { chordsFor } from "./lastchord.js";
 
 export const SECTION_TYPES = ["intro", "verse", "pre", "chorus", "bridge", "break", "outro"];
 export const SECTION_LABEL = { intro: "Intro", verse: "Verse", pre: "Pre-chorus", chorus: "Chorus", bridge: "Bridge", break: "Breakdown", outro: "Outro", loop: "Loop" };
@@ -163,17 +164,6 @@ function ringOf(song, index, role, at, levelIn) {
   if (since >= song.ring || was.fadeOut?.[role] > 0) return 0;
   const x = since / song.ring;
   return levelIn(was) * (1 - x * x);
-}
-
-const lasts = new WeakMap(); // form entry -> {progression, last, bars, out}: the same list every time, so a line stays where it's placed
-/** A section's chords, bar by bar, ending on its own `last` chord if it has one. */
-function chordsFor(f, progression) {
-  if (f.last == null) return progression;
-  const was = lasts.get(f);
-  if (was && was.progression === progression && was.last === f.last && was.bars === f.bars) return was.out;
-  const out = Array.from({ length: f.bars }, (_, i) => (i === f.bars - 1 ? f.last : progression[i % progression.length]));
-  lasts.set(f, { progression, last: f.last, bars: f.bars, out });
-  return out;
 }
 
 /** "3:05" */

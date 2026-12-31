@@ -158,3 +158,22 @@ test("a note that slides or bends keeps it when it's moved, is marked, and a par
   assert.ok(!["pattern", "patternB"].some((k) => last().tracks.bass[k].some((b) => b.some((e) => moves(e) || e?.turn))));
   assert.equal(page.querySelector('[data-act="straight"]'), null);
 });
+
+test("the arrangement keeps a song's fades and moves until you change that part or take them out", () => {
+  const song = find("journey", (s) => s.form.some((f) => Object.keys(f.fadeOut || {}).some((r) => r !== "pad" && f.leave?.[r] < 1)) && s.form.some((f) => f.moves)), { page, last } = edit(song);
+  assert.match(page.html, /↗/);
+  assert.match(page.html, /↘/);
+  const i = song.form.findIndex((f) => Object.keys(f.fadeOut || {}).some((r) => r !== "pad" && f.leave?.[r] < 1)), role = Object.keys(song.form[i].fadeOut).find((r) => r !== "pad" && song.form[i].leave?.[r] < 1);
+  // The same form typed again changes nothing.
+  const field = page.querySelector('[data-f="form"]');
+  field.value = song.form.map((f) => `${f.section} ${f.bars}`).join(", ");
+  field.on.change({ target: field });
+  assert.deepEqual(plain(last().form), plain(song.form));
+  page.click(`[data-arr="${i}:${role}"]`);
+  for (const k of ["leave", "fadeIn", "fadeOut"]) assert.equal(last().form[i][k]?.[role], undefined, k);
+  assert.ok(!(last().form[i].moves || []).some((m) => m.part === role));
+  assert.deepEqual(validateSong(last()), []);
+  page.click('[data-act="plainform"]');
+  assert.ok(last().form.every((f) => !f.fadeIn && !f.fadeOut && !f.leave && !f.moves && f.last === undefined) && last().ring === undefined);
+  assert.deepEqual(validateSong(last()), []);
+});

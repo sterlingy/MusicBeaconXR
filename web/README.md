@@ -152,6 +152,12 @@ The **Walks** panel (every field):
   - *Never:* the drums, the piano, mallets, bells, the felt keys, the bass River Tar (it has a tone under its note, too low to bend), and, in songs whose strings aren't in tune (below), the Driftwood strings that sound flat (`bendReach` in `src/bends.js`, which also says how far each recorded instrument may go).
 - **Strings in tune:** Driftwood's own tuning leaves some plucked strings (the Palms, the Muted Pluck and two kotos) up to half a semitone flat. New songs carry `inTune: true`, and the players then set SynthKit's `model.in_tune` after each preset load (a load turns it off), so every string is within 2 cents and those strings may bend too. Songs without the field, and players whose SynthKit has no `string_tune`, keep the old tuning and leave those strings unbent.
 - **Playing them:** the song says where a note goes in scale steps; `stepEvents` in `src/mixer.js` turns that into semitones for the chord, key and octave it's heard in, so it stays in tune in blends, remixes and after octave moves. A slide starts from the note the part really played before it. `NoteBends` in `src/bends.js` (`note_bends.gd`) sends a bend every 5 ms with SynthKit's `noteBend`, a 16th at a time, and stops 6 ms before the same note is struck again, so nothing after it is out of tune. The app's twin and the renderer do the same. Where SynthKit has no `note_bend` (Android's library until its next build), and on the old browser synths, the notes play plain.
+- **From one section to the next:** last of all, `src/changes.js` (`scripts/beacon/song_changes.gd` in the app) goes over every change in the form, from a random stream of its own (`seed|changes`). It changes no notes and no sounds.
+  - *Not all at once:* at most two parts start or stop on the beat (none in an ambient piece). The rest fade in or out over 2 to 4 bars, 4 to 8 in a journey and 6 to 8 in an ambient piece, before the change or after it, and one or two may play on into the next section. Bass and drums fade quicker, over one or two bars. Where little plays on, something always reaches across, so there's no hole where the fades meet. The lead never stops on the beat the bass starts, and a beat that was playing goes on into a build.
+  - *What leads into it:* going up, the reverb swells and is cut dry on the downbeat, the lows thin out, a filter opens, the bass rests for a bar (not in a journey, whose bass keeps going), the last note echoes, or the last bar plays the chord that leads home (never under the tune). Going down, a leaving part washes out in reverb or goes dull. A song leaves one of each out, never uses one of its last two again, and lets some changes pass with nothing. The bass gets one lead-in, so where it already swoops (`turn`) its filter and its rest are left alone.
+  - *Ambient pieces* only overlap, with a little more room or a darker tone around the change.
+  - *Ringing out:* a part that stops isn't cut. Its last notes die away over the song's `ring` bars.
+  - The rules to change by ear are at the top of the file: `WAYS`, `UP`, `DOWN`. `node web/tools/section_changes.mjs` checks every built-in song in a second (`--list` names each change it reports), and `--render [id ...]` plays songs and measures the level step and the change of balance at each section. Only the website plays any of this: the app loops the verse.
 - **Between beacons:** each part plays one song at a time and stays with it until that song's phrase or section ends (`partSource` in `src/mixer.js`): eight bars for songs with eight-bar tunes, four for older ones. The next song is drawn by the songs' shares. So a tune is never left halfway, unless you've walked away from its song. On the website every song runs on its own clock, so a part can still join the next song partway through a tune. The bass draws with the kick and the pluck with the lead.
 - **Contrast:** most songs open with one part and a second joins, and about a third of the song and ambient ones (never grooves or journeys) open with three parts or more; the first verse adds the others one at a time; choruses play nearly everything; and once per song it drops to one part, over a quiet pad if the song has one there, before building back. A form entry's `pad` (0 to 1) sets the pad's level in that section. Only the website plays the form: the app loops the verse.
 - **Keys and pad:** each chord takes the arrangement of its notes nearest the chord before (`voicedChord` in `src/song.js`), so shared notes stay and the others step. This is worked out while playing, so older stored songs get it too.
@@ -169,6 +175,32 @@ The whole mix goes through SynthKit's mix effects, the same in the app and here 
 - **Reverb and echo:** one of each, shared by every part. A part's own `reverb.send` and `delay.send` say how much of it goes there, so Remix's Space moves them too. Reverb lasts 1 s in groove songs, 2 s in songs, 2.5 s in journeys and 5 s in ambient ones. The echo follows the tempo.
 
 Those are the defaults, which songs made before 2026-12-30 play with. A song can set its own in `fx`; every field is optional and explained at the top of `src/mixfx.js`. Settings blend as you walk. **Effects** (beside Orchestral samples) turns off the reverb, echo, pumping, compression, warmth and tone; **Pumping** turns off only the pumping. The levels and the limiter stay.
+
+### Effects that move over bars
+
+A song can move its effects as it plays: `moves` in a form entry (bars from that section's start) or `fx.moves` (bars from the song's start, going round every `every` bars). `src/moves.js` and `scripts/beacon/song_moves.gd` work them out.
+
+```json
+{ "what": "reverb", "points": [[6, 1], [8, 4]] }
+{ "what": "filter", "part": "keys", "points": [[0, 0], [1, -1.2], [8, 0]] }
+{ "what": "echo", "part": "lead", "points": [[3, 1], [3.5, 4], [4, 1]], "every": 4 }
+```
+
+| `what` | Value | Normal |
+| --- | --- | --- |
+| `reverb`, `echo` | times the usual amount, 0 to 8 | 1 |
+| `low`, `mid` | dB, -12 to 3 | 0 |
+| `high` | dB, -12 to 0 (never brighter) | 0 |
+| `cut` | low cut in Hz, 20 to 1000 | 20 |
+| `filter` | octaves, -3 to 1, on the part's own filter | 0 |
+
+- With a `part` a move is for that part (`pad` too). Without one it's for the whole mix, and only `reverb`, `echo`, `low` and `high` can be.
+- The value goes in a straight line from point to point. Outside its points everything is normal, so a move that ends on a far value at the section's end is cut on the next downbeat, and nothing has to be put back. Nothing is remembered either: someone who arrives halfway hears it where it is.
+- Between two beacons each song's moves count by its share. **Effects** off turns moves off, apart from `filter`.
+- `filter` does nothing on recorded instruments, Pulsar and Tangle: use `high`. A SynthKit without an EQ per part skips the EQ moves, and one without mix effects skips the rest.
+- Settings follow every 16th, and only while something moves.
+- **To add moves** to new songs, push them to a form entry's `moves` or to `song.fx.moves` in the generator, in both twins, from a random stream of your own. Several moves of one thing at once combine (amounts multiply, dB add). **To add a new `what`**, give it a range and a normal value in `MOVES` in both files, use it in `mixFx` (or in the part's settings, as `filter` is), and re-run `export_mix_fx`.
+- The app plays only `fx.moves`, counted from its own bars, as it has no sections.
 
 ### Each song's own mix
 
@@ -283,7 +315,7 @@ Every generated song is a full song, 2 to 5 minutes long, with a form such as in
   - drums: a snare fill leads into a bigger section, a crash marks the top of each chorus, the bridge can be half time or have no drums;
   - the last chorus is the biggest, with the lead an octave up.
 - **Readouts.** Now playing shows the leading song's section and bar. Each row in The blend shows its song's section, bar, time (for example 1:42 / 3:36), energy, and a strip of its form with a playhead. The beacon inspector shows the length, bar count, each section's chords and a labelled form strip.
-- **Editing.** The song editor has a Form field (`intro 8, verse 16, chorus 8, ...`; clear it to make the song one loop; sections that stay keep their lineups), an **Arrangement** grid (sections down, parts across; click a cell to turn that part on or off in that section, ↗ marks a part that comes in partway), a chord picker per section, and Verse and Chorus material for every part's patterns.
+- **Editing.** The song editor has a Form field (`intro 8, verse 16, chorus 8, ...`; clear it to make the song one loop; sections that stay keep their lineups and fades), an **Arrangement** grid (sections down, parts across; click a cell to turn that part on or off in that section; ↗ marks a part that comes in partway or fades in, ↘ one that stops early or fades out, and the cell's tip says how; **Take out the fades and moves** makes every change a plain one again), a chord picker per section, and Verse and Chorus material for every part's patterns.
 
 ## Making and sharing songs
 
@@ -331,7 +363,12 @@ Every generated song is a full song, 2 to 5 minutes long, with a form such as in
   - On keys steps, `bend` moves one note of the chord, `tone` (0 root, 1 third, 2 fifth, 3 seventh), never more than a whole step; or `to: n` lets one note glide into the next bar's chord over the last `n` 16ths. `pad.moves` holds the same for the pad, one entry a bar (or `null`), going round.
 - Drums: `{kick, snare, hat, open, clap}`, each 16 velocities (0 = no hit).
 - `morph` sets how far blending may push each parameter while this song leads a part.
-- `form` lists the sections in order: `intro`, `verse`, `pre`, `chorus`, `bridge`, `break` or `outro`, each 1 to 64 bars. An entry can carry its own `layers` (0 to 1 per part, the lineup for that one section) and `enter` (part → how far through the section it comes in, e.g. `{ "bass": 0.5 }`).
+- `form` lists the sections in order: `intro`, `verse`, `pre`, `chorus`, `bridge`, `break` or `outro`, each 1 to 64 bars. An entry can carry its own `layers` (0 to 1 per part, the lineup for that one section) and `enter` (part → how far through the section it comes in, e.g. `{ "bass": 0.5 }`). How it changes into the next is optional too, and a song without these plays as it always has. Parts here include `pad`:
+  - `leave`: part → how far through it stops.
+  - `fadeIn`, `fadeOut`: part → how many bars it comes up over from where it starts, or goes down over to where it stops.
+  - `last`: the chord of the section's last bar.
+  - `moves`: effects that move (Effects that move over bars, above).
+- `ring`: how many bars a part's last notes take to die away when it stops, 0 to 8. It plays no new ones. Without it a part is cut within a quarter of a second.
 - `sections` overrides what a kind of section does: `progression`, `energy` (relative to the song's), `layers` (0 to 1 per part, used where a form entry has none), `material` (`"A"` verse patterns or `"B"` chorus patterns), `feel` (`"half"`) and `fade` (outro fades out). Anything left out uses the defaults in `src/form.js`.
 - Each track's `patternB` is its chorus material, in the same shape as `pattern`.
 - A track's `automation` animates its params: `{ "filter.cutoff": { "shape": "sine", "bars": 4, "depth": 0.4, "phase": 0 } }` (see `src/params.js` for what can be animated). When songs blend, each part's automation comes from the song loudest in that part. `preset` names the factory preset a generated sound started from.

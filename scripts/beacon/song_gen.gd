@@ -67,6 +67,7 @@ const PLAY_ODDS := {"verse": 0.7, "pre": 0.8, "chorus": 0.9, "bridge": 0.55, "br
 const TABLES := "res://songs/gen_tables.json"
 const Compose := preload("res://scripts/beacon/song_compose.gd")
 const Express := preload("res://scripts/beacon/song_express.gd")
+const Changes := preload("res://scripts/beacon/song_changes.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -255,6 +256,10 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 		var x := SongGen.new()
 		x._a = hash_string(seed + "|" + part)
 		return x)
+	# How one section turns into the next (song_changes.gd).
+	var c := SongGen.new()
+	c._a = hash_string(seed + "|changes")
+	Changes.smooth_changes(c, song)
 	return song
 
 
