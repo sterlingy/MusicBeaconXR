@@ -443,25 +443,25 @@ static func pad_bends(harmony: Harmony, bar: int, notes: Array, sound := FROM_MI
 
 ## The longest rest a slide reaches back over, in 16ths: any longer and the note starts fresh.
 const SLIDE_OVER := 4
-## The highest a bend may take a part whose sound has no measured range; and the bass.
+## The highest a bend may take a part whose sound has no measured range.
 const BEND_TOP := 86
-const BASS_BEND_TOP := 62
 
 
 ## What a note does besides sounding, as [[16ths after it starts, semitones from it], ...]. `steps` gives
 ## how many semitones some scale steps from it are, in the chord it's played over. A slide starts from the
 ## note this part really played before it, wherever that came from (another beacon's song, an octave away),
-## and only if that was near enough. A note's `turn` waits for the song form, which the app doesn't play.
-static func _note_moves(harmony: Harmony, role: String, ev: Dictionary, note: int, tick: int, sound: String, top: int, steps: Callable) -> Array:
+## and only if that was near enough. The whole move stays between `low` (for the bass, NoteRanges.bend_floor)
+## and `top`, or the note plays plain. A note's `turn` waits for the song form, which the app doesn't play.
+static func _note_moves(harmony: Harmony, role: String, ev: Dictionary, note: int, tick: int, sound: String, low: int, top: int, steps: Callable) -> Array:
 	var reach := NoteBends.reach(role, sound)
 	var was: Dictionary = harmony.last.get(role, {})
 	var slide := float(ev.get("slide", 0.0))
 	var pts := []
 	if reach > 0 and ev.get("bend") is Array:
 		pts = ev.bend.map(func(p): return [float(p[0]), steps.call(int(p[1]))])
-	if pts.any(func(p): return absi(p[1]) > reach or note + p[1] > top):
+	if note < low or pts.any(func(p): return absi(p[1]) > reach or note + p[1] > top or note + p[1] < low):
 		pts = []
-	if reach > 0 and slide > 0.0 and not was.is_empty() and was.at < tick and tick - was.end <= SLIDE_OVER and (pts.is_empty() or pts[0][0] >= slide):
+	if reach > 0 and note >= low and slide > 0.0 and not was.is_empty() and was.pitch >= low and was.at < tick and tick - was.end <= SLIDE_OVER and (pts.is_empty() or pts[0][0] >= slide):
 		var from: int = was.pitch - note
 		if from != 0 and absi(from) <= reach:
 			pts = [[0.0, from], [slide, 0]] + pts
@@ -579,10 +579,11 @@ static func step_events(active: Array, mix: Dictionary, harmony: Harmony, bar: i
 			if at.trim != 0.0:
 				e.trim = at.trim
 			var o := part_octave(by_id[sid], role) + int(ev.get("o", 0))
-			var pts := _note_moves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, BASS_BEND_TOP if role == "bass" else int(at.range.get("high", BEND_TOP)), func(x): return chord_tone(key, chord_deg, d + x, o) - written)
+			var low := NoteRanges.bend_floor(at.range) if role == "bass" and not at.range.is_empty() else 0
+			var pts := _note_moves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, low, int(at.range.get("high", BEND_TOP)), func(x): return chord_tone(key, chord_deg, d + x, o) - written)
 			if not pts.is_empty():
 				e.bends = [{"note": e.notes[0], "pts": pts}]
-			if float(ev.get("vib", 0.0)) > 0.0 and NoteBends.reach(role, sound) > 0:
+			if float(ev.get("vib", 0.0)) > 0.0 and e.notes[0] >= low and NoteBends.reach(role, sound) > 0:
 				e.vib = float(ev.vib)
 			events.append(e)
 	var late := swing_of(active) if step % 2 else 0.0

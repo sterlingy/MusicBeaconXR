@@ -5,7 +5,7 @@
 import { ROLES, chordTone, voicedChord, chordName, romanName, keyName, hash01 } from "./song.js";
 import { sectionName } from "./form.js";
 import { partGain, sampledTrim } from "./songmix.js";
-import { changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
+import { bendFloor, changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
 import { bendReach } from "./bends.js";
 export { foldIntoRange, homeStep, partOctave };
 
@@ -268,22 +268,24 @@ export function padBends(harmony, bar, notes, sound = FROM_MIX) {
 
 /** The longest rest a slide reaches back over, in 16ths: any longer and the note starts fresh. */
 const SLIDE_OVER = 4;
-/** The highest a bend may take a part whose sound has no measured range; and the bass. */
-const BEND_TOP = 86, BASS_BEND_TOP = 62;
+/** The highest a bend may take a part whose sound has no measured range. */
+const BEND_TOP = 86;
 
 /**
  * What a note does besides sounding, as [[16ths after it starts, semitones from
  * it], ...], or null. `steps(x)` is how many semitones x scale steps from it
  * are, in the chord it's played over. A slide starts from the note this part
  * really played before it, wherever that came from (another beacon's song, an
- * octave away), and only if that was near enough. `out`: the song is about to
+ * octave away), and only if that was near enough. The whole
+ * move stays between `low` (for the bass, ranges.js bendFloor) and `top`, or the
+ * note plays plain. `out`: the song is about to
  * step up into a bigger section, so a note's `turn` replaces its `bend`.
  */
-function noteMoves(harmony, role, ev, note, tick, sound, top, out, steps) {
+function noteMoves(harmony, role, ev, note, tick, sound, low, top, out, steps) {
   const reach = bendReach(role, sound), was = harmony.last[role], own = (out && ev.turn) || ev.bend;
   let pts = reach && own ? own.map(([at, d]) => [at, steps(d)]) : [];
-  if (pts.some(([, x]) => Math.abs(x) > reach || note + x > top)) pts = [];
-  if (reach && ev.slide && was && was.at < tick && tick - was.end <= SLIDE_OVER && (!pts.length || pts[0][0] >= ev.slide)) {
+  if (note < low || pts.some(([, x]) => Math.abs(x) > reach || note + x > top || note + x < low)) pts = [];
+  if (reach && note >= low && ev.slide && was && was.pitch >= low && was.at < tick && tick - was.end <= SLIDE_OVER && (!pts.length || pts[0][0] >= ev.slide)) {
     const from = was.pitch - note;
     if (from && Math.abs(from) <= reach) pts = [[0, from], [ev.slide, 0], ...pts];
   }
@@ -370,9 +372,9 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
       const e = { role, id, notes: [role === "bass" ? noteInRange(at.range, heard, ev.g * 0.95 * stepSec) : heard], vel: ev.v, gate: ev.g };
       if (at.up) e.lift = at.up;
       if (at.trim) e.trim = at.trim;
-      const pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, role === "bass" ? BASS_BEND_TOP : at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
+      const low = role === "bass" && at.range ? bendFloor(at.range) : 0, pts = noteMoves(harmony, role, ev, e.notes[0], bar * 16 + step, sound, low, at.range?.high ?? BEND_TOP, !!pos?.fill, (x) => tone(x) - written);
       if (pts) e.bends = [{ note: e.notes[0], pts }];
-      if (ev.vib && bendReach(role, sound)) e.vib = ev.vib;
+      if (ev.vib && bendReach(role, sound) && e.notes[0] >= low) e.vib = ev.vib;
       events.push(e);
     }
   });

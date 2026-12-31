@@ -122,6 +122,11 @@ static func place_line(notes: Array, r: Dictionary) -> Dictionary:
 	return best
 
 
+## The lowest note a bass may slide or bend through on a sound with this range: its lowest strong tone stays at about 55 Hz (A1) or above.
+static func bend_floor(r: Dictionary) -> int:
+	return int(r.short) + 5
+
+
 ## One note of a line that doesn't fit whole, brought into the range by octaves.
 static func note_in_range(r: Dictionary, midi: int, seconds: float) -> int:
 	while too_low(r, midi, seconds):

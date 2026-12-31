@@ -8,6 +8,7 @@ import { generateSong, validateSong, MODES } from "../src/song.js";
 import { blend, Harmony, stepEvents, padChord, padBends } from "../src/mixer.js";
 import { NoteBends, bendAt, bendReach, BEND_CLEAR } from "../src/bends.js";
 import { songPosition, secondsPerBar, totalBars } from "../src/form.js";
+import { SOUND_RANGES } from "../src/kitcatalog.js";
 import { KitPart } from "../src/kit/kitplayer.js";
 import { remixSong, defaults } from "../src/remix.js";
 
@@ -79,7 +80,7 @@ test("a move ends on the scale, and starts there or on the note before it", () =
         n++;
         for (const [, x] of e.bends) assert.ok(scale.has((((e.note + x) % 12) + 12) % 12), `${s.title}: ${e.role} ${e.note} by ${x}`);
         assert.ok(e.bends.every(([, x]) => Math.abs(x) <= 12) && e.bends.every(([t], i) => !i || t >= e.bends[i - 1][0]));
-        if (e.role === "bass" && Math.abs(e.bends[0][1]) > 2) assert.equal(e.note + e.bends[0][1], last.bass, "a slide starts where the last note ended");
+        if (e.role === "bass" && Math.abs(e.bends[0][1]) > 3) assert.equal(e.note + e.bends[0][1], last.bass, "a slide starts where the last note ended (a scoop is a scale step, up to 3 semitones in harmonic minor)");
       }
       last[e.role] = e.note + (Array.isArray(e.bends) ? e.bends.at(-1)[1] : 0);
     }
@@ -113,6 +114,19 @@ test("no later note is left bent: alone, swung, blended, walking between beacons
   }
 });
 
+test("a bass moves only where its lowest strong tone is at 55 Hz or above, on the song's own sound or another", () => {
+  let n = 0;
+  for (const s of songs.filter((x) => x.tracks.bass.level > 0)) for (const other of [null, "Deep Current", "sample:contrabass"]) {
+    const t = s.tracks.bass, own = t.sample ? `sample:${t.sample}` : t.kit.preset, sound = other || own, { short } = SOUND_RANGES.bass[sound];
+    for (const e of play(() => [{ id: "a", w: 1, song: s }], { bars: 16, sounds: { bass: sound } }).notes) {
+      if (e.role !== "bass" || !Array.isArray(e.bends)) continue;
+      n++;
+      assert.ok(Math.min(0, ...e.bends.map(([, x]) => x)) + e.note >= short + 5, `${s.title}: ${sound} ${e.note} ${JSON.stringify(e.bends)}`);
+    }
+  }
+  assert.ok(n > 1000, `${n}`);
+});
+
 test("sounds that don't bend play the same notes plain: piano, mallets, the flat Driftwood strings", () => {
   for (const [role, sound] of [["keys", "sample:piano"], ["keys", "Velvet Felt Keys"], ["pluck", "Ember Palm"], ["pluck", "Hush Koto"], ["pluck", "sample:glock"], ["pluck", "Marimba"], ["drums", ""]]) assert.equal(bendReach(role, sound), 0, sound);
   for (const [role, sound] of [["bass", ""], ["bass", "Acid Tide"], ["lead", "Comet Tail"], ["pluck", "Dew Koto"], ["bass", "sample:contrabass"], ["pad", "Amber Hearth"]]) assert.ok(bendReach(role, sound) > 0, sound || role);
@@ -122,9 +136,9 @@ test("sounds that don't bend play the same notes plain: piano, mallets, the flat
 });
 
 test("a slide reaches back only to a near note, and a turn waits for the way into a bigger section", () => {
-  const bar = (...at) => { const b = Array(16).fill(null); for (const [s, e] of at) b[s] = { o: 0, v: 0.8, g: 2, ...e }; return b; };
+  const bar = (...at) => { const b = Array(16).fill(null); for (const [s, e] of at) b[s] = { o: 1, v: 0.8, g: 2, ...e }; return b; };
   const song = (pattern) => ({ ...structuredClone(songs[0]), key: { root: 0, mode: "major" }, progression: [0], form: undefined, sections: undefined, swing: 0, tracks: { bass: { level: 1, params: {}, pattern } } });
-  const bends = (pattern, extra = {}) => play(() => [{ id: "a", w: 1, song: { ...song(pattern), ...extra } }], { bars: 2, form: !!extra.form }).notes.filter((n) => n.role === "bass").map((n) => n.bends);
+  const bends = (pattern, extra = {}) => play(() => [{ id: "a", w: 1, song: { ...song(pattern), ...extra } }], { bars: 2, form: !!extra.form, sounds: { bass: "Acid Tide" } }).notes.filter((n) => n.role === "bass").map((n) => n.bends);
   assert.deepEqual(bends([bar([0, { d: 0, g: 4 }], [4, { d: 4, slide: 1 }])]).slice(0, 2), [undefined, [[0, -7], [1, 0]]]);
   assert.equal(bends([bar([0, { d: 0, g: 1 }], [8, { d: 4, slide: 1 }])])[1], undefined, "after a long rest it starts fresh");
   assert.equal(bends([bar([0, { d: 0, g: 4 }], [4, { d: 0, slide: 1 }])])[1], undefined, "nowhere to slide from the same note");

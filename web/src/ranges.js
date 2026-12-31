@@ -50,6 +50,8 @@ export function tooLow(range, midi, seconds) {
   if (midi >= range.short) return false;
   return midi < range.held || seconds * Math.max(FLOOR_HZ, LOW_HZ * Math.pow(2, (midi - range.short) / 12)) < LOW_WAVES;
 }
+/** The lowest note a bass may slide or bend through on a sound with this range: its lowest strong tone stays at about 55 Hz (A1) or above. Lower, a bend is a slow wobble that small speakers lose. */
+export const bendFloor = (range) => range.short + 5;
 export const inRange = (range, midi, seconds) => midi <= range.high && !tooLow(range, midi, seconds);
 
 /**

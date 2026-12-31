@@ -14,7 +14,8 @@
 // scripts/beacon/song_express.gd (tests/fixtures/song_gen.json keeps them equal).
 
 import { bendReach } from "./bends.js";
-import { sampled } from "./ranges.js";
+import { bendFloor, noteInRange, partLine, placeLine, sampled, soundRange } from "./ranges.js";
+import { chordTone } from "./song.js";
 import { KIT_CATALOG } from "./kitcatalog.js";
 
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
@@ -77,31 +78,54 @@ const BASS_WAY = {
   Engine: "synth", Reed: "synth", Octave: "synth", Tar: "synth", SynthKit: "synth", "sample:tuba": "wind", "sample:bassoon": "wind",
 };
 
+/** The highest note a bass line is written on (G3, as in compose.js). */
+const BASS_TOP = 55;
+
 function expressBass(r, song, t, sound, feel) {
   const way = BASS_WAYS[BASS_WAY[sound] ?? BASS_WAY[familyOf("bass", sound)] ?? "soft"];
   const write = song.family === "ambient" ? slowBass : song.family === "journey" ? rolledMoves : riffMoves;
-  t.pattern = write(r, ownNotes(t.pattern), song.progression, way, feel, false);
-  if (t.patternB) t.patternB = write(r, ownNotes(t.patternB), chorusOf(song), way, feel, true);
+  // Where each note is heard on this sound, and the room it has to move: a bass bends only where it's still heard as a pitch.
+  const range = soundRange("bass", sound), low = bendFloor(range), sec = 15 / song.bpm;
+  const lined = (pattern, progression) => {
+    const { up } = placeLine(partLine("bass", t, pattern, progression, song.key, 2, sec), range), line = lineOf(pattern, progression, false);
+    for (const n of line) {
+      const chord = progression[n.b % progression.length], tone = (x) => chordTone(song.key, chord, n.e.d + x, 2 + (n.e.o || 0)), own = tone(0);
+      n.at = noteInRange(range, own + 12 * up, n.e.g * 0.95 * sec);
+      n.fits = (x) => { const m = n.at + tone(x) - own; return n.at >= low && m >= low && m <= range.high; }; // x scale steps from it
+      n.lifts = own + 12 <= BASS_TOP && n.at + 12 >= low && n.at + 14 <= range.high; // an octave up, with room to bend
+    }
+    line.forEach((n, i) => { n.joins = n.at >= low && line[(i + line.length - 1) % line.length].at >= low; });
+    return line;
+  };
+  t.pattern = write(r, ownNotes(t.pattern), lined, song.progression, way, feel, false);
+  if (t.patternB) t.patternB = write(r, ownNotes(t.patternB), lined, chorusOf(song), way, feel, true);
 }
 
 /**
- * Songs and grooves. First the riff's own slide: one place in its two bars (two
+ * Songs and grooves. First the riff's own move: one place in its two bars (two
  * in a chorus, or when the song is played freely) that slides in from the note
- * before each time it comes round. Then the phrase ends, bars 4 and 8: a note
+ * before each time it comes round, or, where the line is too low for that,
+ * scoops up from the step below every other time. Then the phrase ends, bars 4 and 8: a note
  * there is held longer if there's room, and bends or falls. Then the first
  * beats after them.
  */
-function riffMoves(r, pattern, progression, way, feel, chorus) {
-  const line = lineOf(pattern, progression, false), most = way.swoop ? 7 : 3;
-  const places = [];
+function riffMoves(r, pattern, lined, progression, way, feel, chorus) {
+  const line = lined(pattern, progression), most = way.swoop ? 7 : 3;
+  let places = [];
   for (let p = 0; p < 32; p++) {
-    const here = line.filter((n) => (n.b % 2) * 16 + n.s === p), slides = here.filter((n) => canSlide(n, most));
-    if (here.length < 3 || slides.length < 2) continue;
+    const here = line.filter((n) => (n.b % 2) * 16 + n.s === p), slides = here.filter((n) => n.joins && canSlide(n, most)), scoops = here.filter((n) => n.e.g >= 2 && n.fits(-1));
+    if (here.length < 3) continue;
+    if (slides.length < 2) {
+      if (scoops.some((n) => n.b % 4 >= 2)) places.push({ slides: [], scoops, w: p % 16 === 0 ? 0.5 : p % 8 === 0 ? 1 : 0.6 });
+      continue;
+    }
     const far = slides.reduce((a, n) => a + Math.abs(n.by), 0) / slides.length, long = slides.reduce((a, n) => a + n.e.g, 0) / slides.length;
-    places.push({ slides, w: (p % 8 === 0 ? 2 : p % 4 === 0 ? 1.5 : 1) * (far >= 2.5 ? 2 : 1) * (long >= 3 ? 1.5 : 1) });
+    places.push({ slides, scoops: [], w: (p % 8 === 0 ? 2 : p % 4 === 0 ? 1.5 : 1) * (far >= 2.5 ? 2 : 1) * (long >= 3 ? 1.5 : 1) });
   }
   for (let n = chorus || feel > 1 ? 2 : 1; n > 0 && places.length; n--) {
     const [at] = places.splice(weighted(r, places.map((x) => x.w)), 1);
+    for (const n of at.scoops) if (n.b % 4 >= 2) n.e.bend = [[0, -1], [1, 0]];
+    if (at.scoops.length) places = places.filter((x) => !x.scoops.length); // (one such place is enough)
     for (const { e } of at.slides) e.slide = e.g >= 4 && r() < 0.5 ? 1.5 : 1;
   }
   for (const end of chorus && feel > 0.7 ? [1, 3, 5, 7] : [3, 7]) {
@@ -109,7 +133,7 @@ function riffMoves(r, pattern, progression, way, feel, chorus) {
     // The phrase's longest note, or the one with the most room after it.
     const near = line.filter((n) => (n.b === end || (n.b === end - 1 && n.s >= 8)) && !(n.b === end && n.s >= 13));
     if (!near.length || r() >= Math.min(1, 0.85 * feel)) continue;
-    const n = near.reduce((a, x) => (Math.min(8, x.gap) > Math.min(8, a.gap) ? x : a));
+    const high = near.filter((x) => x.fits(1)), n = (high.length ? high : near).reduce((a, x) => (Math.min(8, x.gap) > Math.min(8, a.gap) ? x : a));
     if (n.gap < 4) {
       // A busy line leaves out a passing note to make the room.
       const k = line.indexOf(n) + 1, next = line[k];
@@ -120,54 +144,62 @@ function riffMoves(r, pattern, progression, way, feel, chorus) {
       if (line[k]) line[k].by = line[k].x - n.x;
     }
     const room = Math.min(8, n.gap);
+    // Too low to bend: the note jumps up an octave there instead, if it isn't the bar's first.
+    if (!n.fits(1)) {
+      if (n.s === 0 || !n.lifts) continue;
+      n.e.o = (n.e.o || 0) + 1;
+      n.at += 12;
+    }
     n.e.g = Math.max(n.e.g, room);
-    endPhrase(r, n.e, way, chorus);
+    endPhrase(r, n, way, chorus);
   }
-  for (const n of line) if (n.s === 0 && n.b % 4 === 0 && !moves(n.e) && canSlide(n, most) && r() < 0.6 * feel) n.e.slide = 1;
+  for (const n of line) if (n.s === 0 && n.b % 4 === 0 && !moves(n.e) && n.joins && canSlide(n, most) && r() < 0.6 * feel) n.e.slide = 1;
   // The long first notes, if the line has hardly moved: a scoop from the step below.
-  const plain = line.filter((n) => !moves(n.e) && n.s % 8 === 0 && n.e.g >= 3 && n.b % 4 === 2);
+  const plain = line.filter((n) => !moves(n.e) && n.s % 8 === 0 && n.e.g >= 3 && n.b % 4 === 2 && n.fits(-1));
   if (line.filter((n) => moves(n.e)).length < 3) for (const n of plain) n.e.bend = [[0, -1], [1, 0]];
-  if (way.swoop) swoop(line, way);
+  if (way.swoop) swoop(line);
   return pattern;
 }
 
-/** The end of a phrase: the note goes up a step (further, for a synth in a chorus) and comes back, or falls away. */
-function endPhrase(r, e, way, chorus) {
+/** The end of a phrase: the note goes up a step (further, for a synth in a chorus) and comes back, or falls away. One with no room to fall goes up. */
+function endPhrase(r, { e, fits }, way, chorus) {
   const roll = r(), far = r();
-  if (roll < way.bend && e.g >= 4) {
-    const up = chorus && way.down >= 4 && far < 0.4 ? 4 : far < 0.75 ? 1 : 2;
+  if (roll >= way.bend + way.fall) return;
+  const down = [chorus && far < 0.4 && way.down >= 3 ? 7 : way.down, way.down, 2, 1].find((x) => fits(-x)) || 0;
+  if ((roll < way.bend || !down) && e.g >= 4) {
+    const up = chorus && way.down >= 4 && far < 0.4 && fits(4) ? 4 : far < 0.75 || !fits(2) ? 1 : 2;
     if (e.slide) e.slide = 1;
     e.bend = [[1, 0], [2, up], [e.g - 1.5, up], [e.g - 0.5, 0]];
     if (e.g < 5) e.bend.splice(1, 2, [2.5, up]);
-  } else if (roll < way.bend + way.fall) {
+  } else if (down) {
     if (e.slide) e.slide = 1;
-    e.bend = [[Math.max(1, e.g - 2), 0], [e.g, -(chorus && far < 0.4 && way.down >= 3 ? 7 : way.down)]];
+    e.bend = [[Math.max(1, e.g - 2), 0], [e.g, -down]];
   }
 }
 
-/** The last note before a bigger section goes up an octave as it sounds (`turn`; the players know when), or down one if it's already high. */
-function swoop(line, way) {
-  const n = line.at(-1), high = n.x + 7 > 10;
-  if (n.b < 7 || n.e.g < 2) return;
-  n.e.turn = [[Math.max(0, n.e.g - 3), 0], [n.e.g, high ? -7 : 7]];
+/** The last note before a bigger section goes up an octave as it sounds (`turn`; the players know when), or down one or up a fifth if there's no room. */
+function swoop(line) {
+  const n = line.at(-1), to = [7, -7, 4].find((x) => n.fits(x));
+  if (n.b < 7 || n.e.g < 2 || !to) return;
+  n.e.turn = [[Math.max(0, n.e.g - 3), 0], [n.e.g, to]];
 }
 
 /** Journeys: the sequence runs in short notes, so only one place in it slides, every other bar or every fourth. */
-function rolledMoves(r, pattern, progression, way, feel, chorus) {
-  const line = lineOf(pattern, progression, false), every = chorus && feel > 0.7 ? 2 : 4, spots = line.filter((n) => n.b === every - 1 && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 7 : 3) && n.rest <= 3);
+function rolledMoves(r, pattern, lined, progression, way, feel, chorus) {
+  const line = lined(pattern, progression), every = chorus && feel > 0.7 ? 2 : 4, spots = line.filter((n) => n.b === every - 1 && n.joins && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 7 : 3) && n.rest <= 3);
   if (spots.length) {
     const { s } = spots[weighted(r, spots.map((n) => Math.abs(n.by) * (n.s >= 8 ? 2 : 1)))];
-    for (const n of line) if (n.b % every === every - 1 && n.s === s && n.by !== 0) n.e.slide = Math.min(1, n.e.g * 0.75);
+    for (const n of line) if (n.b % every === every - 1 && n.s === s && n.joins && n.by !== 0) n.e.slide = Math.min(1, n.e.g * 0.75);
   }
   return pattern;
 }
 
 /** Ambient: held notes that arrive slowly from the one before, and a little vibrato. */
-function slowBass(r, pattern, progression, way, feel) {
-  for (const n of lineOf(pattern, progression, false)) {
+function slowBass(r, pattern, lined, progression, way, feel) {
+  for (const n of lined(pattern, progression)) {
     if (n.e.g < 4) continue;
-    if (n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 5 : 3) && n.rest <= 3 && r() < 0.45 * feel) n.e.slide = pick(r, [2, 3]);
-    else if (r() < 0.2 * feel) n.e.vib = 0.12;
+    if (n.joins && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 5 : 3) && n.rest <= 3 && r() < 0.45 * feel) n.e.slide = pick(r, [2, 3]);
+    else if (n.fits(0) && r() < 0.2 * feel) n.e.vib = 0.12;
   }
   return pattern;
 }

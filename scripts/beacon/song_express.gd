@@ -119,20 +119,54 @@ const BASS_WAY := {
 static func _bass(r: SongGen, song: Dictionary, t: Dictionary, sound: String, feel: float) -> void:
 	var way: Dictionary = BASS_WAYS[BASS_WAY.get(sound, BASS_WAY.get(_family_of("bass", sound), "soft"))]
 	var write := _slow_bass if song.family == "ambient" else _rolled_moves if song.family == "journey" else _riff_moves
-	t.pattern = write.call(r, _own_notes(t.pattern), song.progression, way, feel, false)
+	# Where each note is heard on this sound, and the room it has to move: a bass bends only where it's still heard as a pitch.
+	var range := NoteRanges.sound_range("bass", sound)
+	var room := {"range": range, "low": NoteRanges.bend_floor(range), "high": int(range.high), "sec": 15.0 / float(song.bpm), "key": song.key}
+	var lined := func(pattern: Array, progression: Array) -> Array: return _bass_line(t, pattern, progression, room)
+	t.pattern = write.call(r, _own_notes(t.pattern), lined, song.progression, way, feel, false)
 	if t.get("patternB"):
-		t.patternB = write.call(r, _own_notes(t.patternB), _chorus_of(song), way, feel, true)
+		t.patternB = write.call(r, _own_notes(t.patternB), lined, _chorus_of(song), way, feel, true)
 
 
-## Songs and grooves: the riff's own slide or two, the phrase ends, and the first beats after them.
-static func _riff_moves(r: SongGen, pattern: Array, progression: Array, way: Dictionary, feel: float, chorus: bool) -> Array:
+## The highest note a bass line is written on (G3, as in SongCompose).
+const BASS_TOP := 55
+
+
+static func _bass_line(t: Dictionary, pattern: Array, progression: Array, room: Dictionary) -> Array:
+	var up: int = NoteRanges.place_line(NoteRanges.part_line("bass", t, pattern, progression, room.key, 2, room.sec), room.range).up
 	var line := _line_of(pattern, progression, false)
+	for n in line:
+		n.chord = progression[n.b % progression.size()]
+		n.room = room
+		n.octave = 2 + int(n.e.get("o", 0))
+		var own := BeaconMixer.chord_tone(room.key, n.chord, int(n.e.d), n.octave)
+		n.at = NoteRanges.note_in_range(room.range, own + 12 * up, n.e.g * 0.95 * room.sec)
+		n.lifts = own + 12 <= BASS_TOP and n.at + 12 >= room.low and n.at + 14 <= room.high # an octave up, with room to bend
+	for i in line.size():
+		line[i].joins = line[i].at >= room.low and line[(i + line.size() - 1) % line.size()].at >= room.low
+	return line
+
+
+## Whether a bass note has room to go `x` scale steps from where it is.
+static func _fits(n: Dictionary, x: int) -> bool:
+	var m: int = n.at + BeaconMixer.chord_tone(n.room.key, n.chord, int(n.e.d) + x, n.octave) - BeaconMixer.chord_tone(n.room.key, n.chord, int(n.e.d), n.octave)
+	return n.at >= n.room.low and m >= n.room.low and m <= n.room.high
+
+
+## Songs and grooves: the riff's own slide or scoop, the phrase ends, and the first beats after them.
+static func _riff_moves(r: SongGen, pattern: Array, lined: Callable, progression: Array, way: Dictionary, feel: float, chorus: bool) -> Array:
+	var line: Array = lined.call(pattern, progression)
 	var most := 7 if way.swoop else 3
 	var places := []
 	for p in 32:
 		var here := line.filter(func(n): return (n.b % 2) * 16 + n.s == p)
-		var slides := here.filter(func(n): return _can_slide(n, most))
-		if here.size() < 3 or slides.size() < 2:
+		var slides := here.filter(func(n): return n.joins and _can_slide(n, most))
+		var scoops := here.filter(func(n): return n.e.g >= 2 and _fits(n, -1))
+		if here.size() < 3:
+			continue
+		if slides.size() < 2:
+			if scoops.any(func(n): return n.b % 4 >= 2):
+				places.append({"slides": [], "scoops": scoops, "w": 0.5 if p % 16 == 0 else 1.0 if p % 8 == 0 else 0.6})
 			continue
 		var far := 0.0
 		var long := 0.0
@@ -141,11 +175,16 @@ static func _riff_moves(r: SongGen, pattern: Array, progression: Array, way: Dic
 			long += n.e.g
 		far /= slides.size()
 		long /= slides.size()
-		places.append({"slides": slides, "w": (2.0 if p % 8 == 0 else 1.5 if p % 4 == 0 else 1.0) * (2.0 if far >= 2.5 else 1.0) * (1.5 if long >= 3 else 1.0)})
+		places.append({"slides": slides, "scoops": [], "w": (2.0 if p % 8 == 0 else 1.5 if p % 4 == 0 else 1.0) * (2.0 if far >= 2.5 else 1.0) * (1.5 if long >= 3 else 1.0)})
 	var turns := 2 if chorus or feel > 1.0 else 1
 	while turns > 0 and not places.is_empty():
 		turns -= 1
 		var at: Dictionary = places.pop_at(_weighted(r, places.map(func(x): return x.w)))
+		for n in at.scoops:
+			if n.b % 4 >= 2:
+				n.e.bend = [[0, -1], [1, 0]]
+		if not at.scoops.is_empty(): # one such place is enough
+			places = places.filter(func(x): return x.scoops.is_empty())
 		for n in at.slides:
 			n.e.slide = 1.5 if n.e.g >= 4 and r.r() < 0.5 else 1
 	for end: int in ([1, 3, 5, 7] if chorus and feel > 0.7 else [3, 7]):
@@ -154,6 +193,9 @@ static func _riff_moves(r: SongGen, pattern: Array, progression: Array, way: Dic
 		var near := line.filter(func(n): return (n.b == end or (n.b == end - 1 and n.s >= 8)) and not (n.b == end and n.s >= 13))
 		if near.is_empty() or r.r() >= minf(1.0, 0.85 * feel):
 			continue
+		var high := near.filter(func(x): return _fits(x, 1))
+		if not high.is_empty():
+			near = high
 		var n: Dictionary = near[0]
 		for x in near:
 			if mini(8, x.gap) > mini(8, n.gap):
@@ -170,12 +212,17 @@ static func _riff_moves(r: SongGen, pattern: Array, progression: Array, way: Dic
 			n.gap += next.gap
 			if k < line.size():
 				line[k].by = line[k].x - n.x
+		if not _fits(n, 1): # too low to bend: up an octave there instead, if it isn't the bar's first
+			if n.s == 0 or not n.lifts:
+				continue
+			n.e.o = int(n.e.get("o", 0)) + 1
+			n.at += 12
 		n.e.g = maxi(int(n.e.g), mini(8, n.gap))
-		_end_phrase(r, n.e, way, chorus)
+		_end_phrase(r, n, way, chorus)
 	for n in line:
-		if n.s == 0 and n.b % 4 == 0 and not _moves(n.e) and _can_slide(n, most) and r.r() < 0.6 * feel:
+		if n.s == 0 and n.b % 4 == 0 and not _moves(n.e) and n.joins and _can_slide(n, most) and r.r() < 0.6 * feel:
 			n.e.slide = 1
-	var plain := line.filter(func(n): return not _moves(n.e) and n.s % 8 == 0 and n.e.g >= 3 and n.b % 4 == 2)
+	var plain := line.filter(func(n): return not _moves(n.e) and n.s % 8 == 0 and n.e.g >= 3 and n.b % 4 == 2 and _fits(n, -1))
 	if line.filter(func(n): return _moves(n.e)).size() < 3:
 		for n in plain:
 			n.e.bend = [[0, -1], [1, 0]]
@@ -191,50 +238,61 @@ static func _index_of(line: Array, n: Dictionary) -> int:
 	return -1
 
 
-## The end of a phrase: the note goes up a step (further, for a synth in a chorus) and comes back, or falls away.
-static func _end_phrase(r: SongGen, e: Dictionary, way: Dictionary, chorus: bool) -> void:
+## The end of a phrase: the note goes up a step (further, for a synth in a chorus) and comes back, or falls away. One with no room to fall goes up.
+static func _end_phrase(r: SongGen, n: Dictionary, way: Dictionary, chorus: bool) -> void:
+	var e: Dictionary = n.e
 	var roll := r.r()
 	var far := r.r()
-	if roll < way.bend and e.g >= 4:
-		var up := 4 if chorus and way.down >= 4 and far < 0.4 else 1 if far < 0.75 else 2
+	if roll >= way.bend + way.fall:
+		return
+	var down := 0
+	for x: int in [7 if chorus and far < 0.4 and way.down >= 3 else int(way.down), int(way.down), 2, 1]:
+		if _fits(n, -x):
+			down = x
+			break
+	if (roll < way.bend or down == 0) and e.g >= 4:
+		var up := 4 if chorus and way.down >= 4 and far < 0.4 and _fits(n, 4) else 1 if far < 0.75 or not _fits(n, 2) else 2
 		if e.has("slide"):
 			e.slide = 1
 		e.bend = [[1, 0], [2.5, up], [e.g - 0.5, 0]] if e.g < 5 else [[1, 0], [2, up], [e.g - 1.5, up], [e.g - 0.5, 0]]
-	elif roll < way.bend + way.fall:
+	elif down > 0:
 		if e.has("slide"):
 			e.slide = 1
-		e.bend = [[maxi(1, e.g - 2), 0], [e.g, -(7 if chorus and far < 0.4 and way.down >= 3 else int(way.down))]]
+		e.bend = [[maxi(1, e.g - 2), 0], [e.g, -down]]
 
 
-## The last note before a bigger section goes up an octave as it sounds (`turn`), or down one if it's already high.
+## The last note before a bigger section goes up an octave as it sounds (`turn`), or down one or up a fifth if there's no room.
 static func _swoop(line: Array) -> void:
 	var n: Dictionary = line[-1]
 	if n.b < 7 or n.e.g < 2:
 		return
-	n.e.turn = [[maxi(0, n.e.g - 3), 0], [n.e.g, -7 if n.x + 7 > 10 else 7]]
+	for to in [7, -7, 4]:
+		if _fits(n, to):
+			n.e.turn = [[maxi(0, n.e.g - 3), 0], [n.e.g, to]]
+			return
 
 
 ## Journeys: one place in the running sequence slides, every other bar or every fourth.
-static func _rolled_moves(r: SongGen, pattern: Array, progression: Array, way: Dictionary, feel: float, chorus: bool) -> Array:
-	var line := _line_of(pattern, progression, false)
+static func _rolled_moves(r: SongGen, pattern: Array, lined: Callable, progression: Array, way: Dictionary, feel: float, chorus: bool) -> Array:
+	var line: Array = lined.call(pattern, progression)
 	var every := 2 if chorus and feel > 0.7 else 4
-	var spots := line.filter(func(n): return n.b == every - 1 and n.by != 0 and absi(n.by) <= (7 if way.swoop else 3) and n.rest <= 3)
+	var spots := line.filter(func(n): return n.b == every - 1 and n.joins and n.by != 0 and absi(n.by) <= (7 if way.swoop else 3) and n.rest <= 3)
 	if not spots.is_empty():
 		var s: int = spots[_weighted(r, spots.map(func(n): return absi(n.by) * (2.0 if n.s >= 8 else 1.0)))].s
 		for n in line:
-			if n.b % every == every - 1 and n.s == s and n.by != 0:
+			if n.b % every == every - 1 and n.s == s and n.joins and n.by != 0:
 				n.e.slide = minf(1.0, n.e.g * 0.75)
 	return pattern
 
 
 ## Ambient: held notes that arrive slowly from the one before, and a little vibrato.
-static func _slow_bass(r: SongGen, pattern: Array, progression: Array, way: Dictionary, feel: float, _chorus: bool) -> Array:
-	for n in _line_of(pattern, progression, false):
+static func _slow_bass(r: SongGen, pattern: Array, lined: Callable, progression: Array, way: Dictionary, feel: float, _chorus: bool) -> Array:
+	for n in lined.call(pattern, progression):
 		if n.e.g < 4:
 			continue
-		if n.by != 0 and absi(n.by) <= (5 if way.swoop else 3) and n.rest <= 3 and r.r() < 0.45 * feel:
+		if n.joins and n.by != 0 and absi(n.by) <= (5 if way.swoop else 3) and n.rest <= 3 and r.r() < 0.45 * feel:
 			n.e.slide = r.pick([2, 3])
-		elif r.r() < 0.2 * feel:
+		elif _fits(n, 0) and r.r() < 0.2 * feel:
 			n.e.vib = 0.12
 	return pattern
 
