@@ -257,6 +257,37 @@ const AMBIENT_ENERGY = { intro: 0.35, verse: 0.55, break: 0.3, bridge: 0.5, outr
 const SECTION_SIZES = { intro: [4, 8], verse: [8, 16], pre: [4, 8], chorus: [8, 16], bridge: [8, 16], break: [4, 8], outro: [4, 8, 16] };
 export const MIN_SONG_SECONDS = 120, MAX_SONG_SECONDS = 300;
 
+/**
+ * Sorts a short list with a comparator that may roll dice, the same way everywhere.
+ * A browser's own sort() asks the comparator in an order of its own (Chrome's has
+ * changed), and each question draws from the song's random stream, so the same seed
+ * made different songs in different browsers. This is the order the built-in songs
+ * were written with; its twin is v8_sort in scripts/beacon/song_gen.gd.
+ */
+export function steadySort(a, cmp) {
+  const n = a.length;
+  if (n < 2) return a;
+  let run = 2, prev = a[1];
+  const desc = cmp(a[1], a[0]) < 0;
+  for (; run < n; run++) {
+    const order = cmp(a[run], prev);
+    if (desc ? order >= 0 : order < 0) break;
+    prev = a[run];
+  }
+  if (desc) a.splice(0, run, ...a.slice(0, run).reverse());
+  for (let start = run; start < n; start++) {
+    const pivot = a[start];
+    let left = 0, right = start;
+    while (left < right) {
+      const mid = left + ((right - left) >> 1);
+      if (cmp(pivot, a[mid]) < 0) right = mid; else left = mid + 1;
+    }
+    a.splice(start, 1);
+    a.splice(left, 0, pivot);
+  }
+  return a;
+}
+
 /** A form for `bpm` close to `targetSec` long, always within 2 to 5 minutes. */
 function fitForm(r, sections, bpm, targetSec) {
   const spb = 240 / bpm;
@@ -265,7 +296,7 @@ function fitForm(r, sections, bpm, targetSec) {
   const total = () => form.reduce((n, f) => n + f.bars, 0);
   const step = (dir) => {
     // Grow (or shrink) a random section that can still change, verses and choruses first.
-    const order = form.map((f, i) => i).sort((a, b) => (["verse", "chorus"].includes(form[b].section) - ["verse", "chorus"].includes(form[a].section)) || r() - 0.5);
+    const order = steadySort(form.map((f, i) => i), (a, b) => (["verse", "chorus"].includes(form[b].section) - ["verse", "chorus"].includes(form[a].section)) || r() - 0.5);
     for (const i of order) {
       const sizes = SECTION_SIZES[form[i].section], k = sizes.indexOf(form[i].bars);
       if (dir > 0 && k < sizes.length - 1) { form[i].bars = sizes[k + 1]; return true; }
