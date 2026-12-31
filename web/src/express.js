@@ -184,21 +184,30 @@ function swoop(line) {
   n.e.turn = [[Math.max(0, n.e.g - 3), 0], [n.e.g, to]];
 }
 
-/** Journeys: the sequence runs in short notes, so only one place in it slides, every other bar or every fourth. */
+/** Journeys: the sequence runs in short notes, so only one place in it slides, every other bar or every fourth: the last of them, or an earlier one where only that is high enough. Where nothing can slide, a high note scoops up from the step below. */
 function rolledMoves(r, pattern, lined, progression, way, feel, chorus) {
-  const line = lined(pattern, progression), every = chorus && feel > 0.7 ? 2 : 4, spots = line.filter((n) => n.b === every - 1 && n.joins && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 7 : 3) && n.rest <= 3);
-  if (spots.length) {
+  const line = lined(pattern, progression), every = chorus && feel > 0.7 ? 2 : 4;
+  for (let at = every - 1; at >= 0; at--) {
+    const spots = line.filter((n) => n.b % every === at && n.joins && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 7 : 3) && n.rest <= 3);
+    if (!spots.length) continue;
     const { s } = spots[weighted(r, spots.map((n) => Math.abs(n.by) * (n.s >= 8 ? 2 : 1)))];
-    for (const n of line) if (n.b % every === every - 1 && n.s === s && n.joins && n.by !== 0) n.e.slide = Math.min(1, n.e.g * 0.75);
+    for (const n of line) if (n.b % every === at && n.s === s && n.joins && n.by !== 0) n.e.slide = Math.min(1, n.e.g * 0.75);
+    return pattern;
+  }
+  const high = line.filter((n) => n.fits(-1));
+  if (high.length) {
+    const { b, s } = high[Math.floor(r() * high.length)];
+    for (const n of high) if (n.b % every === b % every && n.s === s) n.e.bend = [[0, -1], [Math.min(1, n.e.g * 0.75), 0]];
   }
   return pattern;
 }
 
-/** Ambient: held notes that arrive slowly from the one before, and a little vibrato. */
+/** Ambient: held notes that arrive slowly from the one before, or from the step below where that one was too low, and a little vibrato. */
 function slowBass(r, pattern, lined, progression, way, feel) {
   for (const n of lined(pattern, progression)) {
     if (n.e.g < 4) continue;
     if (n.joins && n.by !== 0 && Math.abs(n.by) <= (way.swoop ? 5 : 3) && n.rest <= 3 && r() < 0.45 * feel) n.e.slide = pick(r, [2, 3]);
+    else if (!n.joins && n.fits(-1) && r() < 0.45 * feel) n.e.bend = [[0, -1], [2, 0]];
     else if (n.fits(0) && r() < 0.2 * feel) n.e.vib = 0.12;
   }
   return pattern;
@@ -213,7 +222,7 @@ function expressLead(r, song, t, sound, feel) {
   const wind = sound.startsWith("sample:"), slow = song.family === "ambient" ? 2 : 1, still = !wind && !OWN_VIBRATO.includes(familyOf("lead", sound));
   const write = (pattern, progression, much) => {
     const line = lineOf(pattern, progression, !!t.free), top = Math.max(...line.map((n) => n.x));
-    let left = Math.min(Math.round(much * feel), Math.floor(line.length * 0.35));
+    let left = Math.min(Math.round(much * feel), Math.max(1, Math.floor(line.length * 0.2)));
     const taken = new Set();
     while (left-- > 0) {
       const spots = line.map((n, i) => {
@@ -329,7 +338,7 @@ function expressKeys(r, song, t, sound, feel) {
 /** The pad: two or three bars in eight, one note glides into the next chord before it comes; or, where the chord stays, drifts up a step and back. */
 function expressPad(r, song, feel) {
   const { progression } = song, bars = Array(8).fill(null), open = [0, 1, 2, 3, 4, 5, 6, 7];
-  for (let left = Math.round(2.5 * feel); left > 0; left--) {
+  for (let left = Math.round(1.7 * feel); left > 0; left--) {
     const [b] = open.splice(Math.floor(r() * open.length), 1), on = progression[b % progression.length], next = progression[(b + 1) % progression.length];
     if (JSON.stringify(on) !== JSON.stringify(next)) bars[b] = { to: pick(r, [3, 4, 6]) };
     else bars[b] = { tone: pick(r, [1, 2, 0]), bend: [[2, 0], [6, 1], [11, 1], [15, 0]] };

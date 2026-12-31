@@ -276,12 +276,21 @@ static func _swoop(line: Array) -> void:
 static func _rolled_moves(r: SongGen, pattern: Array, lined: Callable, progression: Array, way: Dictionary, feel: float, chorus: bool) -> Array:
 	var line: Array = lined.call(pattern, progression)
 	var every := 2 if chorus and feel > 0.7 else 4
-	var spots := line.filter(func(n): return n.b == every - 1 and n.joins and n.by != 0 and absi(n.by) <= (7 if way.swoop else 3) and n.rest <= 3)
-	if not spots.is_empty():
+	for at in range(every - 1, -1, -1):
+		var spots := line.filter(func(n): return n.b % every == at and n.joins and n.by != 0 and absi(n.by) <= (7 if way.swoop else 3) and n.rest <= 3)
+		if spots.is_empty():
+			continue
 		var s: int = spots[_weighted(r, spots.map(func(n): return absi(n.by) * (2.0 if n.s >= 8 else 1.0)))].s
 		for n in line:
-			if n.b % every == every - 1 and n.s == s and n.joins and n.by != 0:
+			if n.b % every == at and n.s == s and n.joins and n.by != 0:
 				n.e.slide = minf(1.0, n.e.g * 0.75)
+		return pattern
+	var high := line.filter(func(n): return _fits(n, -1)) # nothing can slide: a high note scoops up from the step below
+	if not high.is_empty():
+		var one: Dictionary = high[int(floorf(r.r() * high.size()))]
+		for n in high:
+			if n.b % every == one.b % every and n.s == one.s:
+				n.e.bend = [[0, -1], [minf(1.0, n.e.g * 0.75), 0]]
 	return pattern
 
 
@@ -292,6 +301,8 @@ static func _slow_bass(r: SongGen, pattern: Array, lined: Callable, progression:
 			continue
 		if n.joins and n.by != 0 and absi(n.by) <= (5 if way.swoop else 3) and n.rest <= 3 and r.r() < 0.45 * feel:
 			n.e.slide = r.pick([2, 3])
+		elif not n.joins and _fits(n, -1) and r.r() < 0.45 * feel:
+			n.e.bend = [[0, -1], [2, 0]]
 		elif _fits(n, 0) and r.r() < 0.2 * feel:
 			n.e.vib = 0.12
 	return pattern
@@ -338,7 +349,7 @@ static func _write_lead(r: SongGen, pattern: Array, progression: Array, much: fl
 	var top := -1000
 	for n in line:
 		top = maxi(top, n.x)
-	var left := mini(int(SongGen.js_round(much * feel)), int(floorf(line.size() * 0.35)))
+	var left := mini(int(SongGen.js_round(much * feel)), maxi(1, int(floorf(line.size() * 0.2))))
 	var taken := {}
 	while left > 0:
 		left -= 1
@@ -460,7 +471,7 @@ static func _pad(r: SongGen, song: Dictionary, feel: float) -> void:
 	var bars := []
 	bars.resize(8)
 	var open := [0, 1, 2, 3, 4, 5, 6, 7]
-	for _i in int(SongGen.js_round(2.5 * feel)):
+	for _i in int(SongGen.js_round(1.7 * feel)):
 		var b: int = open.pop_at(int(floorf(r.r() * open.size())))
 		if _chord_moves(song.progression, b):
 			bars[b] = {"to": r.pick([3, 4, 6])}
