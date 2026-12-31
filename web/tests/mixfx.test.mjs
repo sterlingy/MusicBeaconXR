@@ -15,7 +15,14 @@ const hasKit = existsSync(new URL("../../addons/synthkit/web/synthkit.wasm", imp
 const solo = (song) => [{ id: "a", w: 1, song }];
 
 test("the fixture the app is checked against is up to date", () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(cases())), JSON.parse(readFileSync(FIXTURE, "utf-8")).cases, "run node web/tools/export_mix_fx.mjs");
+  // Powers and logarithms may differ in the last digit from one version of Node to the next: a number that close is the same.
+  const settle = (got, want) => {
+    if (typeof got === "number" && typeof want === "number") return Math.abs(got - want) <= 1e-9 * Math.max(1, Math.abs(want)) ? want : got;
+    if (got && want && typeof got === "object" && typeof want === "object") for (const k of Object.keys(got)) if (k in want) got[k] = settle(got[k], want[k]);
+    return got;
+  };
+  const want = JSON.parse(readFileSync(FIXTURE, "utf-8")).cases;
+  assert.deepEqual(settle(JSON.parse(JSON.stringify(cases())), want), want, "run node web/tools/export_mix_fx.mjs");
 });
 
 test("a song's own effects win over its family's, and bad values are ignored", () => {
