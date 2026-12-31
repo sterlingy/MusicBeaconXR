@@ -36,10 +36,15 @@
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
 //   pad?: { sample: "id", loop?: 0, moves?: [...] }, // the harmony pad on a sampled instrument (strings, brass)
-//   fx?: { ... },                    // the song's own mix: levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
+//   fx?: { ..., moves?: [...] },     // the song's own mix, and what moves in it over the whole song (moves.js): levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
 //   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
-//            layers?: { <role>: 0..1 }, enter?: { <role>: 0..1 }, pad?: 0..1 }],
+//            layers?: { <role>: 0..1 }, pad?: 0..1,   // how much of each part, and of the pad, plays
+//            enter?: { <role>: 0..1 }, leave?: { <role>: 0..1 },   // how far into the section a part comes in, or stops ("pad" too)
+//            fadeIn?: { <role>: bars }, fadeOut?: { <role>: bars },  // how long it takes to come up, or to go
+//            last?: chord,              // the section's last bar plays this chord instead, leading into the next section
+//            moves?: [...] }],          // reverb, echo, tone, EQ and filters that move over its bars (moves.js)
+//   ring?: bars,                       // a part that stops dies away over this long instead of being cut
 //   sections: { <section>: { progression?, energy?, layers?: { <role>: 0..1 }, material?: "A" | "B", feel?: "half" } }
 // }
 //
@@ -70,6 +75,7 @@ export const SONG_SECTIONS = ["intro", "verse", "pre", "chorus", "bridge", "brea
 import { PRESETS, presetSound } from "./presets.js";
 import { controls, isChoice, automatable, checkAutomation, SHAPES } from "./params.js";
 import { chooseKits, checkKit, pickSampled } from "./kitsounds.js";
+import { checkMoves } from "./moves.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
 import { chooseMix, checkMix } from "./songmix.js";
@@ -934,6 +940,7 @@ export function validateSong(s) {
   if (s.pad?.moves != null && !(Array.isArray(s.pad.moves) && s.pad.moves.length > 0 && s.pad.moves.length <= 64 && s.pad.moves.every(okMoves))) errs.push("pad.moves has the wrong shape");
   if (s.pad?.loop != null && !(s.pad.loop >= 0 && s.pad.loop <= 1)) errs.push("pad.loop must be 0-1");
   if (s.fx != null) errs.push(...checkMix(s.fx));
+  if (s.ring != null && !(typeof s.ring === "number" && s.ring >= 0 && s.ring <= 8)) errs.push("ring must be 0-8 bars");
   if (s.set != null && (typeof s.set !== "string" || s.set.length > 40)) errs.push("set must be a short name");
   if (s.form != null) {
     if (!Array.isArray(s.form) || !s.form.length) errs.push("form must be a non-empty array");
@@ -941,11 +948,14 @@ export function validateSong(s) {
       if (!f || !SONG_SECTIONS.includes(f.section)) errs.push(`form[${i}].section must be one of ${SONG_SECTIONS.join(", ")}`);
       if (!(Number.isInteger(f?.bars) && f.bars >= 1 && f.bars <= 64)) errs.push(`form[${i}].bars must be a whole number 1-64`);
       if (f?.pad != null && !(f.pad >= 0 && f.pad <= 1)) errs.push(`form[${i}].pad must be 0-1`);
-      for (const [k, obj] of [["layers", f?.layers], ["enter", f?.enter]]) {
+      for (const [k, most] of [["layers", 1], ["enter", 1], ["leave", 1], ["fadeIn", 64], ["fadeOut", 64]]) {
+        const obj = f?.[k];
         if (obj == null) continue;
         if (typeof obj !== "object") errs.push(`form[${i}].${k} must be an object`);
-        else for (const [role, v] of Object.entries(obj)) if (!ROLES.includes(role) || !(v >= 0 && v <= 1)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-1`);
+        else for (const [role, v] of Object.entries(obj)) if (!(ROLES.includes(role) || (role === "pad" && k !== "layers")) || !(typeof v === "number" && v >= 0 && v <= most)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-${most}`);
       }
+      if (f?.last != null && !okChord(f.last)) errs.push(`form[${i}].last must be a scale degree or a {d, m} borrowed chord`);
+      errs.push(...checkMoves(f?.moves, `form[${i}].moves`));
     });
   }
   if (s.sections != null) {

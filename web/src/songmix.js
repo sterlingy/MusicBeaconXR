@@ -10,6 +10,7 @@
 // its copy (songs/gen_tables.json). The code's twin is scripts/beacon/song_mix.gd.
 
 import { SOUND_LEVELS } from "./soundlevels.js";
+import { checkMoves } from "./moves.js";
 
 const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"], TUNED = ["lead", "pluck", "keys", "texture", "pad"];
 
@@ -187,5 +188,6 @@ export function checkMix(fx) {
     if (!PARTS.includes(role) || !some(p)) bad(`parts.${role} isn't a part`);
     else if (!number(p.trim, -24, 24) || !number(p.sampled, -24, 24) || !number(p.peak, -40, 40) || !number(p.sampledPeak, -40, 40)) bad(`parts.${role} has a level out of range`);
   }
+  errs.push(...checkMoves(fx.moves, "fx.moves"));
   return errs;
 }

@@ -7,6 +7,7 @@ import { sectionName } from "./form.js";
 import { partGain, sampledTrim } from "./songmix.js";
 import { bendFloor, changesAt, changedStep, foldIntoRange, homeStep, partOctave, partLine, chordLine, soundRange, settle, noteInRange, lineTrim, sampled, gcd, PAD_VOICING } from "./ranges.js";
 import { bendReach } from "./bends.js";
+import { movedBy } from "./moves.js";
 export { foldIntoRange, homeStep, partOctave };
 
 const LOG_PARAM = /cutoff|tone|tune|rate|amount/;
@@ -29,25 +30,33 @@ const brightness = (a) => a.pos?.shaped ? Math.pow(2, Math.max(-1.2, Math.min(0.
  * `active` is [{id, w, song, pos?}], weights summing to 1; `pos` (from
  * form.js songPosition) is where each song is, and its section decides how
  * much of each part plays and how bright it is.
- * Returns {roles: {role: {gain, params, sources: [{id, share}]}}}.
+ * Returns {roles: {role: {gain, params, sources: [{id, share}]}}}; `rest`: the part
+ * has stopped and only its last notes still sound (form.js `ring`).
  */
 export function blend(active) {
   const roles = {};
   for (const role of ROLES) {
     let gain = 0;
-    const sources = [];
+    const sources = [], ringing = [];
     for (const a of active) {
       const t = a.song.tracks[role];
-      const lvl = t ? t.level * layer(a, role) : 0;
-      gain += a.w * lvl * partGain(a.song, role);
+      const lvl = t ? t.level * layer(a, role) : 0, ring = t ? t.level * (a.pos?.rings?.[role] ?? 0) : 0;
+      gain += a.w * (lvl + ring) * partGain(a.song, role);
       sources.push({ id: a.id, share: a.w * lvl });
+      ringing.push(a.w * ring);
     }
-    const total = sources.reduce((s, x) => s + x.share, 0);
+    let total = sources.reduce((s, x) => s + x.share, 0);
+    // Nobody plays it any more, but it still rings: keep its sound, with no new notes.
+    const rest = !(total > 0) && ringing.some((x) => x > 0);
+    if (rest) { sources.forEach((s, i) => { s.share = ringing[i]; }); total = ringing.reduce((a, b) => a + b, 0); }
     for (const s of sources) s.share = total > 0 ? s.share / total : 0;
-    roles[role] = { gain, params: blendParams(active, role, sources), automation: leadAutomation(active, role, sources), sample: leadSample(active, role, sources), sampledTrim: sampledTrim(loudestSong(active, sources), role), kits: kitShares(active, role, sources), bright: sectionBright(active, sources), sources };
+    roles[role] = { gain, params: blendParams(active, role, sources), automation: leadAutomation(active, role, sources), sample: leadSample(active, role, sources), sampledTrim: sampledTrim(loudestSong(active, sources), role), kits: kitShares(active, role, sources), bright: sectionBright(active, sources) * Math.pow(2, moved(active, sources, role)), sources, ...(rest ? { rest } : {}) };
   }
   return { roles };
 }
+
+/** How many octaves the songs' moves open a part's filter right now (moves.js). */
+const moved = (active, sources, role) => (active.some((a) => a.pos?.moves) ? movedBy(active.map((a) => a.pos?.moves), sources.map((s) => s.share), role, "filter") : 0);
 
 /** The song with the biggest share of a part. */
 const loudestSong = (active, sources) => active[sources.reduce((best, s, i) => (best < 0 || s.share > sources[best].share ? i : best), -1)]?.song;
@@ -338,7 +347,7 @@ export function stepEvents(active, mix, harmony, bar, step, sounds = {}) {
   const events = [];
   ROLES.forEach((role) => {
     const m = mix.roles[role];
-    if (m.gain <= 0.001) return;
+    if (m.gain <= 0.001 || m.rest) return;
     if (role === "drums") {
       DRUM_VOICES.forEach((voice) => {
         const id = partSource(harmony, voice, m.sources, active, bar, PICK_SALT[voice] ?? PICK_SALT.drums);

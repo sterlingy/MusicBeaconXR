@@ -37,12 +37,16 @@ func _parity() -> void:
 			values += 1
 			if absf(float(got.get(id, -999)) - float(c.out[id])) > 1e-5:
 				bad.append("%s: %s, website %s" % [id, got.get(id), c.out[id]])
+		for role in BeaconMixer.ROLES: # how far the songs' moves open its filter
+			if absf(SongMoves.bright(c.active, c.mix[role].sources, role) - float(c.mix[role].bright)) > 1e-5:
+				bad.append("%s bright: %s, website %s" % [role, SongMoves.bright(c.active, c.mix[role].sources, role), c.mix[role].bright])
 	# Without a compressor per part (an older SynthKit library) nothing asks for one.
 	var old := BeaconMixFx.new()
 	if old.fx:
 		old.part_comp = false
-		old.apply(data.cases[-3].out)
-		check(old._applied.has("part0.duck") and old._applied.keys().filter(BeaconMixFx._is_part_comp).is_empty(), "an older library gets no compressor settings")
+		old.part_eq = false
+		old.apply(data.cases[15].out)
+		check(old._applied.has("part0.duck") and old._applied.keys().filter(BeaconMixFx._is_part_comp).is_empty() and old._applied.keys().filter(func(id): return id.contains(".eq_")).is_empty(), "an older library gets no compressor or EQ settings")
 	old.free_buses()
 	check(bad.is_empty() and values > 300, "%d settings match the website %s" % [values, bad.slice(0, 5)])
 

@@ -35,7 +35,7 @@ const SWAP_FADE_MS = 80;
 
 /** The pad's share of a blend: each active song's pad level by its weight, and by how much pad its section wants (or its verse, `pad.loop`, when only that loops). */
 export function padGain(active) {
-  return active.reduce((s, a) => s + a.w * padLevel(a.song) * partGain(a.song, "pad") * (a.pos?.shaped ? a.pos.pad ?? 1 : a.song.pad?.loop ?? 1), 0);
+  return active.reduce((s, a) => s + a.w * padLevel(a.song) * partGain(a.song, "pad") * (a.pos?.shaped ? (a.pos.pad ?? 1) + (a.pos.rings?.pad ?? 0) : a.song.pad?.loop ?? 1), 0);
 }
 
 /** Phones get Prism's light voices and a smaller voice budget, like the app on Android. */
@@ -266,6 +266,7 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     });
     bus.useMixFx(fx);
     out.fx = fx;
+    out.partEq = !!kit.capabilities?.part_eq; // each part's own EQ, for what moves (src/moves.js)
     out.fxQuality = phone ? QUALITY.phone : QUALITY.web;
   }
   out.setTempo = (bpm) => { for (const s of synths) s.setTempo(bpm); fx?.setTempo(bpm); };

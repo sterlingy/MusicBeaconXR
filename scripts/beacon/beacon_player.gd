@@ -345,9 +345,17 @@ func _process(delta: float) -> void:
 	_param_t -= delta
 	if _param_t <= 0.0:
 		_param_t = 0.1
+		_mark_bar()
 		for role in rigs:
 			_apply_params(role)
 		_apply_fx()
+
+
+## Where the music is, in bars: what a song's own moves are counted from.
+func _mark_bar() -> void:
+	var bar := Transport.current_beat() / 4.0 if Transport.running else 0.0
+	for a in active:
+		a["bar"] = maxf(0.0, bar)
 
 
 func _apply_fx() -> void:
@@ -386,7 +394,7 @@ func _apply_params(role: String) -> void:
 		_kit_in_tune[role] = bool(want.get("inTune", false))
 	var target: Dictionary
 	if kit_loaded.get(role, "") != "":
-		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}))
+		target = KitSounds.kit_params(rigs[role].instrument, _kit_base.get(role, {}), _kit_tune.get(role, {}), SongMoves.bright(active, mix[role].get("sources", []), role))
 		if _can_tune and rigs[role].instrument == "Driftwood": # (a preset load turns it off)
 			target["model.in_tune"] = 1.0 if _kit_in_tune.get(role, false) else 0.0
 	else:

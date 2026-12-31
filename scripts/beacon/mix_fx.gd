@@ -113,7 +113,8 @@ static func _part_comp(active: Array, mix: Dictionary, role: String, sampled: bo
 	return out
 
 
-## SynthKit's mix settings for a blend (see mixFx in web/src/mixfx.js).
+## SynthKit's mix settings for a blend (see mixFx in web/src/mixfx.js). A song's moves
+## (SongMoves) are taken at its entry's `bar`.
 static func settings(active: Array, mix: Dictionary, sampled := {}, effects := true, pumping := true, quality := 0) -> Dictionary:
 	var out: Dictionary = MASTER.duplicate()
 	out.merge(GLUE)
@@ -131,16 +132,20 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 	var level := 0.0
 	var top := {}
 	var best := -1.0
-	for a in active:
+	var moves := active.map(func(a): return SongMoves.at(a.song, float(a.get("bar", 0.0))))
+	var any_moves := moves.any(func(m): return not m.is_empty())
+	for i in active.size():
+		var a: Dictionary = active[i]
+		var all: Dictionary = moves[i].get("all", {})
 		var f := song_fx(a.song)
 		w += a.w
 		duck += a.w * f.duck
 		time += a.w * log(f.reverb_time)
-		room += a.w * f.reverb_amount
-		echo += a.w * f.echo_amount
+		room += a.w * f.reverb_amount * float(all.get("reverb", 1.0))
+		echo += a.w * f.echo_amount * float(all.get("echo", 1.0))
 		fb += a.w * f.feedback
-		low += a.w * f.low
-		high += a.w * f.high
+		low += a.w * (f.low + float(all.get("low", 0.0)))
+		high += a.w * (f.high + float(all.get("high", 0.0)))
 		level += a.w * f.out
 		if a.w > best:
 			best = a.w
@@ -154,14 +159,24 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 	out["echo.time"] = top.echo_time
 	out["echo.feedback"] = fb / w
 	out["out.gain"] += level / w # the balance and the level stay when the effects are off
-	out["eq.low"] = low / w if effects else 0.0
-	out["eq.high"] = high / w if effects else 0.0
+	out["eq.low"] = clampf(low / w, -12.0, 3.0) if effects else 0.0
+	out["eq.high"] = clampf(high / w, -12.0, 3.0) if effects else 0.0
 	for i in FX_PARTS.size():
 		var role: String = FX_PARTS[i]
 		var p: Dictionary = PAD_SEND if role == "pad" else _dict(_dict(mix.get(role)).get("params"))
 		var kind: String = role if role in ["drums", "bass"] else ("sampled" if sampled.get(role, false) else "synth")
-		out["part%d.reverb" % i] = minf(1.0, _num(p.get("reverb.send"), 0.0, 0.0, 1.0) * REVERB_SEND[kind] * (room / w)) if effects else 0.0
-		out["part%d.echo" % i] = minf(1.0, _num(p.get("delay.send"), 0.0, 0.0, 1.0) * ECHO_SEND[kind] * (echo / w)) if effects else 0.0
+		# The part's own moves, each song's by how much of the part it plays.
+		var by: Array = _dict(mix.get(role)).get("sources", []).map(func(s): return float(s.share))
+		if by.size() != active.size() or not by.any(func(s): return s > 0.0):
+			by = active.map(func(a): return a.w)
+		var own := {}
+		for what in SongMoves.MOVES:
+			own[what] = SongMoves.moved_by(moves, by, role, what) if any_moves and effects else SongMoves.MOVES[what][2]
+		out["part%d.reverb" % i] = minf(1.0, _num(p.get("reverb.send"), 0.0, 0.0, 1.0) * REVERB_SEND[kind] * (room / w) * own.reverb) if effects else 0.0
+		out["part%d.echo" % i] = minf(1.0, _num(p.get("delay.send"), 0.0, 0.0, 1.0) * ECHO_SEND[kind] * (echo / w) * own.echo) if effects else 0.0
+		out["part%d.eq_low_cut" % i] = own.cut
+		for what in ["low", "mid", "high"]:
+			out["part%d.eq_%s" % [i, what]] = own[what]
 		out["part%d.duck" % i] = 1 if role in DUCKED else 0
 		if not PART_COMP.has(role):
 			continue
@@ -181,11 +196,13 @@ var _applied := {}
 ## Whether this build's mix effects have a compressor and drive per part. Older ones
 ## (Android's, until it's rebuilt) don't know those settings and would warn about them.
 var part_comp := false
+var part_eq := false # the same for each part's own EQ
 
 
 func _init() -> void:
 	if ClassDB.class_has_method("JamSynth", "get_capabilities"):
 		part_comp = bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("part_comp", false))
+		part_eq = bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("part_eq", false))
 	if not ClassDB.class_exists("JamMixFx"):
 		return
 	fx = ClassDB.instantiate("JamMixFx")
@@ -218,7 +235,7 @@ func apply(target: Dictionary) -> void:
 	if fx == null:
 		return
 	for id in target:
-		if not part_comp and _is_part_comp(id):
+		if (not part_comp and _is_part_comp(id)) or (not part_eq and id.contains(".eq_")):
 			continue
 		if _applied.get(id) != target[id]:
 			_applied[id] = target[id]

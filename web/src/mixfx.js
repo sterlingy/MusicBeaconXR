@@ -19,9 +19,15 @@
 // loud the part's sound usually peaks at level 1 (dB), which its compressor works
 // from. Songs made since 2026-12-30 have all of it (songmix.js chooseMix); older
 // songs have none, and play as they did.
+//
+// All of that stays put. What changes over bars (a reverb that swells, lows that
+// thin out, an echo thrown on the last notes) is written as moves, in song.fx.moves
+// and form[i].moves: src/moves.js. They work on the sends, the mix's low and high
+// shelf, and each part's own EQ (flat otherwise: SynthKit's part_eq).
 
 import { ROLES } from "./song.js";
 import { STYLES } from "./songmix.js";
+import { MOVES, movedBy } from "./moves.js";
 
 /** The mix effects' inputs, in order. */
 export const FX_PARTS = [...ROLES, "pad"];
@@ -121,32 +127,38 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
   const out = { ...MASTER, ...GLUE, "mix.quality": quality };
   if (!effects) out["comp.on"] = 0;
   let w = 0, duck = 0, time = 0, room = 0, echo = 0, fb = 0, low = 0, high = 0, level = 0, top = null, best = -1;
-  for (const a of active) {
+  const moves = active.map((a) => a.pos?.moves), anyMoves = moves.some(Boolean), whole = (i, what) => (moves[i]?.all?.[what] ?? (what === "reverb" || what === "echo" ? 1 : 0));
+  active.forEach((a, i) => {
     const f = songFx(a.song);
     w += a.w;
     duck += a.w * f.duck;
     time += a.w * Math.log(f.reverbTime);
-    room += a.w * f.reverbAmount;
-    echo += a.w * f.echoAmount;
+    room += a.w * f.reverbAmount * whole(i, "reverb");
+    echo += a.w * f.echoAmount * whole(i, "echo");
     fb += a.w * f.feedback;
-    low += a.w * f.low;
-    high += a.w * f.high;
+    low += a.w * (f.low + whole(i, "low"));
+    high += a.w * (f.high + whole(i, "high"));
     level += a.w * f.out;
     if (a.w > best) { best = a.w; top = f; }
-  }
+  });
   if (!(w > 0)) { w = 1; time = Math.log(FAMILY_FX.song.reverb); top = songFx(null); }
   out["duck.depth"] = effects && pumping ? (duck / w) * Math.min(1, (mix.roles.drums?.gain || 0) / DUCK_DRUMS) : 0;
   out["reverb.time"] = Math.exp(time / w);
   out["echo.time"] = top.echoTime;
   out["echo.feedback"] = fb / w;
   out["out.gain"] += level / w; // the balance and the level stay when the effects are off
-  out["eq.low"] = effects ? low / w : 0;
-  out["eq.high"] = effects ? high / w : 0;
+  out["eq.low"] = effects ? Math.max(-12, Math.min(3, low / w)) : 0;
+  out["eq.high"] = effects ? Math.max(-12, Math.min(3, high / w)) : 0;
   FX_PARTS.forEach((role, i) => {
     const p = role === "pad" ? PAD_SEND : mix.roles[role]?.params || {};
     const kind = role === "drums" || role === "bass" ? role : sampled[role] ? "sampled" : "synth";
-    out[`part${i}.reverb`] = effects ? Math.min(1, num(p["reverb.send"], 0, 0, 1) * REVERB_SEND[kind] * (room / w)) : 0;
-    out[`part${i}.echo`] = effects ? Math.min(1, num(p["delay.send"], 0, 0, 1) * ECHO_SEND[kind] * (echo / w)) : 0;
+    // The part's own moves, each song's by how much of the part it plays.
+    const shares = mix.roles[role]?.sources?.map((s) => s.share), by = shares?.some((s) => s > 0) ? shares : active.map((a) => a.w);
+    const move = (what) => (anyMoves && effects ? movedBy(moves, by, role, what) : MOVES[what][2]);
+    out[`part${i}.reverb`] = effects ? Math.min(1, num(p["reverb.send"], 0, 0, 1) * REVERB_SEND[kind] * (room / w) * move("reverb")) : 0;
+    out[`part${i}.echo`] = effects ? Math.min(1, num(p["delay.send"], 0, 0, 1) * ECHO_SEND[kind] * (echo / w) * move("echo")) : 0;
+    out[`part${i}.eq_low_cut`] = move("cut");
+    for (const what of ["low", "mid", "high"]) out[`part${i}.eq_${what}`] = move(what);
     out[`part${i}.duck`] = DUCKED.includes(role) ? 1 : 0;
     if (!PART_COMP[role]) return;
     const c = partComp(effects ? active : [], mix, role, !!sampled[role]);
