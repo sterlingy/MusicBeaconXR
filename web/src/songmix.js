@@ -11,6 +11,7 @@
 
 import { SOUND_LEVELS } from "./soundlevels.js";
 import { checkMoves } from "./moves.js";
+import { checkEq } from "./clarity.js";
 
 const PARTS = ["drums", "bass", "keys", "lead", "pluck", "texture", "pad"], TUNED = ["lead", "pluck", "keys", "texture", "pad"];
 
@@ -115,6 +116,20 @@ export const partGain = (song, role) => 10 ** (finite(song.fx?.parts?.[role]?.tr
 /** What a part's recorded instrument needs on top, in dB, to be as loud as the synth it stands in for. */
 export const sampledTrim = (song, role) => finite(song?.fx?.parts?.[role]?.sampled, 24);
 
+/**
+ * How much of a part's own send reaches the shared reverb and echo. The synths
+ * have a space of their own already, the recorded instruments don't, and the
+ * bass stays dry so the low end stays clear.
+ */
+export const REVERB_SEND = { synth: 0.25, sampled: 0.6, drums: 0.35, bass: 0 };
+export const ECHO_SEND = { synth: 0.5, sampled: 0.6, drums: 0, bass: 0 };
+
+/** About how loud a part plays in a song with a mix (LUFS, before the master), over the sections it's in; null when it never plays. */
+export function loudnessOf(song, role) {
+  const level = role === "pad" ? padLevel(song) : song.tracks[role].level, d = level > 0 ? density(song, role) : null;
+  return d === null ? null : 2 * db(level) + soundOf(role, (role === "pad" ? song.pad || {} : song.tracks[role]).kit?.preset || "")[0] + DENSITY[role] * d + finite(song.fx?.parts?.[role]?.trim, 24);
+}
+
 const soundOf = (role, id) => SOUND_LEVELS[role]?.[id] ?? SOUND_LEVELS[role]?.[""];
 
 /**
@@ -182,10 +197,12 @@ export function checkMix(fx) {
   if (fx.bass != null && !["normal", "heavy"].includes(fx.bass)) bad("bass must be normal or heavy");
   if (fx.front != null && !PARTS.includes(fx.front)) bad("front must be a part");
   if (!number(fx.out, -12, 6)) bad("out must be -12 to 6 dB");
+  if (!number(fx.reverb?.predelay, 0, 100)) bad("reverb.predelay must be 0 to 100 ms");
   for (const k of ["low", "high"]) if (!number(fx.tone?.[k], -6, 3)) bad(`tone.${k} must be -6 to 3 dB`);
   for (const k of ["drums", "bassComp"]) if (fx[k] && (!Object.hasOwn(STYLES[k === "drums" ? "drums" : "bass"], fx[k].style) || !number(fx[k].amount, 0, 1))) bad(`${k} needs a known style and an amount 0-1`);
   for (const [role, p] of Object.entries(fx.parts || {})) {
     if (!PARTS.includes(role) || !some(p)) bad(`parts.${role} isn't a part`);
+    else if (checkEq(p.eq, "").length) errs.push(...checkEq(p.eq, `fx.parts.${role}.eq`));
     else if (!number(p.trim, -24, 24) || !number(p.sampled, -24, 24) || !number(p.peak, -40, 40) || !number(p.sampledPeak, -40, 40)) bad(`parts.${role} has a level out of range`);
   }
   errs.push(...checkMoves(fx.moves, "fx.moves"));

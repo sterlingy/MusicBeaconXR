@@ -21,6 +21,10 @@ export function cases() {
   // Songs with moves (src/moves.js), at a bar in the middle of them: alone, blended, and before and after them.
   const moving = { ...groove, bars: 4, fx: { ...groove.fx, moves: [{ what: "reverb", points: [[4, 1], [8, 5]], every: 16 }, { what: "low", points: [[4, 0], [6, -9], [8, 0]], every: 16 }, { what: "high", part: "keys", points: [[0, -10], [8, 0]] , every: 8 },
     { what: "cut", part: "bass", points: [[4, 20], [8, 300]], every: 16 }, { what: "echo", part: "lead", points: [[5, 3], [8, 6]], every: 16 }, { what: "echo", part: "lead", points: [[4, 2], [8, 2]], every: 16 }, { what: "mid", part: "pad", points: [[0, -3], [16, -3]], every: 16 }, { what: "filter", part: "pluck", points: [[4, -2], [8, 0]], every: 16 }] } };
+  // Parts with an EQ of their own (src/clarity.js): alone, blended, with the lead resting, and with a move on top.
+  const eq = (s, parts, predelay) => ({ ...s, fx: { ...s.fx, reverb: { ...s.fx.reverb, predelay }, parts: { ...s.fx.parts, ...Object.fromEntries(Object.entries(parts).map(([p, e]) => [p, { ...s.fx.parts?.[p], eq: e }])) } } });
+  const cleared = eq(song, { keys: { cut: 110, freq: 1800, room: -2.4, low: -2, lowFreq: 320 }, pad: { cut: 80, freq: 270, mid: -1.5 } }, 34), other = eq(moving, { keys: { cut: 95, freq: 340, mid: -3 }, pluck: { cut: 5000, freq: "x", mid: 40 } }, 900);
+  const noLead = { ...cleared, tracks: { ...cleared.tracks, lead: { ...cleared.tracks.lead, level: 0 } } };
   const list = [
     [[[1, song]]], [[[1, groove]]], [[[1, journey]]], [[[1, ambient]]],
     [[[0.6, groove], [0.3, ambient], [0.1, song]], { keys: true, pad: true }],
@@ -31,10 +35,11 @@ export function cases() {
     [[[1, oldSong]]], [[[1, oldGroove]], { drums: true }], [[[0.6, oldGroove], [0.4, heavy]], { bass: true }], [[[1, heavy]], { drums: true, bass: true }],
     [[[0.7, heavy], [0.3, journey]]], [[[0.02, heavy], [0.98, ambient]], { drums: true }], [[[1, { ...heavy, fx: { ...heavy.fx, out: "loud", drums: { style: "nonsense", amount: 1 }, bassComp: { style: "firm", amount: 7 }, tone: 3 } }]]],
     [[[1, moving, 5.5]]], [[[0.6, moving, 21.25], [0.4, ambient, 21.25]], { lead: true }], [[[1, moving, 5.5]], {}, false], [[[1, moving, 9]]],
+    [[[1, cleared]]], [[[1, noLead]]], [[[0.55, cleared, 5.5], [0.45, other, 5.5]]], [[[1, cleared]], {}, false],
   ];
   return list.map(([songs, sampled = {}, effects = true, pumping = true, quality = 0]) => {
     const active = songs.map(([w, s, bar], i) => ({ id: `s${i}`, w, song: JSON.parse(JSON.stringify(s)), ...(bar === undefined ? {} : { bar, pos: { moves: movesAt(s, { bar }) } }) })), mix = blend(active);
-    return { active, mix: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, { gain: m.gain, params: m.params, sampledTrim: m.sampledTrim, sources: m.sources, bright: m.bright }])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
+    return { active, mix: Object.fromEntries(Object.entries(mix.roles).map(([r, m]) => [r, { gain: m.gain, params: m.params, sampledTrim: m.sampledTrim, sources: m.sources, bright: m.bright, ...(m.rest ? { rest: true } : {}) }])), sampled, effects, pumping, quality, out: mixFx(active, mix, { sampled, effects, pumping, quality }) };
   });
 }
 export const FIXTURE = new URL("../../tests/fixtures/mix_fx.json", import.meta.url);

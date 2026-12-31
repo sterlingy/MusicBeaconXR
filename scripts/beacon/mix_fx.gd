@@ -61,10 +61,48 @@ static func song_fx(song: Dictionary) -> Dictionary:
 			time = i
 	return {
 		"duck": _num(x.get("duck"), f.duck, 0.0, 12.0),
-		"reverb_time": _num(r.get("time"), f.reverb, 0.3, 10.0), "reverb_amount": _num(r.get("amount"), 1.0, 0.0, 2.0),
+		"reverb_time": _num(r.get("time"), f.reverb, 0.3, 10.0), "reverb_amount": _num(r.get("amount"), 1.0, 0.0, 2.0), "predelay": _num(r.get("predelay"), 18.0, 0.0, 100.0),
 		"echo_time": time, "feedback": _num(e.get("feedback"), f.feedback, 0.0, 0.7), "echo_amount": _num(e.get("amount"), 1.0, 0.0, 2.0),
 		"low": _num(tone.get("low"), 0.0, -6.0, 3.0), "high": _num(tone.get("high"), 0.0, -6.0, 3.0), "out": _num(x.get("out"), 0.0, -12.0, 6.0),
 	}
+
+
+## A part's own EQ for a blend, each song's by its share of the part (partEq in web/src/mixfx.js).
+static func _part_eq(active: Array, by: Array, role: String, lead: float) -> Dictionary:
+	var w := 0.0
+	var cut := 0.0
+	var mid := 0.0
+	var low := 0.0
+	var at := 0.0
+	var at_w := 0.0
+	var low_at := 0.0
+	var low_w := 0.0
+	for i in active.size():
+		var eq := _dict(_dict(_dict(_dict(active[i].song.get("fx")).get("parts")).get(role)).get("eq"))
+		var k: float = by[i]
+		var m := _num(eq.get("mid"), 0.0, -12.0, 3.0)
+		var room := _num(eq.get("room"), 0.0, -12.0, 0.0)
+		var l := _num(eq.get("low"), 0.0, -12.0, 3.0)
+		w += k
+		cut += k * log(_num(eq.get("cut"), 20.0, 20.0, 1000.0))
+		mid += k * (m + lead * room)
+		low += k * l
+		at += k * (absf(m) + absf(room)) * log(_num(eq.get("freq"), 1000.0, 40.0, 8000.0))
+		at_w += k * (absf(m) + absf(room))
+		low_at += k * absf(l) * log(_num(eq.get("lowFreq"), 110.0, 40.0, 400.0))
+		low_w += k * absf(l)
+	if not w > 0.0:
+		return {"cut": 20.0, "mid": 0.0, "low": 0.0, "freq": 1000.0, "low_freq": 110.0}
+	return {"cut": exp(cut / w), "mid": mid / w, "low": low / w, "freq": exp(at / at_w) if at_w > 0.0 else 1000.0, "low_freq": exp(low_at / low_w) if low_w > 0.0 else 110.0}
+
+
+## How much of the songs' leads plays now, against what they'd have in full (1 by about half).
+static func _lead_playing(active: Array, mix: Dictionary) -> float:
+	var full := 0.0
+	for a in active:
+		full += a.w * _num(_dict(_dict(a.song.get("tracks")).get("lead")).get("level"), 0.0, 0.0, 1.0) * SongMix.part_gain(a.song, "lead")
+	var m := _dict(mix.get("lead"))
+	return minf(1.0, 2.0 * float(m.get("gain", 0.0)) / full) if full > 0.0 and not m.is_empty() and not m.get("rest", false) else 0.0
 
 
 ## A part's own compressor and warmth for a blend: each song's style (SongMix, tables
@@ -156,11 +194,13 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 		top = song_fx({})
 	out["duck.depth"] = duck / w * minf(1.0, float(_dict(mix.get("drums")).get("gain", 0.0)) / DUCK_DRUMS) if effects and pumping else 0.0
 	out["reverb.time"] = exp(time / w)
+	out["reverb.predelay"] = top.predelay # whole, from the loudest song: it can't glide
 	out["echo.time"] = top.echo_time
 	out["echo.feedback"] = fb / w
 	out["out.gain"] += level / w # the balance and the level stay when the effects are off
 	out["eq.low"] = clampf(low / w, -12.0, 3.0) if effects else 0.0
 	out["eq.high"] = clampf(high / w, -12.0, 3.0) if effects else 0.0
+	var lead := _lead_playing(active, mix) if effects else 0.0
 	for i in FX_PARTS.size():
 		var role: String = FX_PARTS[i]
 		var p: Dictionary = PAD_SEND if role == "pad" else _dict(_dict(mix.get(role)).get("params"))
@@ -174,9 +214,13 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 			own[what] = SongMoves.moved_by(moves, by, role, what) if any_moves and effects else SongMoves.MOVES[what][2]
 		out["part%d.reverb" % i] = minf(1.0, _num(p.get("reverb.send"), 0.0, 0.0, 1.0) * REVERB_SEND[kind] * (room / w) * own.reverb) if effects else 0.0
 		out["part%d.echo" % i] = minf(1.0, _num(p.get("delay.send"), 0.0, 0.0, 1.0) * ECHO_SEND[kind] * (echo / w) * own.echo) if effects else 0.0
-		out["part%d.eq_low_cut" % i] = own.cut
-		for what in ["low", "mid", "high"]:
-			out["part%d.eq_%s" % [i, what]] = own[what]
+		var eq := _part_eq(active if effects else [], by, role, lead)
+		out["part%d.eq_low_cut" % i] = maxf(eq.cut, own.cut)
+		out["part%d.eq_mid_freq" % i] = eq.freq
+		out["part%d.eq_mid" % i] = clampf(eq.mid + own.mid, -12.0, 3.0)
+		out["part%d.eq_low_freq" % i] = eq.low_freq
+		out["part%d.eq_low" % i] = clampf(eq.low + own.low, -12.0, 3.0)
+		out["part%d.eq_high" % i] = own.high
 		out["part%d.duck" % i] = 1 if role in DUCKED else 0
 		if not PART_COMP.has(role):
 			continue

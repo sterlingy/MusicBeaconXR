@@ -7,12 +7,12 @@
 // It's all song data. How much of a part goes to the reverb and the echo is its
 // own "reverb.send" and "delay.send" (track.params, so Remix's Space moves it
 // too). The rest comes from the song's family, unless the song says otherwise:
-//   song.fx = { duck: dB, reverb: {time: seconds, amount}, echo: {time: beats, feedback, amount},
+//   song.fx = { duck: dB, reverb: {time: seconds, amount, predelay: ms}, echo: {time: beats, feedback, amount},
 //     tone: {low, high},              // dB, shelves on the whole mix
 //     drums: {style, amount},         // the drums' and the bass's own compressor and warmth
 //     bassComp: {style, amount},      //   (songmix.js STYLES), amount 0..1
 //     out: dB,                        // the whole song up or down, so songs come out alike
-//     parts: { <part>: {trim, sampled, peak, sampledPeak} },
+//     parts: { <part>: {trim, sampled, peak, sampledPeak, eq: {cut, freq, mid, room, low, lowFreq}} },  // eq: clarity.js
 //     bass: "normal" | "heavy", front: "<part>" }   // in words, for people; the numbers above do it
 // (every field optional; amount 1 = as usual, 0 = none). In `parts`, trim is dB on the
 // part, sampled is dB more while its recorded instrument plays, and the peaks are how
@@ -26,7 +26,7 @@
 // shelf, and each part's own EQ (flat otherwise: SynthKit's part_eq).
 
 import { ROLES } from "./song.js";
-import { STYLES } from "./songmix.js";
+import { STYLES, REVERB_SEND, ECHO_SEND, partGain } from "./songmix.js";
 import { MOVES, movedBy } from "./moves.js";
 
 /** The mix effects' inputs, in order. */
@@ -48,13 +48,7 @@ export const FAMILY_FX = {
   journey: { reverb: 2.5, echo: 0.75, feedback: 0.35, duck: 2.5 },
   ambient: { reverb: 5, echo: 1.5, feedback: 0.35, duck: 0 },
 };
-/**
- * How much of a part's own send reaches the shared reverb and echo. The synths
- * have a space of their own already, the recorded instruments don't, and the
- * bass stays dry so the low end stays clear.
- */
-export const REVERB_SEND = { synth: 0.25, sampled: 0.6, drums: 0.35, bass: 0 };
-export const ECHO_SEND = { synth: 0.5, sampled: 0.6, drums: 0, bass: 0 };
+export { REVERB_SEND, ECHO_SEND };
 /** The pad has no track of its own in a song, so its sends are here. */
 export const PAD_SEND = { "reverb.send": 0.4, "delay.send": 0 };
 /** Parts that dip after the kick: the synths, not the bass or the drums. */
@@ -76,10 +70,40 @@ export function songFx(song) {
   ECHO_BEATS.forEach((b, i) => { if (Math.abs(b - beats) < Math.abs(ECHO_BEATS[time] - beats)) time = i; });
   return {
     duck: num(x.duck, f.duck, 0, 12),
-    reverbTime: num(r.time, f.reverb, 0.3, 10), reverbAmount: num(r.amount, 1, 0, 2),
+    reverbTime: num(r.time, f.reverb, 0.3, 10), reverbAmount: num(r.amount, 1, 0, 2), predelay: num(r.predelay, 18, 0, 100),
     echoTime: time, feedback: num(e.feedback, f.feedback, 0, 0.7), echoAmount: num(e.amount, 1, 0, 2),
     low: num(x.tone?.low, 0, -6, 3), high: num(x.tone?.high, 0, -6, 3), out: num(x.out, 0, -12, 6),
   };
+}
+
+/**
+ * A part's own EQ for a blend, each song's by its share of the part: {cut, freq,
+ * lowFreq: Hz, mid, low: dB}. `room` counts by how much of its lead is playing (`lead`, 0 to 1), so a
+ * part steps back at the lead's pitch only while there is one.
+ */
+function partEq(active, by, role, lead) {
+  const sum = { cut: 0, mid: 0, low: 0, at: 0, atW: 0, lowAt: 0, lowW: 0 };
+  let w = 0;
+  active.forEach((a, i) => {
+    const eq = a.song.fx?.parts?.[role]?.eq || {}, k = by[i], mid = num(eq.mid, 0, -12, 3), room = num(eq.room, 0, -12, 0), low = num(eq.low, 0, -12, 3);
+    w += k;
+    sum.cut += k * Math.log(num(eq.cut, 20, 20, 1000));
+    sum.mid += k * (mid + lead * room);
+    sum.low += k * low;
+    // A frequency counts by how much is asked for there.
+    sum.at += k * (Math.abs(mid) + Math.abs(room)) * Math.log(num(eq.freq, 1000, 40, 8000));
+    sum.atW += k * (Math.abs(mid) + Math.abs(room));
+    sum.lowAt += k * Math.abs(low) * Math.log(num(eq.lowFreq, 110, 40, 400));
+    sum.lowW += k * Math.abs(low);
+  });
+  if (!(w > 0)) return { cut: 20, mid: 0, low: 0, freq: 1000, lowFreq: 110 };
+  return { cut: Math.exp(sum.cut / w), mid: sum.mid / w, low: sum.low / w, freq: sum.atW > 0 ? Math.exp(sum.at / sum.atW) : 1000, lowFreq: sum.lowW > 0 ? Math.exp(sum.lowAt / sum.lowW) : 110 };
+}
+
+/** How much of the songs' leads plays now, against what they'd have in full (1 by about half). */
+function leadPlaying(active, mix) {
+  const full = active.reduce((n, a) => n + a.w * num(a.song.tracks?.lead?.level, 0, 0, 1) * partGain(a.song, "lead"), 0), m = mix.roles.lead;
+  return full > 0 && m && !m.rest ? Math.min(1, (2 * (m.gain || 0)) / full) : 0;
 }
 
 /** The parts with a compressor and warmth of their own, and the song.fx field that sets them. */
@@ -144,11 +168,13 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
   if (!(w > 0)) { w = 1; time = Math.log(FAMILY_FX.song.reverb); top = songFx(null); }
   out["duck.depth"] = effects && pumping ? (duck / w) * Math.min(1, (mix.roles.drums?.gain || 0) / DUCK_DRUMS) : 0;
   out["reverb.time"] = Math.exp(time / w);
+  out["reverb.predelay"] = top.predelay; // whole, from the loudest song: it can't glide
   out["echo.time"] = top.echoTime;
   out["echo.feedback"] = fb / w;
   out["out.gain"] += level / w; // the balance and the level stay when the effects are off
   out["eq.low"] = effects ? Math.max(-12, Math.min(3, low / w)) : 0;
   out["eq.high"] = effects ? Math.max(-12, Math.min(3, high / w)) : 0;
+  const lead = effects ? leadPlaying(active, mix) : 0;
   FX_PARTS.forEach((role, i) => {
     const p = role === "pad" ? PAD_SEND : mix.roles[role]?.params || {};
     const kind = role === "drums" || role === "bass" ? role : sampled[role] ? "sampled" : "synth";
@@ -157,8 +183,13 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
     const move = (what) => (anyMoves && effects ? movedBy(moves, by, role, what) : MOVES[what][2]);
     out[`part${i}.reverb`] = effects ? Math.min(1, num(p["reverb.send"], 0, 0, 1) * REVERB_SEND[kind] * (room / w) * move("reverb")) : 0;
     out[`part${i}.echo`] = effects ? Math.min(1, num(p["delay.send"], 0, 0, 1) * ECHO_SEND[kind] * (echo / w) * move("echo")) : 0;
-    out[`part${i}.eq_low_cut`] = move("cut");
-    for (const what of ["low", "mid", "high"]) out[`part${i}.eq_${what}`] = move(what);
+    const eq = partEq(effects ? active : [], by, role, lead);
+    out[`part${i}.eq_low_cut`] = Math.max(eq.cut, move("cut"));
+    out[`part${i}.eq_mid_freq`] = eq.freq;
+    out[`part${i}.eq_mid`] = Math.max(-12, Math.min(3, eq.mid + move("mid")));
+    out[`part${i}.eq_low_freq`] = eq.lowFreq;
+    out[`part${i}.eq_low`] = Math.max(-12, Math.min(3, eq.low + move("low")));
+    out[`part${i}.eq_high`] = move("high");
     out[`part${i}.duck`] = DUCKED.includes(role) ? 1 : 0;
     if (!PART_COMP[role]) return;
     const c = partComp(effects ? active : [], mix, role, !!sampled[role]);

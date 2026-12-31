@@ -42,6 +42,7 @@
 //            layers?: { <role>: 0..1 }, pad?: 0..1,   // how much of each part, and of the pad, plays
 //            enter?: { <role>: 0..1 }, leave?: { <role>: 0..1 },   // how far into the section a part comes in, or stops ("pad" too)
 //            fadeIn?: { <role>: bars }, fadeOut?: { <role>: bars },  // how long it takes to come up, or to go
+//            kick?: 0..1,               // how hard the kick is played in it (1 without it: sparse.js)
 //            last?: chord,              // the section's last bar plays this chord instead, leading into the next section
 //            solo?: {...},              // one bar where the parts hit and stop and the bass slides alone (longslide.js)
 //            moves?: [...] }],          // reverb, echo, tone, EQ and filters that move over its bars (moves.js)
@@ -81,6 +82,7 @@ import { smoothChanges } from "./changes.js";
 import { longSlides, checkSolo } from "./longslide.js";
 import { compose } from "./compose.js";
 import { chooseSet, placePads } from "./soundsets.js";
+import { clearMix } from "./clarity.js";
 import { chooseMix, checkMix } from "./songmix.js";
 import { expressNotes } from "./express.js";
 
@@ -426,6 +428,8 @@ export function generateSong(seedString, hint = {}) {
   if (hint.changes !== false) smoothChanges(rng(hashString(`${seedString}|changes`)), song);
   // Now and then the band hits and stops, and the bass slides alone (src/longslide.js).
   if (hint.changes !== false) longSlides(rng(hashString(`${seedString}|solo`)), song);
+  // Room between the parts: small EQ dips, width, when the reverb starts (src/clarity.js).
+  clearMix(rng(hashString(`${seedString}|clear`)), song);
   return song;
 }
 
@@ -961,6 +965,7 @@ export function validateSong(s) {
         if (typeof obj !== "object") errs.push(`form[${i}].${k} must be an object`);
         else for (const [role, v] of Object.entries(obj)) if (!(ROLES.includes(role) || (role === "pad" && k !== "layers")) || !(typeof v === "number" && v >= 0 && v <= most)) errs.push(`form[${i}].${k}.${role} must be a part with a value 0-${most}`);
       }
+      if (f?.kick != null && !(typeof f.kick === "number" && f.kick >= 0 && f.kick <= 1)) errs.push(`form[${i}].kick must be 0-1`);
       if (f?.last != null && !okChord(f.last)) errs.push(`form[${i}].last must be a scale degree or a {d, m} borrowed chord`);
       errs.push(...checkMoves(f?.moves, `form[${i}].moves`), ...checkSolo(f?.solo, `form[${i}].solo`, f?.bars));
     });

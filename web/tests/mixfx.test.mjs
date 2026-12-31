@@ -47,13 +47,23 @@ test("walking from one song to another turns one room into the other, with no ju
       p[`part${j}.drive`] *= heard;
       delete p[`part${j}.comp`];
     });
+    // Nor a silent part's EQ, or the frequency of a dip that isn't there.
+    FX_PARTS.forEach((r, j) => {
+      const heard = r === "pad" ? 1 : Math.min(1, mix.roles[r].gain / 0.05), e = `part${j}.eq_`;
+      for (const [k, v] of [["mid", 1000], ["low", 110]]) {
+        p[`${e}${k}_freq`] = (p[`${e}${k}_freq`] - v) * heard * Math.abs(p[e + k]);
+        p[e + k] *= heard;
+      }
+      p[`${e}low_cut`] = (p[`${e}low_cut`] - 20) * heard;
+    });
     FX_PARTS.forEach((r, j) => { if (r !== "pad") for (const k of ["reverb", "echo"]) p[`part${j}.${k}`] *= Math.min(1, mix.roles[r].gain / 0.05); });
     return p;
   });
   // Ten times finer steps make every move about ten times smaller; a jump would stay as big.
   const biggest = (w, k) => Math.max(...w.slice(1).map((p, i) => Math.abs(p[k] - w[i][k])));
   const coarse = walk(50), fine = walk(500);
-  for (const k of Object.keys(coarse[0])) if (k !== "echo.time") {
+  // The echo's time and the wait before the reverb are the loudest song's: neither can glide.
+  for (const k of Object.keys(coarse[0])) if (k !== "echo.time" && k !== "reverb.predelay") {
     const range = Math.max(...fine.map((p) => p[k])) - Math.min(...fine.map((p) => p[k]));
     assert.ok(biggest(fine, k) <= Math.max(1e-9, 0.03 * range), `${k} moves smoothly: ${biggest(fine, k)} in one step of ${range}`);
     assert.ok(biggest(coarse, k) <= Math.max(1e-9, 0.3 * range), `${k} moves smoothly`);

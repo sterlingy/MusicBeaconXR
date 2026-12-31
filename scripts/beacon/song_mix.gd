@@ -88,6 +88,15 @@ static func _sound_of(role: String, id: String) -> Array:
 	return of.get(id, of[""])
 
 
+## About how loud a part plays in a song with a mix (LUFS, before the master), over the sections it's in; null when it never plays.
+static func loudness_of(song: Dictionary, role: String) -> Variant:
+	var level := pad_level(song) if role == "pad" else float(song.tracks[role].level)
+	var d = density(song, role) if level > 0.0 else null
+	if d == null:
+		return null
+	return 2.0 * _db(level) + float(_sound_of(role, _preset(_track(song, role)))[0]) + float(SongGen.tables().mix.density[role]) * float(d) + _part_db(song, role, "trim")
+
+
 static func _track(song: Dictionary, role: String) -> Dictionary:
 	if role == "pad":
 		return song.pad if song.get("pad") is Dictionary else {}
