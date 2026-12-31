@@ -73,8 +73,9 @@ test("bass: with the kick in songs and grooves, between its beats in journeys, o
       }
     }
   }
-  assert.ok(on.groove / all.groove > 0.7, `grooves: ${on.groove} of ${all.groove} with the kick`);
-  assert.ok(on.song / all.song > 0.45, `songs: ${on.song} of ${all.song} with the kick`);
+  // Most notes, but not nearly all of them: some move beside the kick (src/lowend.js offTheKick).
+  assert.ok(on.groove / all.groove > 0.55 && on.groove / all.groove < 0.7, `grooves: ${on.groove} of ${all.groove} with the kick`);
+  assert.ok(on.song / all.song > 0.4 && on.song / all.song < 0.6, `songs: ${on.song} of ${all.song} with the kick`);
   assert.equal(on.journey || 0, 0, "journeys leave the kick's beats to it");
 });
 

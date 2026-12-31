@@ -127,8 +127,6 @@ func _ready() -> void:
 		add_child(rig)
 		rig.sequencer.enabled = false # the beacon blend plays these, not their own sequencers
 		rig.player.bus = mix_fx.bus(role)
-		if role == "drums" and mix_fx.fx:
-			mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 		var base := _preset(INSTRUMENT[role], BASE_PRESET[role])
 		if not base.is_empty():
 			rig.load_preset(base)
@@ -321,6 +319,7 @@ func _process(delta: float) -> void:
 		return
 	if Transport.running and quality.update(audio_load(), delta):
 		_apply_quality()
+	mix_fx.hear(_synth_for("drums"))
 	if samples:
 		samples.poll()
 		for role in rigs:
@@ -579,8 +578,6 @@ func _sample_rig(role: String) -> InstrumentRig:
 	rig.sequencer.enabled = false
 	rig.set_volume_db(-80.0)
 	rig.player.bus = mix_fx.bus(role)
-	if role == "drums" and mix_fx.fx:
-		mix_fx.fx.watch_kick(rig.synth, DRUM_NOTE.kick)
 	sample_rigs[role] = rig
 	return rig
 
@@ -646,6 +643,8 @@ func _play_step(index: int, beat: float) -> void:
 			var n: int = DRUM_NOTE[ev.voice]
 			synth.note_on(n, ev.vel, on)
 			synth.note_off(n, Transport.frame_for(synth, beat + 0.2))
+			if ev.voice == "kick":
+				mix_fx.kick(synth, ev.vel, on)
 		else:
 			var off := Transport.frame_for(synth, beat + ev.gate * 0.25 * 0.95)
 			for n in ev.notes:

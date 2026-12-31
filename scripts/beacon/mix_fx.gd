@@ -73,6 +73,7 @@ static func _part_eq(active: Array, by: Array, role: String, lead: float) -> Dic
 	var cut := 0.0
 	var mid := 0.0
 	var low := 0.0
+	var q := 0.0
 	var at := 0.0
 	var at_w := 0.0
 	var low_at := 0.0
@@ -89,11 +90,31 @@ static func _part_eq(active: Array, by: Array, role: String, lead: float) -> Dic
 		low += k * l
 		at += k * (absf(m) + absf(room)) * log(_num(eq.get("freq"), 1000.0, 40.0, 8000.0))
 		at_w += k * (absf(m) + absf(room))
+		q += k * (absf(m) + absf(room)) * log(_num(eq.get("q"), 0.7, 0.3, 4.0))
 		low_at += k * absf(l) * log(_num(eq.get("lowFreq"), 110.0, 40.0, 400.0))
 		low_w += k * absf(l)
 	if not w > 0.0:
-		return {"cut": 20.0, "mid": 0.0, "low": 0.0, "freq": 1000.0, "low_freq": 110.0}
-	return {"cut": exp(cut / w), "mid": mid / w, "low": low / w, "freq": exp(at / at_w) if at_w > 0.0 else 1000.0, "low_freq": exp(low_at / low_w) if low_w > 0.0 else 110.0}
+		return {"cut": 20.0, "mid": 0.0, "low": 0.0, "freq": 1000.0, "q": 0.7, "low_freq": 110.0}
+	return {"cut": exp(cut / w), "mid": mid / w, "low": low / w, "freq": exp(at / at_w) if at_w > 0.0 else 1000.0, "q": exp(q / at_w) if at_w > 0.0 else 0.7, "low_freq": exp(low_at / low_w) if low_w > 0.0 else 110.0}
+
+
+## The bass's lows making way under each kick, each song's by its share of the bass
+## (lowDip in web/src/mixfx.js): {amount (dB), freq (Hz), release (ms)}.
+static func _low_dip(active: Array, by: Array, mix: Dictionary) -> Dictionary:
+	var w := 0.0
+	var amount := 0.0
+	var freq := 0.0
+	var release := 0.0
+	for i in active.size():
+		var d := _dict(_dict(active[i].song.get("fx")).get("dip"))
+		var k: float = by[i] * _num(d.get("amount"), 0.0, 0.0, 12.0)
+		w += by[i]
+		amount += k
+		freq += k * log(_num(d.get("freq"), 120.0, 60.0, 300.0))
+		release += k * log(_num(d.get("release"), 100.0, 20.0, 1000.0))
+	if not amount > 0.0:
+		return {"amount": 0.0, "freq": 120.0, "release": 100.0}
+	return {"amount": amount / w * minf(1.0, float(_dict(mix.get("drums")).get("gain", 0.0)) / DUCK_DRUMS), "freq": exp(freq / amount), "release": exp(release / amount)}
 
 
 ## How much of the songs' leads plays now, against what they'd have in full (1 by about half).
@@ -217,10 +238,16 @@ static func settings(active: Array, mix: Dictionary, sampled := {}, effects := t
 		var eq := _part_eq(active if effects else [], by, role, lead)
 		out["part%d.eq_low_cut" % i] = maxf(eq.cut, own.cut)
 		out["part%d.eq_mid_freq" % i] = eq.freq
+		out["part%d.eq_mid_q" % i] = eq.q
 		out["part%d.eq_mid" % i] = clampf(eq.mid + own.mid, -12.0, 3.0)
 		out["part%d.eq_low_freq" % i] = eq.low_freq
 		out["part%d.eq_low" % i] = clampf(eq.low + own.low, -12.0, 3.0)
 		out["part%d.eq_high" % i] = own.high
+		if role == "bass":
+			var dip := _low_dip(active if effects else [], by, mix)
+			out["part%d.low_duck" % i] = dip.amount
+			out["part%d.low_duck_freq" % i] = dip.freq
+			out["part%d.low_duck_release" % i] = dip.release
 		out["part%d.duck" % i] = 1 if role in DUCKED else 0
 		if not PART_COMP.has(role):
 			continue
@@ -241,12 +268,17 @@ var _applied := {}
 ## (Android's, until it's rebuilt) don't know those settings and would warn about them.
 var part_comp := false
 var part_eq := false # the same for each part's own EQ
+var low_duck := false # and for the bass's lows making way under the kick
+## How far this object's clock is ahead of the drums' (frames), as last seen: see hear().
+var _ahead: Array[int] = []
+var _drums: Object = null
 
 
 func _init() -> void:
 	if ClassDB.class_has_method("JamSynth", "get_capabilities"):
 		part_comp = bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("part_comp", false))
 		part_eq = bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("part_eq", false))
+		low_duck = bool(ClassDB.class_call_static("JamSynth", "get_capabilities").get("low_duck", false))
 	if not ClassDB.class_exists("JamMixFx"):
 		return
 	fx = ClassDB.instantiate("JamMixFx")
@@ -279,11 +311,37 @@ func apply(target: Dictionary) -> void:
 	if fx == null:
 		return
 	for id in target:
-		if (not part_comp and _is_part_comp(id)) or (not part_eq and id.contains(".eq_")):
+		if (not part_comp and _is_part_comp(id)) or (not part_eq and id.contains(".eq_")) or (not low_duck and id.contains(".low_duck")):
 			continue
 		if _applied.get(id) != target[id]:
 			_applied[id] = target[id]
 			fx.set_param(id, target[id])
+
+
+## Compares the clocks of the drums' synth and the mix effects; called every frame. The
+## audio thread moves the two on one after the other, so a look in between is a block off:
+## the middle of the last few is right.
+func hear(synth: JamSynth) -> void:
+	if fx == null:
+		return
+	if synth != _drums:
+		_drums = synth
+		_ahead.clear()
+	_ahead.append(fx.get_frame_position() - synth.get_frame_position())
+	if _ahead.size() > 9:
+		_ahead.pop_front()
+
+
+## A kick at a frame of the drums' synth, told ahead of time as the website does, so the
+## bass's lows can start to make way just before it.
+func kick(synth: JamSynth, velocity: float, frame: int) -> void:
+	if fx == null:
+		return
+	if synth != _drums or _ahead.is_empty():
+		hear(synth)
+	var seen := _ahead.duplicate()
+	seen.sort()
+	fx.kick(velocity, frame + seen[seen.size() >> 1] if frame >= 0 else -1)
 
 
 ## Takes the buses away again (parts first, then the mix they play into).

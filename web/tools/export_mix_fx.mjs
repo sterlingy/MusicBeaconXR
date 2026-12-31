@@ -25,6 +25,9 @@ export function cases() {
   const eq = (s, parts, predelay) => ({ ...s, fx: { ...s.fx, reverb: { ...s.fx.reverb, predelay }, parts: { ...s.fx.parts, ...Object.fromEntries(Object.entries(parts).map(([p, e]) => [p, { ...s.fx.parts?.[p], eq: e }])) } } });
   const cleared = eq(song, { keys: { cut: 110, freq: 1800, room: -2.4, low: -2, lowFreq: 320 }, pad: { cut: 80, freq: 270, mid: -1.5 } }, 34), other = eq(moving, { keys: { cut: 95, freq: 340, mid: -3 }, pluck: { cut: 5000, freq: "x", mid: 40 } }, 900);
   const noLead = { ...cleared, tracks: { ...cleared.tracks, lead: { ...cleared.tracks.lead, level: 0 } } };
+  // Kick and bass sharing the low end (src/lowend.js): alone, blended, without drums, and with nonsense in it.
+  const lows = (s, low, dip) => ({ ...s, fx: { ...s.fx, dip, parts: { ...s.fx.parts, drums: { ...s.fx.parts?.drums, eq: { freq: 104, mid: -2.4, q: 2.5 } }, bass: { ...s.fx.parts?.bass, eq: { ...low, freq: 260, mid: -1.1 } } } } });
+  const shared = lows(groove, { low: -2.8, lowFreq: 62 }, { amount: 2.6, freq: 118, release: 85 }), odd = lows(journey, { low: -1, q: 99 }, { amount: 40, freq: "x", release: 1 });
   const list = [
     [[[1, song]]], [[[1, groove]]], [[[1, journey]]], [[[1, ambient]]],
     [[[0.6, groove], [0.3, ambient], [0.1, song]], { keys: true, pad: true }],
@@ -36,6 +39,8 @@ export function cases() {
     [[[0.7, heavy], [0.3, journey]]], [[[0.02, heavy], [0.98, ambient]], { drums: true }], [[[1, { ...heavy, fx: { ...heavy.fx, out: "loud", drums: { style: "nonsense", amount: 1 }, bassComp: { style: "firm", amount: 7 }, tone: 3 } }]]],
     [[[1, moving, 5.5]]], [[[0.6, moving, 21.25], [0.4, ambient, 21.25]], { lead: true }], [[[1, moving, 5.5]], {}, false], [[[1, moving, 9]]],
     [[[1, cleared]]], [[[1, noLead]]], [[[0.55, cleared, 5.5], [0.45, other, 5.5]]], [[[1, cleared]], {}, false],
+    [[[1, shared]]], [[[0.7, shared], [0.3, ambient]], { bass: true }], [[[0.5, shared], [0.5, odd]]], [[[1, shared]], {}, false], [[[1, shared]], {}, true, false],
+    [[[1, { ...shared, tracks: { ...shared.tracks, drums: { ...shared.tracks.drums, level: 0 } } }]]],
   ];
   return list.map(([songs, sampled = {}, effects = true, pumping = true, quality = 0]) => {
     const active = songs.map(([w, s, bar], i) => ({ id: `s${i}`, w, song: JSON.parse(JSON.stringify(s)), ...(bar === undefined ? {} : { bar, pos: { moves: movesAt(s, { bar }) } }) })), mix = blend(active);

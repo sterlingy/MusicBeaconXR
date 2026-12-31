@@ -51,12 +51,12 @@ test("echo and reverb on last notes: often, never two of a kind at once, and nev
   assert.ok(thrown > sections * 0.2 && thrown < sections * 0.8, `${thrown} of ${sections}`);
 });
 
-test("room between the parts: only cuts, none on the bass, the drums or the part in front", () => {
+test("room between the parts: only cuts, none on the part in front (the kick and the bass have rules of their own: lowend.test.mjs)", () => {
   let cut = 0;
   for (const s of songs) for (const [p, x] of Object.entries(s.fx.parts)) {
-    if (!x.eq) continue;
+    if (!x.eq || p === "bass" || p === "drums") continue;
     cut++;
-    assert.ok(!["bass", "drums", "lead"].includes(p));
+    assert.notEqual(p, "lead");
     for (const k of ["mid", "low", "room"]) assert.ok(!(x.eq[k] > 0) && !(x.eq[k] < -4), `${s.title} ${p} ${k}`);
     if (p === s.fx.front) assert.ok(x.eq.mid === undefined && x.eq.low === undefined && x.eq.room === undefined, `${s.title}: ${p} is in front`);
   }

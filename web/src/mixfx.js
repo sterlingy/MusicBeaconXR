@@ -12,7 +12,8 @@
 //     drums: {style, amount},         // the drums' and the bass's own compressor and warmth
 //     bassComp: {style, amount},      //   (songmix.js STYLES), amount 0..1
 //     out: dB,                        // the whole song up or down, so songs come out alike
-//     parts: { <part>: {trim, sampled, peak, sampledPeak, eq: {cut, freq, mid, room, low, lowFreq}} },  // eq: clarity.js
+//     parts: { <part>: {trim, sampled, peak, sampledPeak, eq: {cut, freq, mid, q, room, low, lowFreq}} },  // eq: clarity.js
+//     dip: {amount: dB, freq, release: ms},   // the bass's lows make way under each kick (lowend.js)
 //     bass: "normal" | "heavy", front: "<part>" }   // in words, for people; the numbers above do it
 // (every field optional; amount 1 = as usual, 0 = none). In `parts`, trim is dB on the
 // part, sampled is dB more while its recorded instrument plays, and the peaks are how
@@ -78,11 +79,11 @@ export function songFx(song) {
 
 /**
  * A part's own EQ for a blend, each song's by its share of the part: {cut, freq,
- * lowFreq: Hz, mid, low: dB}. `room` counts by how much of its lead is playing (`lead`, 0 to 1), so a
+ * lowFreq: Hz, q, mid, low: dB}. `room` counts by how much of its lead is playing (`lead`, 0 to 1), so a
  * part steps back at the lead's pitch only while there is one.
  */
 function partEq(active, by, role, lead) {
-  const sum = { cut: 0, mid: 0, low: 0, at: 0, atW: 0, lowAt: 0, lowW: 0 };
+  const sum = { cut: 0, mid: 0, low: 0, at: 0, atW: 0, q: 0, lowAt: 0, lowW: 0 };
   let w = 0;
   active.forEach((a, i) => {
     const eq = a.song.fx?.parts?.[role]?.eq || {}, k = by[i], mid = num(eq.mid, 0, -12, 3), room = num(eq.room, 0, -12, 0), low = num(eq.low, 0, -12, 3);
@@ -93,11 +94,30 @@ function partEq(active, by, role, lead) {
     // A frequency counts by how much is asked for there.
     sum.at += k * (Math.abs(mid) + Math.abs(room)) * Math.log(num(eq.freq, 1000, 40, 8000));
     sum.atW += k * (Math.abs(mid) + Math.abs(room));
+    sum.q += k * (Math.abs(mid) + Math.abs(room)) * Math.log(num(eq.q, 0.7, 0.3, 4));
     sum.lowAt += k * Math.abs(low) * Math.log(num(eq.lowFreq, 110, 40, 400));
     sum.lowW += k * Math.abs(low);
   });
-  if (!(w > 0)) return { cut: 20, mid: 0, low: 0, freq: 1000, lowFreq: 110 };
-  return { cut: Math.exp(sum.cut / w), mid: sum.mid / w, low: sum.low / w, freq: sum.atW > 0 ? Math.exp(sum.at / sum.atW) : 1000, lowFreq: sum.lowW > 0 ? Math.exp(sum.lowAt / sum.lowW) : 110 };
+  if (!(w > 0)) return { cut: 20, mid: 0, low: 0, freq: 1000, q: 0.7, lowFreq: 110 };
+  return { cut: Math.exp(sum.cut / w), mid: sum.mid / w, low: sum.low / w, freq: sum.atW > 0 ? Math.exp(sum.at / sum.atW) : 1000, q: sum.atW > 0 ? Math.exp(sum.q / sum.atW) : 0.7, lowFreq: sum.lowW > 0 ? Math.exp(sum.lowAt / sum.lowW) : 110 };
+}
+
+/**
+ * The bass's lows making way under each kick, each song's by its share of the bass:
+ * {amount: dB, freq: Hz, release: ms}. None while the drums are silent.
+ */
+function lowDip(active, mix) {
+  const shares = mix.roles.bass?.sources?.map((s) => s.share), by = shares?.some((s) => s > 0) ? shares : active.map((a) => a.w);
+  let w = 0, amount = 0, freq = 0, release = 0;
+  active.forEach((a, i) => {
+    const d = a.song.fx?.dip, k = by[i] * num(d?.amount, 0, 0, 12);
+    w += by[i];
+    amount += k;
+    freq += k * Math.log(num(d?.freq, 120, 60, 300));
+    release += k * Math.log(num(d?.release, 100, 20, 1000));
+  });
+  if (!(amount > 0)) return { amount: 0, freq: 120, release: 100 };
+  return { amount: (amount / w) * Math.min(1, (mix.roles.drums?.gain || 0) / DUCK_DRUMS), freq: Math.exp(freq / amount), release: Math.exp(release / amount) };
 }
 
 /** How much of the songs' leads plays now, against what they'd have in full (1 by about half). */
@@ -186,10 +206,17 @@ export function mixFx(active, mix, { sampled = {}, effects = true, pumping = tru
     const eq = partEq(effects ? active : [], by, role, lead);
     out[`part${i}.eq_low_cut`] = Math.max(eq.cut, move("cut"));
     out[`part${i}.eq_mid_freq`] = eq.freq;
+    out[`part${i}.eq_mid_q`] = eq.q;
     out[`part${i}.eq_mid`] = Math.max(-12, Math.min(3, eq.mid + move("mid")));
     out[`part${i}.eq_low_freq`] = eq.lowFreq;
     out[`part${i}.eq_low`] = Math.max(-12, Math.min(3, eq.low + move("low")));
     out[`part${i}.eq_high`] = move("high");
+    if (role === "bass") {
+      const dip = lowDip(effects ? active : [], mix);
+      out[`part${i}.low_duck`] = dip.amount;
+      out[`part${i}.low_duck_freq`] = dip.freq;
+      out[`part${i}.low_duck_release`] = dip.release;
+    }
     out[`part${i}.duck`] = DUCKED.includes(role) ? 1 : 0;
     if (!PART_COMP[role]) return;
     const c = partComp(effects ? active : [], mix, role, !!sampled[role]);

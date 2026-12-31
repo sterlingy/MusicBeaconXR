@@ -121,7 +121,7 @@ static func beacon_presets(instrument: String) -> Array:
 const KIT_READS := {
 	"Prism": ["f1.cutoff", "f1.resonance", "send.space", "send.echo", "fx1.amount"],
 	"Undertow": ["filter.cutoff", "filter.emphasis"],
-	"Pulsar": ["chat.tone", "ohat.tone", "master.drive"],
+	"Pulsar": ["chat.tone", "ohat.tone", "master.drive", "kick.tune", "kick.decay"],
 	"Driftwood": ["model.brightness", "reverb.mix"],
 	"Lumen": ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
 	"Tangle": [],
@@ -165,6 +165,12 @@ static func kit_params(instrument: String, base: Dictionary, tune: Dictionary, b
 			add.call("chat.tone", b.call("chat.tone") + t.call("bright") * 1.5, 0.0, 9.0)
 			add.call("ohat.tone", b.call("ohat.tone") + t.call("bright") * 1.5, 0.0, 9.0)
 			add.call("master.drive", b.call("master.drive") + t.call("grit") * 2.0, 0.0, maxf(6.0, b.call("master.drive")))
+			# The song's own kick (song_low_end.gd): the pitch it settles on (Hz), and how long it rings against
+			# the preset's. Always sent, so a kick that another song tuned goes back to the preset's own.
+			var kick = tune.get("kick")
+			var ring = tune.get("ring")
+			add.call("kick.tune", 12.0 * log(clampf(float(kick), 24.0, 96.0) / 48.0) / log(2.0) if kick is float or kick is int else b.call("kick.tune"), -12.0, 12.0)
+			add.call("kick.decay", b.call("kick.decay") + (2.5 * log(clampf(float(ring), 0.25, 1.0)) / log(2.0) if ring is float or ring is int else 0.0), 0.0, 10.0)
 		"Driftwood":
 			add.call("model.brightness", (b.call("model.brightness") + t.call("bright") * 1.5) * sqrt(bright), 0.0, 9.0)
 			add.call("reverb.mix", b.call("reverb.mix") + t.call("space") * 2.0, 0.0, 9.0)

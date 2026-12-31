@@ -36,6 +36,7 @@
 //   },
 //   morph: { <role>: { <param id>: [min, max] } }  // how far blending may push each param
 //   pad?: { sample: "id", loop?: 0, moves?: [...] }, // the harmony pad on a sampled instrument (strings, brass)
+//   (a generated song's tracks and pad also have kit: { preset, tune }, its SynthKit sound: kitsounds.js; the drums' tune may hold the kick's pitch and length: lowend.js)
 //   fx?: { ..., moves?: [...] },     // the song's own mix, and what moves in it over the whole song (moves.js): levels, compression, room, echo, pumping, tone (songFx in mixfx.js)
 //   set?: "name",                    // the sound set its sounds came from (soundsets.js); players don't need it
 //   form: [{ section: "intro" | "verse" | "pre" | "chorus" | "bridge" | "break" | "outro", bars,
@@ -86,6 +87,7 @@ import { giveSpace } from "./space.js";
 import { clearMix } from "./clarity.js";
 import { fillThin } from "./sparse.js";
 import { chooseMix, checkMix } from "./songmix.js";
+import { offTheKick, shareLows } from "./lowend.js";
 import { expressNotes } from "./express.js";
 
 export const ROLES = ["drums", "bass", "keys", "lead", "pluck", "texture"];
@@ -424,6 +426,8 @@ export function generateSong(seedString, hint = {}) {
   placePads(song, plan);
   // Its own mix (src/songmix.js).
   song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
+  // Some bass notes beside the kick instead of on it (src/lowend.js), before they slide.
+  offTheKick(rng(hashString(`${seedString}|pocket`)), song);
   // How its notes move: slides, bends and falls (src/express.js), from their own streams.
   expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // How one section turns into the next (src/changes.js).
@@ -436,6 +440,8 @@ export function generateSong(seedString, hint = {}) {
   clearMix(rng(hashString(`${seedString}|clear`)), song);
   // Its thin places: the kick, a lone bass, an ambient opening (src/sparse.js).
   if (hint.changes !== false) fillThin(rng(hashString(`${seedString}|thin`)), song);
+  // Kick and bass share out the low end (src/lowend.js).
+  shareLows(rng(hashString(`${seedString}|lows`)), song);
   return song;
 }
 

@@ -1,7 +1,7 @@
 // Makes room between a new song's parts: a low cut where the bass plays, a small dip
 // where parts pile up at 200 to 500 Hz, another where a part would cover the lead, how
 // wide each sound is, and how long after a note its reverb starts. It cuts and never
-// boosts. The kick and the bass are left to each other.
+// boosts. The kick and the bass share out the low end in lowend.js.
 //
 // Which part is cut, and by how much, comes from how loud the parts are (songmix.js) and
 // where each sound is strong (soundbands.js, measured). Each part has one bell: it goes
@@ -10,6 +10,7 @@
 //   song.fx.parts[<part>].eq = { cut?: Hz,             // takes away what lies under it
 //                                freq?: Hz, mid?: dB,  // the bell, all the time...
 //                                room?: dB,            // ...or only while the lead plays
+//                                q?: 0.3..4,           // how narrow the bell is (0.7 without it)
 //                                low?: dB, lowFreq?: Hz }  // the shelf
 //   song.fx.reverb.predelay: ms                        // (songs without it: 18)
 // and it turns the sounds' own width (kit.tune.width) down for the lead and up for the
@@ -83,6 +84,6 @@ export function clearMix(r, song) {
 export function checkEq(eq, name) {
   if (eq == null) return [];
   if (typeof eq !== "object" || Array.isArray(eq)) return [`${name} must be an object`];
-  const ranges = { cut: [20, 1000], freq: [40, 8000], mid: [-12, 3], room: [-12, 0], low: [-12, 3], lowFreq: [40, 400] };
-  return Object.entries(eq).filter(([k, v]) => !Object.hasOwn(ranges, k) || !(typeof v === "number" && v >= ranges[k][0] && v <= ranges[k][1])).map(([k]) => `${name}.${k} must be ${ranges[k] ? ranges[k].join(" to ") : "one of cut, freq, mid, room, low, lowFreq"}`);
+  const ranges = { cut: [20, 1000], freq: [40, 8000], mid: [-12, 3], q: [0.3, 4], room: [-12, 0], low: [-12, 3], lowFreq: [40, 400] };
+  return Object.entries(eq).filter(([k, v]) => !Object.hasOwn(ranges, k) || !(typeof v === "number" && v >= ranges[k][0] && v <= ranges[k][1])).map(([k]) => `${name}.${k} must be ${ranges[k] ? ranges[k].join(" to ") : "one of cut, freq, mid, q, room, low, lowFreq"}`);
 }

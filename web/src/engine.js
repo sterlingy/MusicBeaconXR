@@ -325,6 +325,7 @@ export class BeaconEngine {
     for (const role of this._parts()) sampled[role] = !!this.inst[role].useSampler;
     const { fx } = this.inst, params = mixFx(this.active, this.mix, { sampled, effects: this.effectsOn, pumping: this.pumpingOn, quality: this.inst.fxQuality });
     if (!this.inst.partEq) for (const id of Object.keys(params)) if (id.includes(".eq_")) delete params[id];
+    if (!this.inst.lowDuck) for (const id of Object.keys(params)) if (id.includes(".low_duck")) delete params[id];
     const wait = at - this.ctx.currentTime - 0.02, turn = (this._fxTurn = (this._fxTurn || 0) + 1);
     if (wait > 0.01 && wait < 0.5) setTimeout(() => { if (this.running && this.inst?.fx === fx && turn >= this._fxTurn - 1) fx.setParams(params); }, wait * 1000);
     else fx.setParams(params);

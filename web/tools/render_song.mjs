@@ -175,7 +175,8 @@ export function mixWithFx(song, { parts, kicks, blends, frames, bpm }, { quality
   for (let f = 0; f < frames + lat; f += N) {
     const n = Math.min(N, frames + lat - f), at = Math.floor((f + (song.ring > 0 ? N : 0)) / stepFrames); // (what's due on a beat goes just before it)
     if (blends?.[at] && blends[at] !== now) fx.setParams(settings(now = blends[at]));
-    for (; k < kicks.length && kicks[k].frame < f + n; k++) fx.kick(kicks[k].vel, kicks[k].frame);
+    for (; k < kicks.length && kicks[k].frame < f + n + 2400; k++) // told ahead, as the website does: a low dip starts just before its kick
+       fx.kick(kicks[k].vel, kicks[k].frame);
     const cut = (x) => { if (f + n <= frames) return x.subarray(f, f + n); const y = new Float32Array(n); if (f < frames) y.set(x.subarray(f)); return y; };
     const [a, b] = fx.process(FX_PARTS.map((p) => (parts[p] ? [cut(parts[p].l), cut(parts[p].r)] : null)), n);
     const skip = Math.max(0, lat - f); // line it up with the dry mix

@@ -10,7 +10,7 @@ import { toSynth } from "../src/kit/parammap.js";
 import { KitPart, changedParams, padLevel, padGain, isPhone, PAD_MIX, KIT_GAIN_DB, INSTRUMENT, BASE_PRESET, PARTS, DRUM_NOTE } from "../src/kit/kitplayer.js";
 import { blend, Harmony, stepEvents, chooseKit, kitShares } from "../src/mixer.js";
 import { generateSong, validateSong } from "../src/song.js";
-import { KIT_SOUNDS, KIT_FAMILIES, RETIRED, STAND_INS, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
+import { KIT_SOUNDS, KIT_FAMILIES, RETIRED, STAND_INS, KICK_TUNES, KIT_INSTRUMENT, OTHER_SYNTH, kitInstrument, kitParams, checkKit, TUNE_MAX } from "../src/kitsounds.js";
 
 const root = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, root)), "utf-8");
@@ -159,7 +159,7 @@ test("songs choose SynthKit sounds from their part's list, with small tunes", ()
     for (const role of [...Object.keys(song.tracks), "pad"]) {
       const kit = role === "pad" ? song.pad?.kit : song.tracks[role].kit;
       assert.equal(checkKit(role, kit), null, `${role}: ${JSON.stringify(kit)}`);
-      for (const v of Object.values(kit.tune)) assert.ok(Math.abs(v) <= TUNE_MAX + 1e-9);
+      for (const [k, v] of Object.entries(kit.tune)) if (!(k in KICK_TUNES)) assert.ok(Math.abs(v) <= TUNE_MAX + 1e-9);
       (seen[role] ||= new Set()).add(kit.preset);
     }
   }

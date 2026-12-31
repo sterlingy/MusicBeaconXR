@@ -41,6 +41,8 @@ export const LATER_FAMILIES = Object.fromEntries(KIT_PARTS.map((p) => [p, [...ne
 /** Presets that live in data/beacon_presets.json (the rest are SynthKit's factory presets). */
 export const BEACON_PRESETS = new Set(KIT_PARTS.flatMap((p) => KIT_CATALOG[p].filter((e) => e[4] === "beacon").map((e) => e[0])));
 export const TUNES = ["bright", "space", "grit", "width"];
+/** A drum kit's tune may also set its kick (src/lowend.js): the pitch it settles on (Hz), and how long it rings against the preset's. */
+export const KICK_TUNES = { kick: [24, 96], ring: [0.25, 1] };
 /** How far a song's tune can go (-TUNE_MAX..TUNE_MAX); Remix can push it to -1..1. */
 export const TUNE_MAX = 0.4;
 
@@ -85,6 +87,10 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
     add("chat.tone", base("chat.tone") + t("bright") * 1.5, 0, 9);
     add("ohat.tone", base("ohat.tone") + t("bright") * 1.5, 0, 9);
     add("master.drive", base("master.drive") + t("grit") * 2, 0, Math.max(6, base("master.drive")));
+    // Always sent, so a kick that another song tuned goes back to the preset's own.
+    const of = (k, own) => (typeof tune[k] === "number" ? clamp(tune[k], ...KICK_TUNES[k]) : own);
+    add("kick.tune", tune.kick != null ? 12 * Math.log2(of("kick", 48) / 48) : base("kick.tune"), -12, 12);
+    add("kick.decay", base("kick.decay") + 2.5 * Math.log2(of("ring", 1)), 0, 10);
   } else if (instrument === "Driftwood") {
     add("model.brightness", (base("model.brightness") + t("bright") * 1.5) * Math.sqrt(bright), 0, 9);
     add("reverb.mix", base("reverb.mix") + t("space") * 2, 0, 9);
@@ -101,7 +107,7 @@ export function kitParams(instrument, base, tune = {}, bright = 1) {
 export const KIT_READS = {
   Prism: ["f1.cutoff", "f1.resonance", "send.space", "send.echo", "fx1.amount"],
   Undertow: ["filter.cutoff", "filter.emphasis"],
-  Pulsar: ["chat.tone", "ohat.tone", "master.drive"],
+  Pulsar: ["chat.tone", "ohat.tone", "master.drive", "kick.tune", "kick.decay"],
   Driftwood: ["model.brightness", "reverb.mix"],
   Lumen: ["filter.cutoff", "filter.resonance", "reverb.mix", "chorus.mix"],
   Tangle: [],
@@ -218,6 +224,7 @@ export function checkKit(role, kit) {
   if (!kit || typeof kit !== "object") return "kit must be an object";
   if (!KIT_SOUNDS[role]?.some(([n]) => n === kit.preset)) return `unknown ${role} kit preset ${kit.preset}`;
   for (const [k, v] of Object.entries(kit.tune || {})) {
+    if (role === "drums" && KICK_TUNES[k]) { if (typeof v !== "number" || v < KICK_TUNES[k][0] || v > KICK_TUNES[k][1]) return `kit tune ${k} must be ${KICK_TUNES[k].join(" to ")}`; continue; }
     if (!TUNES.includes(k)) return `unknown kit tune ${k}`;
     if (typeof v !== "number" || v < -1 || v > 1) return `kit tune ${k} must be -1..1`;
   }

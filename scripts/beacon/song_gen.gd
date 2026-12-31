@@ -72,6 +72,7 @@ const LongSlide := preload("res://scripts/beacon/song_long_slide.gd")
 const Space := preload("res://scripts/beacon/song_space.gd")
 const Clarity := preload("res://scripts/beacon/song_clarity.gd")
 const Sparse := preload("res://scripts/beacon/song_sparse.gd")
+const LowEnd := preload("res://scripts/beacon/song_low_end.gd")
 const M32 := 0xFFFFFFFF
 
 static var _tables: Dictionary = {}
@@ -255,6 +256,10 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var m := SongGen.new()
 	m._a = hash_string(seed + "|mix")
 	song["fx"] = SongMix.choose_mix(m, song, chosen.set)
+	# Some bass notes beside the kick instead of on it (song_low_end.gd), before they slide.
+	var po := SongGen.new()
+	po._a = hash_string(seed + "|pocket")
+	LowEnd.off_the_kick(po, song)
 	# How its notes move: slides, bends and falls (song_express.gd), from their own streams.
 	Express.express_notes(song, func(part: String) -> SongGen:
 		var x := SongGen.new()
@@ -278,6 +283,10 @@ static func generate(seed: String, hint := {}) -> Dictionary:
 	var th := SongGen.new()
 	th._a = hash_string(seed + "|thin")
 	Sparse.fill_thin(th, song)
+	# Kick and bass share out the low end (song_low_end.gd).
+	var lo := SongGen.new()
+	lo._a = hash_string(seed + "|lows")
+	LowEnd.share_lows(lo, song)
 	return song
 
 

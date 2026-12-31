@@ -266,6 +266,7 @@ export async function makeKitInstruments(bus, { base = new URL("../../synthkit/"
     });
     bus.useMixFx(fx);
     out.fx = fx;
+    out.lowDuck = !!kit.capabilities?.low_duck; // the bass's lows making way under the kick
     out.partEq = !!kit.capabilities?.part_eq; // each part's own EQ, for what moves (src/moves.js)
     out.fxQuality = phone ? QUALITY.phone : QUALITY.web;
   }
