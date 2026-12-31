@@ -427,7 +427,7 @@ export function generateSong(seedString, hint = {}) {
   // Its own mix (src/songmix.js).
   song.fx = chooseMix(rng(hashString(`${seedString}|mix`)), song, set);
   // Some bass notes beside the kick instead of on it (src/lowend.js), before they slide.
-  offTheKick(rng(hashString(`${seedString}|pocket`)), song);
+  if (hint.offTheKick !== false) offTheKick(rng(hashString(`${seedString}|pocket`)), song);
   // How its notes move: slides, bends and falls (src/express.js), from their own streams.
   expressNotes(song, (part) => rng(hashString(`${seedString}|${part}`)));
   // How one section turns into the next (src/changes.js).
